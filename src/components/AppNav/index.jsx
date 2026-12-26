@@ -355,22 +355,27 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
     if (snapshot === null) return
     let disposed = false
     let lastBlocked
+    let generation = 0
     const sync = () => {
       const blocked = Boolean(document.querySelector(OVERLAY))
       if (blocked === lastBlocked) return
       lastBlocked = blocked
+      const ticket = ++generation
       if (blocked) {
         setVisible(false)
         setClearance(null)
       }
       const rendering = blocked ? NativeAppNav.hide() : NativeAppNav.render({ snapshot })
       rendering.then(result => {
-        if (!disposed && lastBlocked === blocked) {
+        if (!disposed && ticket === generation) {
           if (!blocked && validNativeClearance(result?.bottomClearance)) setClearance(result.bottomClearance)
           setVisible(!blocked)
         }
       }).catch(() => {
-        if (!disposed) setVisible(false)
+        if (!disposed && ticket === generation) {
+          setVisible(false)
+          setClearance(null)
+        }
       })
     }
 
@@ -461,10 +466,12 @@ const AppNav = ({
       }
     }),
   }, id => {
+    // UIKit owns the actual tap. Revalidate current unlocked destinations
+    // before forwarding it to the stable button identity, preserving the
+    // shared click counter and the existing native haptic behavior.
+    if (!items.some(item => item.id === id)) return
     const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
       .find(item => item.dataset.navId === id)
-    // UIKit owns the native tab bar's touch feedback. The synthetic DOM click
-    // only applies the navigation and never starts another haptic.
     button?.click()
   }, !rail)
 

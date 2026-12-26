@@ -10,11 +10,10 @@ private struct NavigationSnapshot: Decodable {
         let active: Bool
         let attention: String
         let attentionWeight: Int?
-        let viewID: String?
         let canCycle: Bool?
 
         var symbol: String {
-            switch (active ? viewID : nil) ?? id {
+            switch id {
             case "foundry": return "flame"
             case "boosters": return "bolt"
             case "compute": return "desktopcomputer"
@@ -27,8 +26,9 @@ private struct NavigationSnapshot: Decodable {
             case "info": return "book"
             case "dev": return "testtube.2"
             case "game": return "building.2"
-            case "arena": return "trophy"
+            case "arena": return "sportscourt"
             case "progress": return "medal"
+            case "minute": return "sportscourt"
             case "settings": return "gearshape"
             default: return "square"
             }
@@ -181,8 +181,12 @@ private final class GameTabBarController: UITabBarController, UITabBarController
             let label = hint.isEmpty ? item.accessibilityLabel : "\(item.accessibilityLabel), \(hint)"
             if tab?.accessibilityLabel != label { tab?.accessibilityLabel = label }
         }
-        if let index = snapshot.items.firstIndex(where: \.active), index != selectedIndex {
-            selectedIndex = index
+        // The WebView owns the route; a utility destination is outside the
+        // main groups, so no group should falsely appear selected.
+        let selection = snapshot.items.firstIndex(where: \.active)
+            .flatMap { viewControllers?[$0] }
+        if selectedViewController !== selection {
+            selectedViewController = selection
         }
     }
 
@@ -316,7 +320,8 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let data = call.getString("snapshot")?.data(using: .utf8),
               let snapshot = try? JSONDecoder().decode(NavigationSnapshot.self, from: data),
               (1...5).contains(snapshot.items.count),
-              Set(snapshot.items.map(\.id)).count == snapshot.items.count else {
+              Set(snapshot.items.map(\.id)).count == snapshot.items.count,
+              snapshot.items.filter(\.active).count <= 1 else {
             call.reject("Invalid navigation snapshot")
             return
         }
@@ -327,6 +332,17 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             self.overlay?.superview?.layoutIfNeeded()
             self.tabs?.view.layoutIfNeeded()
+            // UIKit may insist on a selected tab on some system versions.
+            // Rather than show a false selected state over Settings or Manual,
+            // leave the web fallback available on those versions. Never set
+            // selectedItem directly on a UITabBarController-managed tab bar.
+            if !snapshot.items.contains(where: \.active), self.tabs?.tabBar.selectedItem != nil {
+                self.overlay?.isHidden = true
+                self.lastReportedClearance = nil
+                self.pageIndicator?.dismiss()
+                call.reject("No unselected tab-bar state on this system")
+                return
+            }
             if let bottomClearance = self.tabBarClearance() {
                 call.resolve(["bottomClearance": bottomClearance])
             } else {
@@ -411,7 +427,8 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         tabs.delegate = tabs
         tabs.onLayout = { [weak self] in self?.reportTabBarLayout() }
         tabs.onSelect = { [weak self] id in
-            guard let data = try? JSONEncoder().encode(["id": id]),
+            guard self?.overlay?.isHidden == false,
+                  let data = try? JSONEncoder().encode(["id": id]),
                   let json = String(data: data, encoding: .utf8) else { return }
             self?.bridge?.triggerWindowJSEvent(eventName: "tensNativeNavSelect", data: json)
         }

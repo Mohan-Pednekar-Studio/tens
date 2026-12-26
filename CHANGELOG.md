@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Settings and Manual stay in place with a cleaner, transparent utility strip.
+- iOS navigation uses a distinct Arena symbol and avoids highlighting an unrelated group while Settings or Manual is open.
 
 ### Security
 
