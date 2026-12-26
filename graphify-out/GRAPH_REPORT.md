@@ -1,17 +1,17 @@
-# Graph Report - tens-utility-fixed-1823  (2026-12-26)
+# Graph Report - tens-nav1813-fix  (2026-12-27)
 
 ## Corpus Check
-- 645 files · ~1,300,235 words
+- 645 files · ~1,301,153 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 35 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
 ## Summary
-- 10297 nodes · 37797 edges · 389 communities (325 shown, 64 thin omitted)
-- Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 4163 edges (avg confidence: 0.91)
+- 10297 nodes · 37798 edges · 389 communities (325 shown, 64 thin omitted)
+- Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 4164 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2cbe8ae8`
+- Built from commit: `bc0074eb`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -54,7 +54,7 @@
 - steps
 - steps
 - simulate-challenges.mjs
-- [0.18.0] - 2026-09-02
+- [0.15.3] - 2026-08-30
 - steps
 - adaptSaveForCurrentSchema
 - env
@@ -332,13 +332,13 @@
 - WatchAccountCommand
 - play_rollout
 - [0.15.2] - 2026-08-27
-- [0.29.0] - 2026-10-25
-- [0.24.0] - 2026-09-20
+- [0.27.0] - 2026-10-22
+- [0.20.1] - 2026-09-05
 - [0.24.4] - 2026-09-29
 - [0.50.1] - 2026-12-06
 - [0.23.5] - 2026-09-17
 - [0.25.1] - 2026-10-13
-- [0.30.1] - 2026-10-28
+- [0.22.0] - 2026-09-11
 - [0.15.1] - 2026-08-26
 - [0.72.0] - 2026-12-25
 - [0.37.0] - 2026-11-19
@@ -346,7 +346,7 @@
 - native
 - JSEvalOptions
 - JSPromiseHookType
-- [0.36.1] - 2026-11-15
+- [0.26.4] - 2026-10-20
 - [0.2.0] - 2026-07-12
 - queue_id
 - [0.9.1] - 2026-08-11
@@ -375,9 +375,9 @@
 - [0.14.1] - 2026-08-23
 - WEB_REWARDED_ADS.md
 - PWA support
+- [0.36.3] - 2026-11-17
 - [0.40.0] - 2026-11-22
 - [0.57.1] - 2026-12-12
-- [0.26.3] - 2026-10-19
 - [0.30.2] - 2026-10-29
 - [0.30.3] - 2026-10-30
 - [0.36.2] - 2026-11-16
@@ -502,7 +502,7 @@ Nodes (69): dbuf_put_u16(), dbuf_set_error(), get_i32(), get_u32(), get_u8(), ha
 
 ### Community 22 - "Changelog"
 Cohesion: 0.02
-Nodes (85): [0.15.3] - 2026-08-30, [0.1.0] - 2026-07-05, [0.20.1] - 2026-09-05, [0.20.2] - 2026-09-06, [0.21.2] - 2026-09-10, [0.22.0] - 2026-09-11, [0.23.0] - 2026-09-12, [0.23.1] - 2026-09-13 (+77 more)
+Nodes (85): [0.18.0] - 2026-09-02, [0.1.0] - 2026-07-05, [0.20.2] - 2026-09-06, [0.21.2] - 2026-09-10, [0.23.0] - 2026-09-12, [0.23.1] - 2026-09-13, [0.23.2] - 2026-09-14, [0.23.4] - 2026-09-16 (+77 more)
 
 ### Community 23 - "steps"
 Cohesion: 0.05
@@ -564,9 +564,9 @@ Nodes (31): concurrency, cancel-in-progress, group, MUTATE_OVERRIDE, mutate, job
 Cohesion: 0.10
 Nodes (25): actCapacityUpgrade(), actFoundry(), actMainBuys(), actPlayer(), actPlayerBitRot(), actSoftResets(), actSpeedBonus(), actTickspeed() (+17 more)
 
-### Community 38 - "[0.18.0] - 2026-09-02"
+### Community 38 - "[0.15.3] - 2026-08-30"
 Cohesion: 0.67
-Nodes (3): [0.18.0] - 2026-09-02, Added, Changed
+Nodes (3): [0.15.3] - 2026-08-30, Changed, Fixed
 
 ### Community 39 - "steps"
 Cohesion: 0.07
@@ -1568,9 +1568,9 @@ Nodes (4): play_rollout, default, description, type
 Cohesion: 0.67
 Nodes (3): [0.15.2] - 2026-08-27, Changed, Fixed
 
-### Community 339 - "[0.29.0] - 2026-10-25"
+### Community 339 - "[0.27.0] - 2026-10-22"
 Cohesion: 0.67
-Nodes (3): [0.29.0] - 2026-10-25, Added, Fixed
+Nodes (3): [0.27.0] - 2026-10-22, Added, Changed
 
 ### Community 342 - "[0.50.1] - 2026-12-06"
 Cohesion: 0.67

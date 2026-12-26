@@ -139,3 +139,79 @@ test('optional Dev keeps the ordinary utility nodes and visual reading order', (
   expect(getByRole('button', { name: 'open settings' })).toBe(settings)
   expect(getByRole('button', { name: 'open manual' })).toBe(manual)
 })
+
+test('native route updates preserve a separate gated Arena and do not select a group on utility routes', async () => {
+  const navigate = vi.fn()
+  const groups = NAV_GROUPS.filter(group => group.id !== 'arena')
+  const view = (currentPage, destinations = groups) => (
+    <ThemeProvider mode="dark">
+      <AppNav currentPage={currentPage} groups={destinations} onNavigate={navigate} />
+    </ThemeProvider>
+  )
+  const { rerender, container } = render(view('progress'))
+  const snapshot = () => JSON.parse(nativeRender.mock.lastCall[0].snapshot)
+  const select = id => act(() => window.dispatchEvent(
+    Object.assign(new Event('tensNativeNavSelect'), { id }),
+  ))
+  await waitFor(() => expect(snapshot().items.map(item => item.id)).toEqual(groups.map(item => item.id)))
+  const clicks = vi.fn()
+  document.addEventListener('click', clicks, true)
+  try {
+    select('arena')
+    expect(navigate).not.toHaveBeenCalled()
+    expect(clicks).not.toHaveBeenCalled()
+    select('progress')
+    select('progress')
+    const visibleNativeEquivalent = container.querySelector('[data-nav-id="progress"]')
+    expect(clicks.mock.calls.map(([event]) => event.target)).toEqual([visibleNativeEquivalent, visibleNativeEquivalent])
+  } finally {
+    document.removeEventListener('click', clicks, true)
+  }
+  rerender(view('settings', NAV_GROUPS))
+  await waitFor(() => expect(snapshot().items.every(item => !item.active)).toBe(true))
+  expect(snapshot().items.at(-1)).toMatchObject({ id: 'arena', label: 'Arena', accessibilityLabel: 'open arena' })
+  select('arena')
+  expect(navigate).toHaveBeenLastCalledWith('arena')
+  rerender(view('arena', NAV_GROUPS))
+  await waitFor(() => expect(snapshot().items.filter(item => item.active).map(item => item.id)).toEqual(['arena']))
+  expect(snapshot().items.find(item => item.id === 'challenges')).toMatchObject({ active: false })
+})
+
+test('a native utility-state rejection restores the visible HTML bar and measured fallback', async () => {
+  const navigate = vi.fn()
+  const view = currentPage => (
+    <ThemeProvider mode="dark">
+      <AppNav currentPage={currentPage} groups={NAV_GROUPS} onNavigate={navigate} />
+    </ThemeProvider>
+  )
+  const { rerender, getByRole, queryByRole } = render(view('game'))
+  await waitFor(() => expect(queryByRole('button', { name: 'open systems' })).toBeNull())
+  nativeRender.mockRejectedValueOnce(new Error('No unselected tab-bar state on this system'))
+  rerender(view('info'))
+  await waitFor(() => expect(getByRole('button', { name: 'open systems' })).toBeVisible())
+  expect(getByRole('button', { name: 'open systems' })).not.toHaveAttribute('aria-current')
+  expect(getByRole('button', { name: 'open arena' })).not.toHaveAttribute('aria-current')
+  rerender(view('arena'))
+  await waitFor(() => expect(queryByRole('button', { name: 'open arena' })).toBeNull())
+})
+
+test('a stale native render response cannot reveal the bar after a newer overlay operation', async () => {
+  let resolveFirst, resolveLast
+  nativeRender.mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve }))
+  const { getByRole, queryByRole } = render(
+    <ThemeProvider mode="dark">
+      <AppNav currentPage="game" groups={NAV_GROUPS} onNavigate={vi.fn()} />
+    </ThemeProvider>,
+  )
+  await waitFor(() => expect(resolveFirst).toBeDefined())
+  const overlay = document.createElement('div')
+  overlay.setAttribute('role', 'dialog')
+  await act(async () => { document.body.appendChild(overlay) })
+  nativeRender.mockImplementationOnce(() => new Promise(resolve => { resolveLast = resolve }))
+  await act(async () => { overlay.remove() })
+  await waitFor(() => expect(resolveLast).toBeDefined())
+  await act(async () => { resolveFirst({ bottomClearance: 90 }) })
+  expect(getByRole('button', { name: 'open systems' })).toBeVisible()
+  await act(async () => { resolveLast({ bottomClearance: 82 }) })
+  await waitFor(() => expect(queryByRole('button', { name: 'open systems' })).toBeNull())
+})

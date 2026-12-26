@@ -804,20 +804,24 @@ for (const [width, height, theme] of [
     const nav = page.getByRole('navigation', { name: 'main navigation', exact: true })
     const navItem = nav.getByRole('button', { name: rail ? 'open byte factory' : 'open systems', exact: true })
     const tier = page.getByRole('region', { name: 'Kilobytes layer', exact: true })
+    const columnHeading = page.getByText('Tier · owned', { exact: true })
+    const mission = page.getByRole('region', { name: 'Current mission', exact: true })
+    const missionName = () => mission.getByRole('heading', { level: 2 }).innerText()
     const box = async locator => {
       const rect = await locator.boundingBox()
       expect(rect).not.toBeNull()
       return rect
     }
-    const same = (before, after) => {
-      for (const key of ['x', 'y', 'width', 'height']) expect(Math.abs(before[key] - after[key])).toBeLessThanOrEqual(1)
+    const same = (before, after, label, dimensions = ['x', 'y', 'width', 'height']) => {
+      for (const key of dimensions) expect(Math.abs(before[key] - after[key]), `${label}.${key}: ${before[key]} → ${after[key]}`).toBeLessThanOrEqual(1)
     }
     const geometry = async () => ({
       settings: await box(settings), manual: await box(manual), utilities: await box(utilities),
       heading: await box(heading), nav: await box(nav), navItem: await box(navItem), tier: await box(tier),
+      columnHeading: await box(columnHeading), mission: await box(mission),
     })
     const stable = (before, after, keys = Object.keys(before)) => {
-      for (const key of keys) same(before[key], after[key])
+      for (const key of keys) same(before[key], after[key], key)
     }
     const capture = async state => {
       await dismissStartupAchievementToasts(page)
@@ -840,6 +844,7 @@ for (const [width, height, theme] of [
       expect((await box(utilities)).width).toBeLessThan(width / 2)
     }
     const before = await geometry()
+    const beforeMission = await missionName()
     await capture('normal')
 
     const dockTrigger = page.getByRole('button', { name: 'open dev controls' })
@@ -882,7 +887,24 @@ for (const [width, height, theme] of [
     await page.getByRole('button', { name: 'Exit Sandbox', exact: true }).click()
     await expect(dev).toBeVisible()
     await expect(heading).toBeVisible()
-    stable(before, await geometry())
+    const restored = await geometry()
+    const restoredMission = await missionName()
+    if (beforeMission === restoredMission) {
+      stable(before, restored)
+    } else {
+      // The live game can advance its mission during the round trip. The
+      // mission's new copy may occupy fewer/more lines; this must not affect
+      // the utility/heading/nav anchors or the factory table's own layout.
+      stable(before, restored, ['settings', 'manual', 'utilities', 'heading', 'nav', 'navItem'])
+      same(before.mission, restored.mission, 'mission', ['x', 'y', 'width'])
+      same(before.columnHeading, restored.columnHeading, 'columnHeading', ['x', 'width', 'height'])
+      same(before.tier, restored.tier, 'tier', ['x', 'width', 'height'])
+      const delta = restored.mission.height - before.mission.height
+      expect(Math.abs(restored.columnHeading.y - before.columnHeading.y - delta),
+        `column heading shift must equal mission height change (${beforeMission} → ${restoredMission})`).toBeLessThanOrEqual(1)
+      expect(Math.abs(restored.tier.y - restored.columnHeading.y - (before.tier.y - before.columnHeading.y)),
+        'tier position relative to the visible column heading').toBeLessThanOrEqual(1)
+    }
     await capture('restored')
 
     // Normal wheel scrolling still leaves the transparent utility controls
