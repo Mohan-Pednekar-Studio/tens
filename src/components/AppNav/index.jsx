@@ -304,7 +304,13 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
   const [visible, setVisible] = useState(false)
   const [clearance, setClearance] = useState(null)
   const nativeBridgeAvailable = Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
-  const available = enabled && nativeBridgeAvailable
+  // A utility route has no active game group. Keep the game-owned Classic
+  // fallback there even with Liquid Glass selected; never ask UIKit to
+  // represent a populated tab controller with no selected controller.
+  const available = enabled && nativeBridgeAvailable && navigation.items.filter(item => item.active).length === 1
+  const onNativeLayout = useEffectEvent(({ bottomClearance }) => {
+    if (available && visible && validNativeClearance(bottomClearance)) setClearance(bottomClearance)
+  })
   const onNativeSelect = useEffectEvent(({ id }) => { if (available && visible) onSelect(id) })
   const snapshot = available ? JSON.stringify(navigation) : null
 
@@ -322,7 +328,7 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
       if (!document.querySelector(OVERLAY)) onNativeSelect(event)
     }
     const layout = event => {
-      if (!document.querySelector(OVERLAY) && validNativeClearance(event.bottomClearance)) setClearance(event.bottomClearance)
+      if (!document.querySelector(OVERLAY)) onNativeLayout(event)
     }
     window.addEventListener(NATIVE_SELECT_EVENT, select)
     window.addEventListener(NATIVE_LAYOUT_EVENT, layout)
