@@ -65,10 +65,26 @@ test('production upload failure cannot proceed to the receipt or store submissio
   const upload = workflow.split('      - name: Archive and upload to TestFlight\n')[1].split('\n      - ')[0]
     .split('        run: |\n')[1].split('\n').map(line => line.slice(10)).join('\n')
   expect(upload).toContain('scripts/production-candidate-receipt.mjs')
-  const shell = `set -e\nbash(){ return 7; }\nnode(){ printf RECEIPT; }\n${upload}`
-  const result = spawnSync('bash', ['-c', shell], { env: { ...process.env, TENS_RELEASE_PROFILE: 'production' }, encoding: 'utf8' })
+  // Run against the actual test checkout: a transport failure must occur
+  // after the new source-identity check, not masquerade as a guard failure.
+  const checkout = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' })
+  expect(checkout.status).toBe(0)
+  const sourceSha = checkout.stdout.trim()
+  expect(sourceSha).toMatch(/^[0-9a-f]{40}$/)
+  const shell = `set -e\nbash(){ printf UPLOAD_ATTEMPT; return 7; }\nnode(){ printf RECEIPT; }\n${upload}`
+  const runUpload = expectedSha => spawnSync('bash', ['-c', shell], { env: {
+    ...process.env, TENS_RELEASE_PROFILE: 'production',
+    EXPECTED_ARCHIVE_SHA: expectedSha, TESTFLIGHT_INTERNAL_ONLY: 'false',
+    GITHUB_OUTPUT: '/dev/null', GITHUB_STEP_SUMMARY: '/dev/null',
+  }, encoding: 'utf8' })
+  const result = runUpload(sourceSha)
   expect(result.status).toBe(7)
+  expect(result.stdout).toContain('UPLOAD_ATTEMPT')
   expect(result.stdout).not.toContain('RECEIPT')
+  const wrongSha = (sourceSha[0] === '0' ? '1' : '0') + sourceSha.slice(1)
+  const rejected = runUpload(wrongSha)
+  expect(rejected.status).toBe(1)
+  expect(rejected.stdout).not.toMatch(/UPLOAD_ATTEMPT|RECEIPT/)
   const fastfile = readFileSync(new URL('../fastlane/Fastfile', import.meta.url), 'utf8')
   const beta = fastfile.split('lane :beta do')[1].split('\n  desc ')[0]
   expect(beta).not.toMatch(/submit_for_review|distribute_external|automatic_release|deliver_listing\(/)
