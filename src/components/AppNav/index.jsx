@@ -63,14 +63,6 @@ const Bar = styled.nav`
     padding-right: env(safe-area-inset-right);
   }
 
-  &[data-platform='ios']:not([data-rail]) {
-    background: transparent;
-    border: 0;
-    bottom: calc(0.3rem + env(safe-area-inset-bottom));
-    left: calc(0.4rem + env(safe-area-inset-left));
-    right: calc(0.4rem + env(safe-area-inset-right));
-    padding: 0;
-  }
 `
 
 const Row = styled.div`
@@ -91,20 +83,6 @@ const Row = styled.div`
     overscroll-behavior: contain;
   }
 
-  [data-platform='ios']:not([data-rail]) & {
-    background: color-mix(in srgb, ${props => props.theme.color.surfaceRaised} 86%, transparent);
-    backdrop-filter: blur(24px) saturate(150%);
-    border: 1px solid ${props => props.theme.color.border};
-    border-radius: 2rem;
-    box-shadow: 0 3px 16px #0003;
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    [data-platform='ios']:not([data-rail]) & {
-      background: ${props => props.theme.color.surfaceRaised};
-      backdrop-filter: none;
-    }
-  }
 `
 
 const NavItem = styled.button`
@@ -163,11 +141,6 @@ const NavItem = styled.button`
     border-color: ${p => p.theme.color.accent};
     color: ${p => p.theme.color.accent};
   `}
-
-  [data-platform='ios']:not([data-rail]) & {
-    border-color: ${props => props.$prominent ? props.theme.color.accent : 'transparent'};
-    border-radius: 999px;
-  }
 
   [data-platform='android'] & {
     background: transparent;
@@ -330,12 +303,21 @@ const OVERLAY = '[role="dialog"], [role="alertdialog"], dialog[open], [data-nav-
 const useIosAppNav = (navigation, onSelect, enabled) => {
   const [visible, setVisible] = useState(false)
   const [clearance, setClearance] = useState(null)
-  const onNativeSelect = useEffectEvent(({ id }) => onSelect(id))
-  const available = enabled && Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
+  const nativeBridgeAvailable = Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
+  const available = enabled && nativeBridgeAvailable
+  const onNativeSelect = useEffectEvent(({ id }) => { if (available && visible) onSelect(id) })
   const snapshot = available ? JSON.stringify(navigation) : null
 
-  useEffect(() => {
-    if (!available) return
+  useLayoutEffect(() => {
+    if (!available) {
+      // A prior native display or late reply must not hide Classic on the next
+      // opt-in, nor reserve native safe-area clearance when using the rail.
+      setVisible(false)
+      setClearance(null)
+      // Also clear an overlay retained by the host across a WebView reload.
+      if (nativeBridgeAvailable) NativeAppNav.hide().catch(() => {})
+      return
+    }
     const select = event => {
       if (!document.querySelector(OVERLAY)) onNativeSelect(event)
     }
@@ -349,9 +331,9 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
       window.removeEventListener(NATIVE_LAYOUT_EVENT, layout)
       NativeAppNav.hide().catch(() => {})
     }
-  }, [available])
+  }, [available, nativeBridgeAvailable])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (snapshot === null) return
     let disposed = false
     let lastBlocked
@@ -411,6 +393,7 @@ const AppNav = ({
   onNavigate,
   onUtilityNavigate = onNavigate,
   rail = false,
+  navigationStyle = 'classic',
   railSide = 'left',
   railLabels = true,
   showTiers = true,
@@ -473,7 +456,7 @@ const AppNav = ({
     const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
       .find(item => item.dataset.navId === id)
     button?.click()
-  }, !rail)
+  }, !rail && navigationStyle === 'liquidGlass')
 
   useLayoutEffect(() => {
     if (rail || !onClearanceChange) return undefined
@@ -523,6 +506,7 @@ const AppNav = ({
       data-grouped={groups ? '' : undefined}
       $nativeVisible={!rail && nativeVisible}
       aria-label="main navigation"
+      data-navigation-style="classic"
       data-platform={Capacitor.getPlatform()}
       data-rail={rail ? (railLabels ? 'labels' : 'icons') : undefined}
       data-rail-side={rail ? railSide : undefined}

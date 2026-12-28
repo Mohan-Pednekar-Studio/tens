@@ -1,4 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, waitFor } from '@testing-library/react'
 import { ThemeProvider } from 'theme'
 import { vi } from 'vitest'
 import AppNav, { UtilityNav } from 'components/AppNav'
@@ -18,7 +18,7 @@ test('iOS uses group IDs and labels for its symbols without losing native resele
   const navigate = vi.fn()
   render(
     <ThemeProvider mode="dark">
-      <AppNav currentPage="game" groups={NAV_GROUPS} onNavigate={navigate} />
+      <AppNav navigationStyle="liquidGlass" currentPage="game" groups={NAV_GROUPS} onNavigate={navigate} />
     </ThemeProvider>,
   )
   await waitFor(() => expect(nativeRender).toHaveBeenCalled())
@@ -43,7 +43,7 @@ test('Dark web takes the native bar dark and restores normal light mode on exit'
   const navigate = vi.fn()
   const view = darkWeb => (
     <ThemeProvider mode="light">
-      <AppNav currentPage="progress" groups={NAV_GROUPS} onNavigate={navigate} themeMode="light" darkWeb={darkWeb} />
+      <AppNav navigationStyle="liquidGlass" currentPage="progress" groups={NAV_GROUPS} onNavigate={navigate} themeMode="light" darkWeb={darkWeb} />
     </ThemeProvider>
   )
   const { rerender } = render(view(true))
@@ -56,7 +56,7 @@ test('Dark web takes the native bar dark and restores normal light mode on exit'
 test('native and web use the same combined bounded weight and orange priority', async () => {
   const { container } = render(
     <ThemeProvider mode="dark">
-      <AppNav currentPage="game" groups={NAV_GROUPS} onNavigate={vi.fn()} attention={{
+      <AppNav navigationStyle="liquidGlass" currentPage="game" groups={NAV_GROUPS} onNavigate={vi.fn()} attention={{
         foundry: { level: 'high', weight: 2 },
         boosters: { level: 'normal', weight: 3 },
         game: { level: 'normal', weight: 1 },
@@ -75,7 +75,7 @@ test('native selected-tab accent follows theme and appearance without changing d
   const navigate = vi.fn()
   const view = (style, mode) => (
     <ThemeProvider mode={mode} themeStyle={style}>
-      <AppNav currentPage="game" groups={NAV_GROUPS} onNavigate={navigate} themeMode={mode}
+      <AppNav navigationStyle="liquidGlass" currentPage="game" groups={NAV_GROUPS} onNavigate={navigate} themeMode={mode}
         attention={{ game: { level: 'high', weight: 2 } }} />
     </ThemeProvider>
   )
@@ -96,7 +96,7 @@ test('iOS uses the measured tab-bar edge once, including updates after layout', 
   nativeRender.mockResolvedValueOnce({ bottomClearance: 82 })
   render(
     <ThemeProvider mode="dark">
-      <AppNav currentPage="game" groups={NAV_GROUPS} onNavigate={vi.fn()} onClearanceChange={clearance} />
+      <AppNav navigationStyle="liquidGlass" currentPage="game" groups={NAV_GROUPS} onNavigate={vi.fn()} onClearanceChange={clearance} />
     </ThemeProvider>,
   )
   await waitFor(() => expect(clearance).toHaveBeenLastCalledWith('82px'))
@@ -113,7 +113,7 @@ test('iOS retains safe host clearance when an older bridge does not report the t
   const clearance = vi.fn()
   render(
     <ThemeProvider mode="dark">
-      <AppNav currentPage="game" groups={NAV_GROUPS} onNavigate={vi.fn()} onClearanceChange={clearance} />
+      <AppNav navigationStyle="liquidGlass" currentPage="game" groups={NAV_GROUPS} onNavigate={vi.fn()} onClearanceChange={clearance} />
     </ThemeProvider>,
   )
   await waitFor(() => expect(clearance).toHaveBeenLastCalledWith('calc(74px + env(safe-area-inset-bottom))'))
@@ -145,7 +145,7 @@ test('native route updates preserve a separate gated Arena and do not select a g
   const groups = NAV_GROUPS.filter(group => group.id !== 'arena')
   const view = (currentPage, destinations = groups) => (
     <ThemeProvider mode="dark">
-      <AppNav currentPage={currentPage} groups={destinations} onNavigate={navigate} />
+      <AppNav navigationStyle="liquidGlass" currentPage={currentPage} groups={destinations} onNavigate={navigate} />
     </ThemeProvider>
   )
   const { rerender, container } = render(view('progress'))
@@ -181,7 +181,7 @@ test('a native utility-state rejection restores the visible HTML bar and measure
   const navigate = vi.fn()
   const view = currentPage => (
     <ThemeProvider mode="dark">
-      <AppNav currentPage={currentPage} groups={NAV_GROUPS} onNavigate={navigate} />
+      <AppNav navigationStyle="liquidGlass" currentPage={currentPage} groups={NAV_GROUPS} onNavigate={navigate} />
     </ThemeProvider>
   )
   const { rerender, getByRole, queryByRole } = render(view('game'))
@@ -200,7 +200,7 @@ test('a stale native render response cannot reveal the bar after a newer overlay
   nativeRender.mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve }))
   const { getByRole, queryByRole } = render(
     <ThemeProvider mode="dark">
-      <AppNav currentPage="game" groups={NAV_GROUPS} onNavigate={vi.fn()} />
+      <AppNav navigationStyle="liquidGlass" currentPage="game" groups={NAV_GROUPS} onNavigate={vi.fn()} />
     </ThemeProvider>,
   )
   await waitFor(() => expect(resolveFirst).toBeDefined())
@@ -214,4 +214,56 @@ test('a stale native render response cannot reveal the bar after a newer overlay
   expect(getByRole('button', { name: 'open systems' })).toBeVisible()
   await act(async () => { resolveLast({ bottomClearance: 82 }) })
   await waitFor(() => expect(queryByRole('button', { name: 'open systems' })).toBeNull())
+})
+
+test('Classic is the default and switches to real native rendering only by explicit preference', async () => {
+  nativeRender.mockClear()
+  const navigate = vi.fn()
+  const view = (style, rail = false) => (
+    <ThemeProvider mode="dark">
+      <AppNav navigationStyle={style} rail={rail} currentPage="game" groups={NAV_GROUPS} onNavigate={navigate} />
+    </ThemeProvider>
+  )
+  const { rerender, getByRole, queryByRole } = render(view(undefined))
+  const classic = getByRole('button', { name: 'open systems' })
+  expect(classic).toBeVisible()
+  expect(classic).toHaveAttribute('aria-current', 'page')
+  expect(nativeRender).not.toHaveBeenCalled()
+  fireEvent.click(classic)
+  expect(navigate).toHaveBeenLastCalledWith('game')
+  rerender(view('liquidGlass'))
+  await waitFor(() => expect(queryByRole('button', { name: 'open systems' })).toBeNull())
+  expect(JSON.parse(nativeRender.mock.lastCall[0].snapshot).items.filter(item => item.active).map(item => item.id)).toEqual(['game'])
+  rerender(view('classic'))
+  await waitFor(() => expect(getByRole('button', { name: 'open systems' })).toBeVisible())
+  expect(getByRole('button', { name: 'open systems' })).toBe(classic)
+  expect(nativeHide).toHaveBeenCalled()
+  const before = nativeRender.mock.calls.length
+  rerender(view('liquidGlass', true))
+  expect(getByRole('button', { name: 'open systems' })).toBeVisible()
+  expect(nativeRender.mock.calls).toHaveLength(before)
+})
+
+test('late render and tap after switching back to Classic cannot hide or navigate the Classic bar', async () => {
+  let finishRender
+  nativeRender.mockImplementationOnce(() => new Promise(resolve => { finishRender = resolve }))
+  const navigate = vi.fn()
+  const view = style => (
+    <ThemeProvider mode="dark">
+      <AppNav navigationStyle={style} currentPage="game" groups={NAV_GROUPS} onNavigate={navigate} />
+    </ThemeProvider>
+  )
+  const { rerender, getByRole, queryByRole } = render(view('liquidGlass'))
+  await waitFor(() => expect(finishRender).toBeDefined())
+  rerender(view('classic'))
+  await act(async () => {
+    finishRender({ bottomClearance: 100 })
+    window.dispatchEvent(Object.assign(new Event('tensNativeNavSelect'), { id: 'arena' }))
+  })
+  expect(getByRole('button', { name: 'open systems' })).toBeVisible()
+  expect(navigate).not.toHaveBeenCalled()
+  rerender(view('liquidGlass'))
+  await waitFor(() => expect(queryByRole('button', { name: 'open systems' })).toBeNull())
+  rerender(view('classic'))
+  expect(getByRole('button', { name: 'open systems' })).toBeVisible()
 })
