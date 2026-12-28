@@ -7,7 +7,7 @@ import { MANUAL_FEEDBACK } from 'game/manualFeedback'
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningPing, isGuideSeen, OPENING_PRELUDE_ID } from 'game/guides'
-import { CLOUD_SAVE_ENABLED, DARK_WEB_ENABLED, DEV_MODE_ENABLED, MIN_IT_ENABLED, MULTIPLAYER_PLATFORM, SPRINTS_ENABLED } from 'services/config'
+import { CLOUD_SAVE_ENABLED, DARK_WEB_ENABLED, DEV_MODE_ENABLED, MIN_IT_ENABLED, MULTIPLAYER_PLATFORM, NAV_ACCESSORY_ENABLED, SPRINTS_ENABLED } from 'services/config'
 import { minuteFriendsAvailable } from 'services/minuteMatch'
 import { getErrorReporter } from 'services/errorReporting'
 import { getMonetizationService } from 'services/monetization'
@@ -42,6 +42,7 @@ import DevModePage, { DevDock } from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
 import { formatBitsInNearestUnit, getActiveChallenge, getLifetimePurges, getTierCost, getTierSpendableAmount, isTierUnlocked, isAchievementConditionMet, isAchievementEarned, isBuyMaxUnlocked, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isEraEligible, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
 import { getLakeAttentionDetails, getNavAttentionDetails, mergeNavAttention } from 'game/navAttention'
+import { getNavAccessory } from 'game/navAccessory'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, resolveThemeMode, useViewportLayout } from 'theme'
@@ -464,11 +465,13 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
   }
 
   const [powerEntry, setPowerEntry] = useState(null)
+  const [sprintEntry, setSprintEntry] = useState(null)
   const powerEntryNonce = useRef(0)
-  const navigate = (destination, { boostTierIndex } = {}) => {
+  const navigate = (destination, { boostTierIndex, sprintFormat } = {}) => {
     setManualFocus(null)
     const target = destination === 'storage' ? 'foundry' : destination
     if (!available.has(target)) return
+    setSprintEntry(target === 'arena' && sprintFormat ? { format: sprintFormat, epoch: sessionEpoch } : null)
     setPowerEntry(target === 'boosters' && boostTierIndex != null
       ? { tierIndex: boostTierIndex, nonce: ++powerEntryNonce.current }
       : null)
@@ -770,7 +773,7 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
         content = <ChallengesPage game={game} />
         break
       case 'arena':
-        content = <ArenaPage game={game} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
+        content = <ArenaPage game={game} initialRunFormat={!swipePreview && primary && sprintEntry?.epoch === sessionEpoch ? sprintEntry.format : null} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'minute':
         content = <MinutePage game={game} onlineAccount={onlineAccount} onlineSession={onlineSession} allowBots={allowMinuteBots} eventHaptics={haptics.supported && haptics.events} onRoundChange={primary && !swipePreview ? setMinuteRoundActive : undefined} />
@@ -842,6 +845,14 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
     return <ScopedThemeProvider theme={id === 'darkweb' ? withDarkWebColors : keepTheme}>{paneView}</ScopedThemeProvider>
   }
 
+  const navAccessory = NAV_ACCESSORY_ENABLED ? getNavAccessory(game.state, {
+    available, primary: currentPage, secondary, nowMs: game.onlineTimeMs,
+    blocked: Boolean(game.restoringSandbox || game.incompatibleSaveReason || game.offlineProgress ||
+      visibleGuide || candidate || manualFeedback || minuteRoundActive ||
+      (game.onlineAuthoritative && onlineView?.status !== 'ready')),
+  }) : null
+  // Include the save epoch so a queued native tap cannot navigate a replaced save's run.
+  const accessory = navAccessory && { ...navAccessory, id: `${sessionEpoch}:${navAccessory.id}` }
   const navAttention = getNavAttentionDetails(game.state, game.onlineTimeMs)
   if (nativeFirmwareScreens) navAttention.foundry = mergeNavAttention({ ...navAttention, lakes: getLakeAttentionDetails(game.state) }, ['foundry', 'lakes'])
 
@@ -911,6 +922,10 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
               <AppNav
                 onClearanceChange={setNavClearance}
                 attention={navAttention}
+                accessory={accessory}
+                onAccessoryNavigate={id => {
+                  if (accessory?.id === id) navigate(accessory.page, accessory)
+                }}
                 currentPage={compactGroupID ?? currentNavPage}
                 darkWeb={currentPage === 'darkweb'}
                 groups={compactGroups}

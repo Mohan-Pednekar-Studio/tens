@@ -22,7 +22,7 @@ describe('versioned release profile', () => {
     expect(resolveFeatureFlags({ capacitor: true, localDev: true, env })).toEqual({
       DEV_MODE_ENABLED: false, IS_NATIVE_BUILD: true, ADS_ENABLED: false, WEB_ADS_ENABLED: false, IAP_ENABLED: false, HIDE_PAID_THEMES: true,
       GAME_SERVICES_ENABLED: false, CLOUD_SAVE_ENABLED: false, ICLOUD_ENABLED: false,
-      ERROR_REPORTING_ENABLED: false, SPRINTS_ENABLED: false, MIN_IT_ENABLED: false, DARK_WEB_ENABLED: false,
+      ERROR_REPORTING_ENABLED: false, SPRINTS_ENABLED: false, NAV_ACCESSORY_ENABLED: false, MIN_IT_ENABLED: false, DARK_WEB_ENABLED: false,
       SANDBOX_ENABLED: false, SUPPORTER_REDEMPTION_ENABLED: false,
     })
     expect(buildIncludePlugins(env)).toEqual(['@capacitor/splash-screen'])
@@ -64,14 +64,14 @@ describe('versioned release profile', () => {
     expect(web).toMatchObject({
       DEV_MODE_ENABLED: false, ADS_ENABLED: false, WEB_ADS_ENABLED: false, IAP_ENABLED: false,
       HIDE_PAID_THEMES: true, GAME_SERVICES_ENABLED: false, CLOUD_SAVE_ENABLED: false,
-      ICLOUD_ENABLED: false, SPRINTS_ENABLED: true, MIN_IT_ENABLED: false, DARK_WEB_ENABLED: false,
+      ICLOUD_ENABLED: false, SPRINTS_ENABLED: true, NAV_ACCESSORY_ENABLED: false, MIN_IT_ENABLED: false, DARK_WEB_ENABLED: false,
       SANDBOX_ENABLED: false, SUPPORTER_REDEMPTION_ENABLED: false, ERROR_REPORTING_ENABLED: true,
     })
     expect(resolveReleaseProfile({ env: {} })).toBe('beta')
     expect(resolveReleaseProfile({ localDev: true })).toBe('')
     expect(resolveReleaseProfile({ capacitor: true })).toBe('')
     expect(resolveFeatureFlags({ localDev: true, env: {} })).toMatchObject({
-      ICLOUD_ENABLED: true, SPRINTS_ENABLED: true, MIN_IT_ENABLED: true, DARK_WEB_ENABLED: true,
+      ICLOUD_ENABLED: true, SPRINTS_ENABLED: true, NAV_ACCESSORY_ENABLED: true, MIN_IT_ENABLED: true, DARK_WEB_ENABLED: true,
       SANDBOX_ENABLED: true, SUPPORTER_REDEMPTION_ENABLED: true,
     })
     for (const requested of ['', 'alpha', 'production']) {

@@ -157,6 +157,52 @@ const NavItem = styled.button`
   }
 `
 
+// One compact action, above the existing tab row. The bar's measured height
+// already feeds the page bottom inset, so no gameplay action is covered.
+const AccessoryButton = styled.button`
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto 3px;
+  column-gap: .55rem;
+  row-gap: 3px;
+  align-items: center;
+  text-align: start;
+  width: calc(100% - 1rem);
+  max-width: 28rem;
+  margin: .25rem auto 0;
+  padding: .3rem .7rem;
+  min-height: 44px;
+  color: ${p => p.theme.color.text};
+  background: ${p => p.theme.color.surfaceSunken};
+  border: 1px solid ${p => p.theme.color.borderStrong};
+  border-radius: ${p => p.theme.radius.sm};
+  cursor: pointer;
+  font: 600 .78rem ${p => p.theme.font.body};
+  > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  > span:first-child { color: ${p => p.theme.color.accent}; font-size: 1rem; }
+  > span:nth-child(3) { font-size: .7rem; color: ${p => p.theme.color.textMuted}; font-variant-numeric: tabular-nums; }
+  &:focus-visible { outline: 2px solid ${p => p.theme.color.accent}; outline-offset: -2px; }
+  [data-rail] & {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 3px;
+    gap: 2px;
+    padding: .35rem .2rem;
+    text-align: center;
+    width: calc(100% - .5rem);
+    margin: .25rem auto;
+    flex: none;
+    > span { white-space: normal; overflow-wrap: anywhere; }
+    > span:nth-child(2) { font-size: .62rem; }
+  }
+`
+const AccessoryTrack = styled.span`
+  grid-column: 1 / -1;
+  background: ${p => p.theme.color.border};
+  border-radius: 999px;
+  height: 3px;
+  > span { display: block; width: ${p => p.$percent}%; background: ${p => p.theme.color.accent}; height: 100%; border-radius: inherit; }
+`
+
 const Icon = styled.span`
   font-size: 1.05rem;
   line-height: 1;
@@ -416,6 +462,8 @@ const AppNav = ({
   themeMode,
   darkWeb = false,
   onClearanceChange,
+  accessory = null,
+  onAccessoryNavigate,
 }) => {
   // Progression order: Foundry family → Power → Compute (Flops) → Factory → utilities.
   const items = groups ?? [
@@ -438,10 +486,31 @@ const AppNav = ({
   const row = useRef(null)
   const bar = useRef(null)
   const theme = useTheme()
+  const [blocked, setBlocked] = useState(false)
+  useLayoutEffect(() => {
+    if (!accessory) return undefined
+    const sync = () => setBlocked(Boolean(document.querySelector(OVERLAY)))
+    sync()
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.type === 'attributes' ||
+        [...record.addedNodes, ...record.removedNodes].some(node => node instanceof Element && (node.matches(OVERLAY) || node.querySelector(OVERLAY))))) sync()
+    })
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['role', 'open', 'data-nav-overlay'] })
+    return () => observer.disconnect()
+  }, [Boolean(accessory)])
+  const cue = accessory && !blocked ? accessory : null
+  const activateCue = id => {
+    if (cue?.id === id && !document.querySelector(OVERLAY)) onAccessoryNavigate?.(id)
+  }
+  const renderCue = () => cue && <AccessoryButton type="button" aria-label={`${cue.label}, ${cue.detail}, open ${cue.page === 'arena' ? 'Sprint' : cue.page === 'game' ? 'Factory' : cue.page === 'boosters' ? 'Power' : 'Foundry'}`} onClick={() => activateCue(cue.id)}>
+    <span aria-hidden="true">{cue.icon}</span><span>{cue.label}</span><span>{cue.detail}</span>
+    <AccessoryTrack aria-hidden="true" $percent={Math.round(cue.progress * 100)}><span /></AccessoryTrack>
+  </AccessoryButton>
   const { visible: nativeVisible, clearance: nativeClearance } = useIosAppNav({
     accent: theme.color.accent,
     dark: darkWeb || themeMode === 'dark',
     darkWeb,
+    accessory: cue,
     items: items.map(item => {
       const { level, weight } = attentionFor(item)
       return {
@@ -455,6 +524,7 @@ const AppNav = ({
       }
     }),
   }, id => {
+    if (typeof id === 'string' && id.startsWith('accessory:')) { activateCue(id.slice('accessory:'.length)); return }
     // UIKit owns the actual tap. Revalidate current unlocked destinations
     // before forwarding it to the stable button identity, preserving the
     // shared click counter and the existing native haptic behavior.
@@ -469,7 +539,7 @@ const AppNav = ({
     if (nativeVisible) {
       // UIKit reports the edge relative to the WebView, including its safe area.
       // The conservative host clearance is only for a legacy or unlaid-out bridge.
-      onClearanceChange(nativeClearance == null ? 'calc(74px + env(safe-area-inset-bottom))' : `${nativeClearance}px`)
+      onClearanceChange(nativeClearance == null ? `calc(${cue ? 136 : 74}px + env(safe-area-inset-bottom))` : `${nativeClearance}px`)
       return undefined
     }
     const element = bar.current
@@ -479,7 +549,7 @@ const AppNav = ({
     const observer = new ResizeObserver(measure)
     observer.observe(element, { box: 'border-box' })
     return () => observer.disconnect()
-  }, [rail, nativeVisible, nativeClearance, onClearanceChange])
+  }, [rail, nativeVisible, nativeClearance, onClearanceChange, Boolean(cue)])
 
   useEffect(() => {
     const frame = row.current
@@ -517,6 +587,7 @@ const AppNav = ({
       data-rail={rail ? (railLabels ? 'labels' : 'icons') : undefined}
       data-rail-side={rail ? railSide : undefined}
     >
+      {!rail && renderCue()}
       <Row ref={row}>
         {items.map(item => {
           const active = currentPage === item.id
@@ -560,6 +631,7 @@ const AppNav = ({
           )
         })}
       </Row>
+      {rail && renderCue()}
       {rail && <UtilityNav rail currentPage={currentPage} onNavigate={onUtilityNavigate} showDev={showDev} />}
     </Bar>
   )
