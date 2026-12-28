@@ -304,6 +304,7 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "NativeAppNavPlugin"
     let jsName = "NativeAppNav"
     let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "getCapabilities", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "render", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hide", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "showPageIndicator", returnType: CAPPluginReturnPromise),
@@ -316,7 +317,19 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
     private var pageIndicator: NativePageIndicator?
     private var lastReportedClearance: Int?
 
+    @objc func getCapabilities(_ call: CAPPluginCall) {
+        if #available(iOS 26.0, *) {
+            call.resolve(["liquidGlass": true])
+        } else {
+            call.resolve(["liquidGlass": false])
+        }
+    }
+
     @objc func render(_ call: CAPPluginCall) {
+        guard #available(iOS 26.0, *) else {
+            call.reject("Liquid Glass requires iOS 26 or later")
+            return
+        }
         guard let data = call.getString("snapshot")?.data(using: .utf8),
               let snapshot = try? JSONDecoder().decode(NavigationSnapshot.self, from: data),
               (1...5).contains(snapshot.items.count),

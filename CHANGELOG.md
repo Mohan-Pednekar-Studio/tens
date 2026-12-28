@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Classic game navigation is the default on iPhone; Settings offers real Liquid Glass on supported iOS 26+ without changing your game or navigation state.
+
 ### Deprecated
 
 ### Removed
