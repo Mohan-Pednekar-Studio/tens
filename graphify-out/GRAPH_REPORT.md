@@ -1,7 +1,7 @@
 # Graph Report - tens-classic-native  (2026-12-28)
 
 ## Corpus Check
-- 647 files · ~1,303,002 words
+- 647 files · ~1,303,070 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 35 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 

@@ -823,6 +823,35 @@ for (const [width, height, theme] of [
     const stable = (before, after, keys = Object.keys(before)) => {
       for (const key of keys) same(before[key], after[key], key)
     }
+    const factorySnapshot = async () => {
+      // Mission progression is real and can occur during the measurements.
+      // Never combine geometry from one mission with another mission's label.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const title = await missionName()
+        const boxes = await geometry()
+        if (title === await missionName()) return { title, boxes }
+      }
+      throw new Error('Factory mission changed throughout geometry capture')
+    }
+    const stableFactory = (previous, next) => {
+      const before = previous.boxes, after = next.boxes
+      if (previous.title === next.title) {
+        stable(before, after)
+        return
+      }
+      // A real mission can advance in either direction of the Dev/Sandbox
+      // round trip. Permit only its exact measured height delta: every
+      // utility, heading, nav and table anchor remains strictly checked.
+      stable(before, after, ['settings', 'manual', 'utilities', 'heading', 'nav', 'navItem'])
+      same(before.mission, after.mission, 'mission', ['x', 'y', 'width'])
+      same(before.columnHeading, after.columnHeading, 'columnHeading', ['x', 'width', 'height'])
+      same(before.tier, after.tier, 'tier', ['x', 'width', 'height'])
+      const delta = after.mission.height - before.mission.height
+      expect(Math.abs(after.columnHeading.y - before.columnHeading.y - delta),
+        `column heading shift must equal mission height change (${previous.title} → ${next.title})`).toBeLessThanOrEqual(1)
+      expect(Math.abs(after.tier.y - after.columnHeading.y - (before.tier.y - before.columnHeading.y)),
+        'tier position relative to the visible column heading').toBeLessThanOrEqual(1)
+    }
     const capture = async state => {
       await dismissStartupAchievementToasts(page)
       await page.screenshot({ path: test.info().outputPath(`utilities-${width}-${theme}-${state}.png`), animations: 'disabled' })
@@ -843,8 +872,7 @@ for (const [width, height, theme] of [
       expect(gear.x + gear.width).toBeLessThanOrEqual(help.x + 1)
       expect((await box(utilities)).width).toBeLessThan(width / 2)
     }
-    const before = await geometry()
-    const beforeMission = await missionName()
+    const before = await factorySnapshot()
     await capture('normal')
 
     const dockTrigger = page.getByRole('button', { name: 'open dev controls' })
@@ -852,20 +880,20 @@ for (const [width, height, theme] of [
     await dockTrigger.click()
     const toggle = dock.getByRole('button', { name: 'dev save', exact: true })
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    stable(before, await geometry())
+    stableFactory(before, await factorySnapshot())
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    stable(before, await geometry())
+    stableFactory(before, await factorySnapshot())
     await dock.getByRole('button', { name: 'close dev controls' }).click()
     await expect(dockTrigger).toBeVisible()
-    stable(before, await geometry())
+    stableFactory(before, await factorySnapshot())
     await capture('dev-save')
 
     await dockTrigger.click()
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await dock.getByRole('button', { name: 'close dev controls' }).click()
-    stable(before, await geometry())
+    stableFactory(before, await factorySnapshot())
     // The optional shortcut is a real reachable control, even outside the
     // ordinary strip's layout width.
     await dev.click()
@@ -882,29 +910,12 @@ for (const [width, height, theme] of [
     await expect(dev).toHaveCount(0)
     await openSystemsPage(page, 'Byte Factory', 'open byte factory')
     await expect(heading).toBeVisible()
-    stable(before, await geometry(), rail ? ['settings', 'manual', 'utilities', 'nav', 'navItem'] : ['settings', 'manual', 'utilities', 'nav'])
+    stable(before.boxes, await geometry(), rail ? ['settings', 'manual', 'utilities', 'nav', 'navItem'] : ['settings', 'manual', 'utilities', 'nav'])
     await capture('sandbox-dev-hidden')
     await page.getByRole('button', { name: 'Exit Sandbox', exact: true }).click()
     await expect(dev).toBeVisible()
     await expect(heading).toBeVisible()
-    const restored = await geometry()
-    const restoredMission = await missionName()
-    if (beforeMission === restoredMission) {
-      stable(before, restored)
-    } else {
-      // The live game can advance its mission during the round trip. The
-      // mission's new copy may occupy fewer/more lines; this must not affect
-      // the utility/heading/nav anchors or the factory table's own layout.
-      stable(before, restored, ['settings', 'manual', 'utilities', 'heading', 'nav', 'navItem'])
-      same(before.mission, restored.mission, 'mission', ['x', 'y', 'width'])
-      same(before.columnHeading, restored.columnHeading, 'columnHeading', ['x', 'width', 'height'])
-      same(before.tier, restored.tier, 'tier', ['x', 'width', 'height'])
-      const delta = restored.mission.height - before.mission.height
-      expect(Math.abs(restored.columnHeading.y - before.columnHeading.y - delta),
-        `column heading shift must equal mission height change (${beforeMission} → ${restoredMission})`).toBeLessThanOrEqual(1)
-      expect(Math.abs(restored.tier.y - restored.columnHeading.y - (before.tier.y - before.columnHeading.y)),
-        'tier position relative to the visible column heading').toBeLessThanOrEqual(1)
-    }
+    stableFactory(before, await factorySnapshot())
     await capture('restored')
 
     // Normal wheel scrolling still leaves the transparent utility controls
