@@ -40,7 +40,18 @@
 		A7C0FFEE000000000000001D /* minute-engine.js in Resources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE000000000000000D /* minute-engine.js */; };
 		E851E8B90DEE49BFA0F90000 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EAAAF6664AB45DFBE872E34 /* App.swift */; };
 		D30A216A296E42228EFDCE09 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F20705801C44E258BBBD8FB /* CapacitorView.swift */; };
+		B1828F000000000000000001 /* NavigationStyleUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1828F000000000000000002 /* NavigationStyleUITests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B1828F00000000000000000C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 504EC3031FED79650016851F;
+			remoteInfo = App;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		CDAFC1D382C94C17A5C45E02 /* AppIcon-PowerOfTen.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = "AppIcon-PowerOfTen.icon"; sourceTree = "<group>"; };
@@ -82,6 +93,8 @@
 		A7C0FFEE0000000000000010 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
 		7EAAAF6664AB45DFBE872E34 /* App.swift */ = {isa = PBXFileReference; name = "App.swift"; path = "App.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
 		5F20705801C44E258BBBD8FB /* CapacitorView.swift */ = {isa = PBXFileReference; name = "CapacitorView.swift"; path = "CapacitorView.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; explicitFileType = undefined; includeInIndex = 0; };
+		B1828F000000000000000002 /* NavigationStyleUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationStyleUITests.swift; sourceTree = "<group>"; };
+		B1828F000000000000000003 /* TensNavigationUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TensNavigationUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -100,6 +113,12 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1828F000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -108,6 +127,7 @@
 			children = (
 				504EC3061FED79650016851F /* App */,
 				A7C0FFEE000000000000001F /* TensWatch */,
+				B1828F000000000000000004 /* TensNavigationUITests */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -117,6 +137,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				A7C0FFEE000000000000001E /* TensWatch.app */,
+				B1828F000000000000000003 /* TensNavigationUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -188,6 +209,12 @@
 			path = Generated;
 			sourceTree = "<group>";
 		};
+		B1828F000000000000000004 /* TensNavigationUITests */ = {
+			isa = PBXGroup;
+			children = (B1828F000000000000000002 /* NavigationStyleUITests.swift */,);
+			path = TensNavigationUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -228,6 +255,17 @@
 			productReference = A7C0FFEE000000000000001E /* TensWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B1828F000000000000000005 /* TensNavigationUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1828F000000000000000009 /* Build configuration list for PBXNativeTarget "TensNavigationUITests" */;
+			buildPhases = (B1828F000000000000000006 /* Sources */, B1828F000000000000000007 /* Frameworks */, B1828F000000000000000008 /* Resources */,);
+			buildRules = ();
+			dependencies = (B1828F00000000000000000D /* PBXTargetDependency */,);
+			name = TensNavigationUITests;
+			productName = TensNavigationUITests;
+			productReference = B1828F000000000000000003 /* TensNavigationUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -237,6 +275,10 @@
 				LastSwiftUpdateCheck = 0920;
 				LastUpgradeCheck = 0920;
 				TargetAttributes = {
+					B1828F000000000000000005 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 504EC3031FED79650016851F;
+					};
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
@@ -266,6 +308,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				A7C0FFEE0000000000000022 /* TensWatch */,
+				B1828F000000000000000005 /* TensNavigationUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -292,6 +335,12 @@
 				A7C0FFEE000000000000001C /* Assets.xcassets in Resources */,
 				A7C0FFEE000000000000001D /* minute-engine.js in Resources */,
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1828F000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
@@ -334,7 +383,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1828F000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (B1828F000000000000000001 /* NavigationStyleUITests.swift in Sources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B1828F00000000000000000D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 504EC3031FED79650016851F /* App */;
+			targetProxy = B1828F00000000000000000C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC3101FED79650016851F /* LaunchScreen.storyboard */ = {
@@ -568,6 +631,40 @@
 			};
 			name = Release;
 		};
+		B1828F00000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mohanpednekar.tens.navigationuitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = App;
+			};
+			name = Debug;
+		};
+		B1828F00000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mohanpednekar.tens.navigationuitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = App;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -595,6 +692,12 @@
 				A7C0FFEE0000000000000027 /* Debug */,
 				A7C0FFEE0000000000000028 /* Release */,
 			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1828F000000000000000009 /* Build configuration list for PBXNativeTarget "TensNavigationUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (B1828F00000000000000000A /* Debug */, B1828F00000000000000000B /* Release */,);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
