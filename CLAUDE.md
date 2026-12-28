@@ -72,8 +72,8 @@ The compact bar has five stable groups (Systems, Firmware, Challenges, Progress,
 through visible subtabs with wraparound.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
 (wide rail destinations in progression order; Upgrades opens the "Firmware Upgrades" page) — not a router (see "Architecture"):
-`ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
-until the first Storage Pool disk is built — never again after that, permanently revisitable),
+`ByteFoundryPage` (tap-to-earn bootstrap; a mandatory gate only on a save's very first cycle, until the first
+Storage Pool disk is built; permanently revisitable),
 `MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ⏫ Upgrades / ✦ Prestige / ⏻ Kernels
 tabs — owned pause controls and current intervals in Automation; unlock milestones and speed purchases in Upgrades; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Power Automation: shared Default Boost (Eco unless changed); Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
@@ -582,8 +582,6 @@ leaves `localStorage` saves alone: `docs/PWA_REFERENCE.md` — read it before to
 
 ### Native apps (Capacitor — #70)
 
-All Mac work uses the shared account-wide queue, not per-repository concurrency. Dev uploads verify the exact Linux-green admitted SHA and signed Watch companion, then confirm distribution. Daily validation compiles the exact uploaded source and promotes that version/build only if it passes. Weekly Swift/occasional screenshots are separate. Production candidates retain native and Swift checks. Do not add PR Mac jobs, auto-cancel a chain when main moves, or directly rerun old Mac jobs.
-
 Android/iOS apps wrap the web build via Capacitor 9 (app id `com.mohanpednekar.tens`, `webDir: dist`;
 `capacitor.config.js`). Key commands: `yarn build:capacitor` (`CAPACITOR=1`: relative base, no PWA plugin),
 `yarn cap:sync`, `yarn cap:android`/`cap:ios`. `android/` and `ios/` are committed — regenerate only via
@@ -600,6 +598,8 @@ parked: its job runs only while repo variable `STORE_ANDROID_ENABLED` is `true` 
 `asc-iap-products.yml` (`scripts/asc-iap-products.mjs`, review screenshot `fastlane/iap-review/`; docs/AUTOMATION.md).
 The iOS app embeds an Apple Watch app (`ios/App/TensWatch/`, Min It only) that runs `src/watch/` bundled by
 `scripts/build-watch-engine.mjs` in embedded QuickJS; read `docs/NATIVE_APPS_REFERENCE.md` "Apple Watch — Min It" before touching either.
+
+**Mac (Apple-build) CI:** All Mac work uses the shared account-wide queue, not per-repository concurrency. Dev uploads verify the exact Linux-green admitted SHA and signed Watch companion, then confirm distribution. Daily validation compiles the exact uploaded source and promotes that version/build only if it passes. Weekly Swift/occasional screenshots are separate. Production candidates retain native and Swift checks. Do not add PR Mac jobs, auto-cancel a chain when main moves, or directly rerun old Mac jobs.
 
 ## Funding & License
 
