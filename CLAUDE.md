@@ -9,9 +9,11 @@ Rules shared by every repo (task ownership, PR habits, model delegation) come fr
 repo's agents and skills over the plugin's `basics:*` ones. The plugin may be absent (Claude Code Remote
 cloud sessions don't install it), so this file states every rule Tens needs; never assume plugin text is loaded.
 
-## Game payment constitution
+## Game Constitution
 
-The owner's universal [Game Payment Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_PAYMENT_CONSTITUTION.md) governs every payment-related design, implementation, test and review. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
+The owner's universal [Game Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_CONSTITUTION.md) governs all game design, implementation, testing, review and release. Identify applicable articles and evidence, including the Article IV payment checklist. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
+
+Public web deployments remain automatic and use the shared public Beta eligibility profile (`release-features.json`), with native-only capabilities unavailable on web. New internal-only features must be gated before merging to main. Preserve the separate App Store release approval.
 
 ## Task ownership
 
@@ -23,6 +25,16 @@ Pause only when the user must choose between materially different directions, a 
 or missing input prevents progress, or a concrete blocker remains after reasonable recovery attempts.
 Finish independent work first. Ask for the specific decision or input, explain its consequences,
 and report exactly what remains blocked. Respect the requested scope and existing approval gates.
+
+Internal-test-only changes (landing solely in Internal TestFlight or another private dev build): if a
+discussion with the owner settled the direction with no open disagreement or material decision, one hour
+after the owner's last message on it counts as go-ahead to implement and, when appropriate, merge after ordinary review
+and checks; a new message resets the hour, an explicit go-ahead permits immediate work. Never for production,
+public beta, the public site (a merge to `main` deploys it), store submission, external communications or purchase, and never over an
+explicit merge hold, required owner review, security/permission gate or an open real decision. Record the
+discussion and checkpoint in the issue/PR so either agent can resume without duplication; finish
+current work first and don't leave settled discussions hanging
+([BASICS.md](https://github.com/mohanpednekar/.github/blob/main/plugins/basics/BASICS.md)).
 
 ## Shared handoff (Claude Code and Codex)
 
@@ -231,7 +243,7 @@ screen (Playwright at ~430px wide, both themes; seed `localStorage` as in `docs/
 "End-to-end testing"; throwaway scripts, not committed; hide achievement toasts — `[aria-label="achievement notifications"]{display:none}` — or wait them out first), look at the screenshot, and fix anything misaligned,
 cramped, off-center, inconsistent with neighbouring components (same font sizes/bar styles for the same kind
 of value), or that changes a component's size unintentionally. Share the screenshots with the user. Passing
-tests don't cover this.
+tests don't cover this. For UX design work use the Product Design audit/design workflow when available, with captured before/after evidence rather than subjective guesses. Optional Dev controls must not reposition unrelated game or navigation controls.
 
 The `code-reviewer` subagent does an adversarial, evidence-based, read-only review (findings verified
 against checked-out code, file:line-cited, CONFIRMED/PLAUSIBLE, explicit verdict, checked-clean list, stated
@@ -273,8 +285,8 @@ Milestones group player-facing work toward a feature target, complementing (not 
 progress). **Named by feature, never by version** — versions are computed at release time (below), so a
 future number can't be promised. Interactive sessions and Planning (#53) assign player-facing
 feature/economy issues to the matching milestone; process/infrastructure `claude-task` issues typically
-stay off one. Shipped and closed: `UI revamp`, `Era ascension / Reboot`; open: `Guide screens` (#1228),
-`Guide screens — spotlights & What's new`. `scripts/sync-release-milestones.sh` keeps milestones and
+stay off one. Don't rely on a remembered list: read the current ones with
+`gh api 'repos/mohanpednekar/tens/milestones?state=all'`. `scripts/sync-release-milestones.sh` keeps milestones and
 assignments idempotent on every `autonomous-maintenance.yml` run.
 
 ## Automation workflows
@@ -498,7 +510,7 @@ control): `docs/COMPONENTS_REFERENCE.md` "Foundry buffer summaries" — read it 
 
 ## Sandbox Mode
 
-Settings → Tens Labs keeps one private, resumable fork per unlocked player slot; Lab Access (native Sandbox entitlement or web Supporter unlock) adds file/paste backup restore inside the active Sandbox only. `useIncrementalGame`
+Where the release profile enables Sandbox, Settings → Tens Labs keeps one private, resumable fork per unlocked player slot; Lab Access (native Sandbox entitlement or web Supporter unlock) adds file/paste backup restore inside the active Sandbox only. `useIncrementalGame`
 keeps the inactive mode running in the background and blocks transfer of Sandbox progress.
 Free on web, non-consumable IAP on native. Save locations and store setup: `docs/NATIVE_APPS_REFERENCE.md`.
 
@@ -555,7 +567,7 @@ Full style list and per-file breakdown: `docs/THEMING_REFERENCE.md` — read it 
 ## Paid theme styles
 
 Tens, Classic and High Contrast are free (`FREE_THEME_STYLES`); the rest are sold only in native IAP builds
-(`services/themeShop.js` `THEMES_FOR_SALE`) — web keeps every style free. A new style needs its store product
+(`services/themeShop.js` `THEMES_FOR_SALE`) — public Beta web and future external iOS display the three free styles while IAP is off; private Alpha retains its preview styles. A new style needs its store product
 created. Products (`tens_theme_<style>`, `tens_theme_all` + ad-free), ownership and live preview:
 `docs/NATIVE_APPS_REFERENCE.md` "Paid theme styles".
 

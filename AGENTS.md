@@ -9,9 +9,11 @@ Player labels (issue #988; code identifiers unchanged): Power page = id `'booste
 
 Terminology: player-facing "Prestige" is the umbrella term for all reset-for-rewards; the Factory reset is **Purge** (formerly named Reboot, now the Era-ascension layer; PP = Purge Points), the global tickspeed track is **Accelerate** (formerly Clock Speed/Speed Up/Latency). Code and state use the Purge names too (`purge`, `purgeGame`, `PURGE_THRESHOLD`, automation keys `speedUp`/`purge`; older `prestige`/`reboot` save keys migrate via `save-migration/migrateToV3`); only Prestige-Point/museum identifiers keep `prestige`. Player labels (#986): Firmware Upgrades (nav: Upgrades) = `'perks'`, Compression = `prestigeDoublePpLevel`, Reboot = `era`/`eraGame`, Kernels = `eons`, Reformat = `resetByteFoundry`, Milestones = `'milestones'`, System log = `prestigeMuseum`, Manual = `'info'`; see `src/CLAUDE.md`. Use the same player-facing terms in the Manual as in the game: progress, game, and backup. Say “shown once” rather than “once per save” in normal play. Files and pasted backups restore only inside Sandbox with Lab Access; the main game restores only from cloud.
 
-## Game payment constitution
+## Game Constitution
 
-The owner's universal [Game Payment Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_PAYMENT_CONSTITUTION.md) governs every payment-related design, implementation, test and review. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
+The owner's universal [Game Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_CONSTITUTION.md) governs all game design, implementation, testing, review and release. Identify applicable articles and evidence, including the Article IV payment checklist. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
+
+Public web deployments remain automatic and use the shared public Beta eligibility profile (`release-features.json`), with native-only capabilities unavailable on web. New internal-only features must be gated before merging to main. Preserve the separate App Store release approval.
 
 ## Task ownership
 
@@ -44,7 +46,7 @@ local development or an iOS TestFlight Internal Only build — a sandbox for see
 Reformat Byte Foundry live under Settings → Danger zone (see CLAUDE.md's SettingsPage entry for what
 each wipes/keeps). No backend — state lives in React and persists to `localStorage`.
 
-On compact screens these pages sit under five groups: Systems (Foundry, Power, Factory, Compute, Hyperscale), Firmware (automation and permanent upgrades), Challenges (Factory Challenges, Daily/Weekly/Monthly Sprints), Progress (Achievements, Milestones, Stats, Dark web when revealed), and Arena (competitive Min It). Settings and Manual remain direct utility buttons; Dev Mode is internal-only. The bar keeps each group’s label and icon fixed; each screen’s heading shows its full title and icon. A group reopens its last view; reselecting the active group switches to the next unlocked view without a visible repeat cue. The wide rail opens pages directly. iPad can place it on either side with a matching blank edge. Only detected wide book folds get a seamless automatic companion; no manual pairing controls remain.
+On compact screens these pages sit under five groups: Systems (Foundry, Power, Factory, Compute, Hyperscale), Firmware (automation and permanent upgrades), Challenges (Factory Challenges, Daily/Weekly/Monthly Sprints), Progress (Achievements, Milestones, Stats, Dark web when revealed), and Arena (competitive Min It). Settings and Manual remain direct utility buttons; Dev Mode is internal-only. Classic game navigation is the default. Supported iOS 26+ can choose actual Liquid Glass in Settings; presentation is device-local, and the wide rail, utility routes without an active game group, and web retain Classic. The bar keeps each group’s label and icon fixed; each screen’s heading shows its full title and icon. A group reopens its last view; reselecting the active group switches to the next unlocked view without a visible repeat cue. The wide rail opens pages directly. iPad can place it on either side with a matching blank edge. Only detected wide book folds get a seamless automatic companion; no manual pairing controls remain.
 
 ## Tech stack
 
@@ -172,7 +174,7 @@ standing rule; `CLAUDE.md` "Economy model").
   (due date + automatic X/Y-closed progress); `Track` groups issues by theme/dependency chain and can
   span releases. Interactive sessions and Planning (#53) should assign **player-facing**
   feature/economy issues to the matching milestone. Milestones are named by feature, never by version
-  (versions are automatic); open: `Guide screens`, `Guide screens — spotlights & What's new`. Process/infrastructure
+  (versions are automatic); read the current list with `gh api 'repos/mohanpednekar/tens/milestones?state=all'`. Process/infrastructure
   `claude-task` issues typically stay off a milestone.
 
 ## Budget discipline
@@ -230,7 +232,7 @@ instead of orphaning its branch.
 Verification effort scales with how public a PR is — minimal testing before one exists, one full
 check at draft creation, multiple adversarial-review rounds once ready. Full detail: `docs/AUTOMATION.md`'s "PR review & testing cadence".
 
-**Aesthetic review on every UI change:** before marking a PR ready, render the real screen (Playwright, ~430px wide, both themes, seeded `localStorage`; throwaway script; hide or wait out achievement toasts first), inspect the screenshot, and fix misalignment, cramped spacing, inconsistency with neighbouring components, or unintended size changes; share the screenshots.
+**Aesthetic review on every UI change:** before marking a PR ready, render the real screen (Playwright, ~430px wide, both themes, seeded `localStorage`; throwaway script; hide or wait out achievement toasts first), inspect the screenshot, and fix misalignment, cramped spacing, inconsistency with neighbouring components, or unintended size changes; share the screenshots. For UX design work use the Product Design audit/design workflow when available, with captured before/after evidence rather than subjective guesses. Optional Dev controls must not reposition unrelated game or navigation controls.
 
 **After the final commit** on a finished PR: run the adversarial `code-reviewer`, post its
 `<!-- adversarial-review sha=… verdict=… -->` marker as a PR comment, and mark the PR ready on

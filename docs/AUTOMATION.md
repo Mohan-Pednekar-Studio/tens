@@ -689,10 +689,10 @@ session):
 R8 CI-signed APK/AAB boot smoke. They remain post-merge and on demand.
 
 The shared Mac queue calls `native-validation.yml` daily: pin the latest confirmed
-internal Dev receipt, compile the exact iPhone and Watch source in `ios-native-tests.yml`,
+internal Dev receipt, run the real iPhone navigation XCUITest and compile the exact Watch source in `ios-native-tests.yml`,
 then add exactly that already-uploaded build to Nightly if validation passes. No new
-archive. The native job retains the simulator SDK and both build checks. Watch screenshots
-and simulator-app artifacts are available on demand (manual capture request), not on
+archive. A historical receipt predating the navigation target never newly promotes a compile-only build; the previous valid Nightly remains. The single native job retains the SDK and Watch build checks, and uses a fresh compact iPhone simulator with normal onboarding, Settings toggles, native tabs, utility fallback and relaunch. Watch screenshots
+and simulator-app artifacts retain their separate build-only path on demand (manual capture request), not on
 daily uploads. Release candidates require the full native validation and Swift CodeQL
 inside their admitted chain. Weekly Swift CodeQL is separately admitted; PRs and main
 run only Linux CodeQL. No external group or App Store submission is automatic.

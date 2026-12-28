@@ -32,7 +32,7 @@ jobs:
     if: needs.admission.outputs.attempt == format('{0}', github.run_attempt)
     runs-on: ubuntu-latest
     outputs:
-      sha: ${{ steps.pin.outputs.sha || steps.capture.outputs.sha }}
+      sha: ${{ steps.scope.outputs.sha || steps.capture.outputs.sha }}
       version: ${{ steps.pin.outputs.version }}
       build: ${{ steps.pin.outputs.build }}
       run_id: ${{ steps.pin.outputs.run-id }}
@@ -43,6 +43,26 @@ jobs:
         with:
           workflow: store-release.yml
           validation-workflow: native-validation.yml
+      # A pre-regression signed receipt has no runtime test target. Retain
+      # the last verified Nightly instead of promoting a compile-only build.
+      - uses: actions/checkout@v7
+        if: ${{ !inputs.capture_watch && steps.pin.outputs.sha != '' }}
+        with:
+          ref: ${{ steps.pin.outputs.sha }}
+          persist-credentials: false
+      - id: scope
+        if: ${{ !inputs.capture_watch && steps.pin.outputs.sha != '' }}
+        env:
+          SHA: ${{ steps.pin.outputs.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$SHA"
+          if [[ ! -f ios/App/App.xcodeproj/xcshareddata/xcschemes/TensNavigationUITests.xcscheme ]]; then
+            echo "::notice::Pinned Dev predates the navigation runtime test; leaving verified Nightly unchanged."
+            exit 0
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
       - id: capture
         if: inputs.capture_watch
         env:

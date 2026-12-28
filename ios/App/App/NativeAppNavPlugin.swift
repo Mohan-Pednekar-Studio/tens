@@ -10,11 +10,10 @@ private struct NavigationSnapshot: Decodable {
         let active: Bool
         let attention: String
         let attentionWeight: Int?
-        let viewID: String?
         let canCycle: Bool?
 
         var symbol: String {
-            switch (active ? viewID : nil) ?? id {
+            switch id {
             case "foundry": return "flame"
             case "boosters": return "bolt"
             case "compute": return "desktopcomputer"
@@ -27,8 +26,9 @@ private struct NavigationSnapshot: Decodable {
             case "info": return "book"
             case "dev": return "testtube.2"
             case "game": return "building.2"
-            case "arena": return "trophy"
+            case "arena": return "sportscourt"
             case "progress": return "medal"
+            case "minute": return "sportscourt"
             case "settings": return "gearshape"
             default: return "square"
             }
@@ -76,6 +76,7 @@ private final class GameTabBarController: UITabBarController, UITabBarController
         onLayout?()
     }
     private var tabIDs: [String] = []
+    private var applyingSnapshot = false
     private struct IconState: Equatable {
         let symbol: String
         let weight: Int
@@ -120,7 +121,14 @@ private final class GameTabBarController: UITabBarController, UITabBarController
         return .systemGray
     }
 
-    func apply(_ snapshot: NavigationSnapshot) {
+    func apply(_ snapshot: NavigationSnapshot) -> Bool {
+        // UIKit must receive a real selected controller belonging to its array.
+        // In particular, Settings/Manual has no selected game group. Never
+        // try to clear a populated UITabBarController by assigning nil.
+        guard snapshot.items.filter(\.active).count == 1,
+              let activeIndex = snapshot.items.firstIndex(where: \.active) else { return false }
+        applyingSnapshot = true
+        defer { applyingSnapshot = false }
         overrideUserInterfaceStyle = snapshot.dark ? .dark : .light
         let tintRGB = snapshot.selectedTintRGB
         tabBar.tintColor = tintRGB.map { rgb in
@@ -181,13 +189,15 @@ private final class GameTabBarController: UITabBarController, UITabBarController
             let label = hint.isEmpty ? item.accessibilityLabel : "\(item.accessibilityLabel), \(hint)"
             if tab?.accessibilityLabel != label { tab?.accessibilityLabel = label }
         }
-        if let index = snapshot.items.firstIndex(where: \.active), index != selectedIndex {
-            selectedIndex = index
-        }
+        // Select only a real member after the current controller array is installed.
+        guard let controllers = viewControllers, controllers.indices.contains(activeIndex) else { return false }
+        let selection = controllers[activeIndex]
+        if selectedViewController !== selection { selectedViewController = selection }
+        return true
     }
 
     func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
-        guard let index = viewControllers?.firstIndex(of: viewController),
+        guard !applyingSnapshot, let index = viewControllers?.firstIndex(of: viewController),
               tabIDs.indices.contains(index) else { return }
         // UIKit reports a re-tap of the current item too; React cycles its subtabs.
         onSelect?(tabIDs[index])
@@ -300,6 +310,7 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "NativeAppNavPlugin"
     let jsName = "NativeAppNav"
     let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "getCapabilities", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "render", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hide", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "showPageIndicator", returnType: CAPPluginReturnPromise),
@@ -312,16 +323,32 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
     private var pageIndicator: NativePageIndicator?
     private var lastReportedClearance: Int?
 
+    @objc func getCapabilities(_ call: CAPPluginCall) {
+        if #available(iOS 26.0, *) {
+            call.resolve(["liquidGlass": true])
+        } else {
+            call.resolve(["liquidGlass": false])
+        }
+    }
+
     @objc func render(_ call: CAPPluginCall) {
+        guard #available(iOS 26.0, *) else {
+            rejectAndHide(call, message: "Liquid Glass requires iOS 26 or later")
+            return
+        }
         guard let data = call.getString("snapshot")?.data(using: .utf8),
               let snapshot = try? JSONDecoder().decode(NavigationSnapshot.self, from: data),
               (1...5).contains(snapshot.items.count),
-              Set(snapshot.items.map(\.id)).count == snapshot.items.count else {
-            call.reject("Invalid navigation snapshot")
+              Set(snapshot.items.map(\.id)).count == snapshot.items.count,
+              snapshot.items.filter(\.active).count == 1 else {
+            // Zero active items is a utility route, not a native tab selection.
+            // Refuse it before show() can allocate or configure UIKit.
+            rejectAndHide(call, message: "Navigation requires one active game group")
             return
         }
         DispatchQueue.main.async {
             guard self.show(snapshot) else {
+                self.hideNavigation()
                 call.reject("Navigation container unavailable")
                 return
             }
@@ -335,11 +362,23 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    @MainActor
+    private func hideNavigation() {
+        overlay?.isHidden = true
+        lastReportedClearance = nil
+        pageIndicator?.dismiss()
+    }
+
+    private func rejectAndHide(_ call: CAPPluginCall, message: String) {
+        DispatchQueue.main.async {
+            self.hideNavigation()
+            call.reject(message)
+        }
+    }
+
     @objc func hide(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            self.overlay?.isHidden = true
-            self.lastReportedClearance = nil
-            self.pageIndicator?.dismiss()
+            self.hideNavigation()
             call.resolve()
         }
     }
@@ -400,8 +439,12 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @MainActor
     private func show(_ snapshot: NavigationSnapshot) -> Bool {
+        // This private entry point also fails closed if an invalid snapshot
+        // reaches it. No allocation or setter for an unselected utility route.
+        guard snapshot.items.filter(\.active).count == 1 else { return false }
         if let tabs, let overlay {
-            tabs.apply(snapshot)
+            overlay.isHidden = true
+            guard tabs.apply(snapshot) else { return false }
             overlay.isHidden = false
             return true
         }
@@ -411,11 +454,12 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         tabs.delegate = tabs
         tabs.onLayout = { [weak self] in self?.reportTabBarLayout() }
         tabs.onSelect = { [weak self] id in
-            guard let data = try? JSONEncoder().encode(["id": id]),
+            guard self?.overlay?.isHidden == false,
+                  let data = try? JSONEncoder().encode(["id": id]),
                   let json = String(data: data, encoding: .utf8) else { return }
             self?.bridge?.triggerWindowJSEvent(eventName: "tensNativeNavSelect", data: json)
         }
-        tabs.apply(snapshot)
+        guard tabs.apply(snapshot) else { return false }
 
         let overlay = TabBarOverlay()
         overlay.backgroundColor = .clear

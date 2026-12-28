@@ -762,3 +762,332 @@ for (const [width, theme] of [[320, 'light'], [430, 'dark'], [1133, 'dark']]) {
     }
   })
 }
+
+// Same-stage normal/Dev fixtures establish the starting state only. The
+// actual save switch, dock, Sandbox and navigation use player-visible controls.
+for (const [width, height, theme] of [
+  [320, 850, 'light'], [320, 850, 'dark'], [430, 850, 'light'], [430, 850, 'dark'],
+  [1133, 744, 'light'], [1133, 744, 'dark'],
+]) {
+  test(`utility controls stay anchored through real Dev switches at ${width}px (${theme})`, async ({ page }) => {
+    test.setTimeout(90_000)
+    const rail = width > 800
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme })
+    if (!rail) {
+      const cdp = await page.context().newCDPSession(page)
+      const inset = width === 320 ? 44 : 59
+      // Emulated native safe area, not player input or a production override.
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset, topMax: inset } })
+    }
+    await page.addInitScript(({ state, theme, rail }) => {
+      if (!rail) window.CapacitorCustomPlatform = { name: 'ios' }
+      localStorage.setItem('tens_game_state', JSON.stringify(state))
+      localStorage.setItem('tens_dev_state', JSON.stringify(state))
+      localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
+      localStorage.setItem('tens_dev_timestamp', String(Date.now()))
+      localStorage.setItem('tens_saves_meta', JSON.stringify({ supporterUnlocked: true, activeSlotId: '0' }))
+      localStorage.setItem('tens_theme_preference', theme)
+      localStorage.setItem('tens_theme_style', 'tenspop')
+      localStorage.setItem('tens_achievement_notification_seconds', '3')
+    }, { state: { ...SEEDS.s3(), guides: guidesAcknowledged }, theme, rail })
+    await page.goto('')
+    await page.waitForFunction(() => document.fonts.status === 'loaded')
+    const heading = page.getByRole('heading', { name: 'Byte Factory', level: 1, exact: true })
+    await expect(heading).toBeVisible()
+    await dismissStartupAchievementToasts(page)
+
+    const utilities = page.getByRole('navigation', { name: 'utility navigation', exact: true })
+    const settings = utilities.getByRole('button', { name: 'open settings', exact: true })
+    const manual = utilities.getByRole('button', { name: 'open manual', exact: true })
+    const dev = utilities.getByRole('button', { name: 'open dev mode', exact: true })
+    const nav = page.getByRole('navigation', { name: 'main navigation', exact: true })
+    const navItem = nav.getByRole('button', { name: rail ? 'open byte factory' : 'open systems', exact: true })
+    const tier = page.getByRole('region', { name: 'Kilobytes layer', exact: true })
+    const columnHeading = page.getByText('Tier · owned', { exact: true })
+    const mission = page.getByRole('region', { name: 'Current mission', exact: true })
+    const missionName = () => mission.getByRole('heading', { level: 2 }).innerText()
+    const box = async locator => {
+      const rect = await locator.boundingBox()
+      expect(rect).not.toBeNull()
+      return rect
+    }
+    const same = (before, after, label, dimensions = ['x', 'y', 'width', 'height']) => {
+      for (const key of dimensions) expect(Math.abs(before[key] - after[key]), `${label}.${key}: ${before[key]} → ${after[key]}`).toBeLessThanOrEqual(1)
+    }
+    const geometry = async () => ({
+      settings: await box(settings), manual: await box(manual), utilities: await box(utilities),
+      heading: await box(heading), nav: await box(nav), navItem: await box(navItem), tier: await box(tier),
+      columnHeading: await box(columnHeading), mission: await box(mission),
+    })
+    const stable = (before, after, keys = Object.keys(before)) => {
+      for (const key of keys) same(before[key], after[key], key)
+    }
+    const factorySnapshot = async () => {
+      // Mission progression is real and can occur during the measurements.
+      // Never combine geometry from one mission with another mission's label.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const title = await missionName()
+        const boxes = await geometry()
+        if (title === await missionName()) return { title, boxes }
+      }
+      throw new Error('Factory mission changed throughout geometry capture')
+    }
+    const stableFactory = (previous, next) => {
+      const before = previous.boxes, after = next.boxes
+      if (previous.title === next.title) {
+        stable(before, after)
+        return
+      }
+      // A real mission can advance in either direction of the Dev/Sandbox
+      // round trip. Permit only its exact measured height delta: every
+      // utility, heading, nav and table anchor remains strictly checked.
+      stable(before, after, ['settings', 'manual', 'utilities', 'heading', 'nav', 'navItem'])
+      same(before.mission, after.mission, 'mission', ['x', 'y', 'width'])
+      same(before.columnHeading, after.columnHeading, 'columnHeading', ['x', 'width', 'height'])
+      same(before.tier, after.tier, 'tier', ['x', 'width', 'height'])
+      const delta = after.mission.height - before.mission.height
+      expect(Math.abs(after.columnHeading.y - before.columnHeading.y - delta),
+        `column heading shift must equal mission height change (${previous.title} → ${next.title})`).toBeLessThanOrEqual(1)
+      expect(Math.abs(after.tier.y - after.columnHeading.y - (before.tier.y - before.columnHeading.y)),
+        'tier position relative to the visible column heading').toBeLessThanOrEqual(1)
+    }
+    const capture = async state => {
+      await dismissStartupAchievementToasts(page)
+      await page.screenshot({ path: test.info().outputPath(`utilities-${width}-${theme}-${state}.png`), animations: 'disabled' })
+    }
+    await expect(utilities).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    for (const button of [dev, settings, manual]) {
+      await expect(button).toBeInViewport({ ratio: 1 })
+      const rect = await box(button)
+      expect(rect.width).toBeGreaterThanOrEqual(44)
+      expect(rect.height).toBeGreaterThanOrEqual(44)
+    }
+    const [optional, gear, help] = await Promise.all([box(dev), box(settings), box(manual)])
+    if (rail) {
+      expect(optional.y + optional.height).toBeLessThanOrEqual(gear.y + 1)
+      expect(gear.y + gear.height).toBeLessThanOrEqual(help.y + 1)
+    } else {
+      expect(optional.x + optional.width).toBeLessThanOrEqual(gear.x + 1)
+      expect(gear.x + gear.width).toBeLessThanOrEqual(help.x + 1)
+      expect((await box(utilities)).width).toBeLessThan(width / 2)
+    }
+    const before = await factorySnapshot()
+    await capture('normal')
+
+    const dockTrigger = page.getByRole('button', { name: 'open dev controls' })
+    const dock = page.getByRole('region', { name: 'dev controls' })
+    await dockTrigger.click()
+    const toggle = dock.getByRole('button', { name: 'dev save', exact: true })
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    stableFactory(before, await factorySnapshot())
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    stableFactory(before, await factorySnapshot())
+    await dock.getByRole('button', { name: 'close dev controls' }).click()
+    await expect(dockTrigger).toBeVisible()
+    stableFactory(before, await factorySnapshot())
+    await capture('dev-save')
+
+    await dockTrigger.click()
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await dock.getByRole('button', { name: 'close dev controls' }).click()
+    stableFactory(before, await factorySnapshot())
+    // The optional shortcut is a real reachable control, even outside the
+    // ordinary strip's layout width.
+    await dev.click()
+    await expect(page.getByRole('heading', { name: 'Dev Mode', level: 1, exact: true })).toBeVisible()
+    await openSystemsPage(page, 'Byte Factory', 'open byte factory')
+    await expect(heading).toBeVisible()
+
+    // Sandbox is the actual runtime state that hides the internal Dev
+    // control. Its intentional banner changes pane height, not utility anchors.
+    await settings.click()
+    await page.getByRole('button', { name: 'Tens Labs settings', exact: true }).click()
+    await page.getByRole('button', { name: 'Create Sandbox', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Exit Sandbox', exact: true })).toBeVisible()
+    await expect(dev).toHaveCount(0)
+    await openSystemsPage(page, 'Byte Factory', 'open byte factory')
+    await expect(heading).toBeVisible()
+    stable(before.boxes, await geometry(), rail ? ['settings', 'manual', 'utilities', 'nav', 'navItem'] : ['settings', 'manual', 'utilities', 'nav'])
+    await capture('sandbox-dev-hidden')
+    await page.getByRole('button', { name: 'Exit Sandbox', exact: true }).click()
+    await expect(dev).toBeVisible()
+    await expect(heading).toBeVisible()
+    stableFactory(before, await factorySnapshot())
+    await capture('restored')
+
+    // Normal wheel scrolling still leaves the transparent utility controls
+    // clickable. No script-driven player action or hidden target.
+    await tier.hover()
+    await page.mouse.wheel(0, 240)
+    await expect(settings).toBeInViewport()
+    await manual.click()
+    await expect(page.getByRole('heading', { name: 'Manual', level: 1, exact: true })).toBeVisible()
+  })
+}
+
+
+// Browser verifies real Settings/Classic controls and the native bridge contract;
+// the browser does not draw a fake UIKit bar. A utility route never calls
+// the native renderer; its first valid game group activates the chosen style.
+for (const width of [320, 430, 1024]) for (const theme of ['dark', 'light']) {
+  test(`Classic navigation choice, real Settings and route continuity at ${width}px (${theme})`, async ({ page }) => {
+    test.setTimeout(90_000)
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme })
+    await page.addInitScript(({ theme }) => {
+      window.CapacitorCustomPlatform = { name: 'ios' }
+      if (!localStorage.getItem('tens_theme_preference')) localStorage.setItem('tens_theme_preference', theme)
+      window.nativeNavSnapshots = []
+      window.Capacitor = {
+        PluginHeaders: [{
+          name: 'NativeAppNav',
+          methods: ['getCapabilities', 'render', 'hide', 'hidePageIndicator', 'showPageIndicator']
+            .map(name => ({ name, rtype: 'promise' })),
+        }],
+        nativePromise(_plugin, method, options) {
+          if (method === 'getCapabilities') return Promise.resolve({ liquidGlass: true })
+          if (method === 'render') {
+            const snapshot = JSON.parse(options.snapshot)
+            window.nativeNavSnapshots.push(snapshot)
+            if (snapshot.items.filter(item => item.active).length !== 1) throw new Error('Invalid native selection: bridge must never be called on utility routes')
+            return Promise.resolve({ bottomClearance: 82 })
+          }
+          return Promise.resolve({})
+        },
+      }
+    }, { theme })
+    await loadStage(page, 'mid', { width, height: 850 }, detectAchievements)
+    await dismissStartupAchievementToasts(page)
+    const wide = width >= 600
+    const bar = page.getByRole('navigation', { name: 'main navigation', exact: true })
+    const settings = page.getByRole('button', { name: 'open settings', exact: true })
+    const manual = page.getByRole('button', { name: 'open manual', exact: true })
+    const progress = bar.getByRole('button', { name: 'open progress', exact: true })
+    const settingsHeading = page.getByRole('heading', { name: 'Settings', exact: true, level: 1 })
+    const options = page.getByRole('group', { name: 'navigation style', exact: true })
+    const classic = options.getByRole('button', { name: 'Classic', exact: true })
+    const glass = options.getByRole('button', { name: 'Liquid Glass', exact: true })
+    const pick = async () => {
+      await settings.click()
+      await expect(settingsHeading).toBeVisible()
+      const row = page.getByRole('button', { name: 'Navigation style settings', exact: true })
+      if (await row.getAttribute('aria-expanded') !== 'true') await row.click()
+      await expect(classic).toBeVisible()
+      await expect(glass).toBeEnabled()
+    }
+    const savedMilestones = () => page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('tens_game_state'))
+      return { main: state.intro.mainGameUnlocked, purgeCount: state.purge.count, eraCount: state.era.count }
+    })
+    await expect(bar).toBeVisible()
+    await expect(settings).toBeInViewport()
+    await expect(manual).toBeInViewport()
+    expect(await page.evaluate(() => window.nativeNavSnapshots.length)).toBe(0)
+
+    // Capture the actual Factory and real Settings rather than the empty frame
+    // during a route transition. A visible heading alone can precede painted
+    // content; wait for a meaningful game region and its ancestors' opacity.
+    const capture = async (file, content) => {
+      await expect(content).toBeInViewport()
+      await expect.poll(() => content.evaluate(el => {
+        for (let item = el; item; item = item.parentElement) {
+          const style = getComputedStyle(item)
+          if (Number(style.opacity) < 0.99 || style.visibility !== 'visible') return false
+        }
+        return true
+      })).toBe(true)
+      await page.waitForFunction(() => document.fonts.status === 'loaded')
+      await dismissStartupAchievementToasts(page)
+      await expect(page.getByRole('status', { name: 'achievement notifications' })
+        .getByRole('button', { name: /^Dismiss / })).toHaveCount(0)
+      await page.screenshot({ path: test.info().outputPath(file), animations: 'disabled' })
+    }
+    const factory = page.getByRole('heading', { name: 'Byte Factory', level: 1, exact: true })
+    await expect(factory).toBeVisible()
+    await capture(`classic-navigation-${width}-${theme}.png`,
+      page.getByRole('region', { name: 'Kilobytes layer', exact: true }))
+
+    if (!wide) {
+      await progress.click()
+      await expect(page.getByRole('heading', { name: 'Achievements', exact: true, level: 1 })).toBeVisible()
+      await progress.click()
+      await expect(page.getByRole('heading', { name: 'Milestones', exact: true, level: 1 })).toBeVisible()
+    } else {
+      await bar.getByRole('button', { name: 'open power', exact: true }).click()
+      await expect(page.getByRole('heading', { name: 'Power', exact: true, level: 1 })).toBeVisible()
+    }
+    const original = await savedMilestones()
+    await pick()
+    await expect(classic).toHaveAttribute('aria-pressed', 'true')
+    await expect(glass).toHaveAttribute('aria-pressed', 'false')
+    await capture(`navigation-choice-${width}-${theme}.png`, options)
+    await glass.click()
+    await expect(glass).toHaveAttribute('aria-pressed', 'true')
+    await expect(settingsHeading).toBeVisible()
+    await expect(settings).toBeInViewport()
+    await expect(manual).toBeInViewport()
+    if (!wide) {
+      await expect(bar).toBeVisible() // utility fallback, no UIKit allocation
+      await expect(page.getByText('Liquid Glass appears on game pages.', { exact: true })).toBeVisible()
+      expect(await page.evaluate(() => window.nativeNavSnapshots.length)).toBe(0)
+      await progress.click()
+      await expect(page.getByRole('heading', { name: 'Milestones', exact: true, level: 1 })).toBeVisible()
+      await expect.poll(() => page.evaluate(() => window.nativeNavSnapshots.at(-1)?.items.find(item => item.active)?.id)).toBe('progress')
+      await expect(bar).toHaveCount(0) // UIKit is represented only by its mocked bridge contract
+      await pick()
+      await expect(bar).toBeVisible()
+      expect(await page.evaluate(() => window.nativeNavSnapshots.every(s => s.items.filter(i => i.active).length === 1))).toBe(true)
+    } else {
+      await expect(bar).toBeVisible()
+      expect(await page.evaluate(() => window.nativeNavSnapshots.length)).toBe(0)
+    }
+    await expect(glass).toHaveAttribute('aria-pressed', 'true')
+    await classic.click()
+    await expect(classic).toHaveAttribute('aria-pressed', 'true')
+    await expect(bar).toBeVisible()
+    await expect(settingsHeading).toBeVisible()
+    if (!wide) {
+      await progress.click()
+      await expect(page.getByRole('heading', { name: 'Milestones', exact: true, level: 1 })).toBeVisible()
+    } else {
+      await bar.getByRole('button', { name: 'open power', exact: true }).click()
+      await expect(page.getByRole('heading', { name: 'Power', exact: true, level: 1 })).toBeVisible()
+    }
+    expect(await savedMilestones()).toEqual(original)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await pick()
+    await glass.click()
+    await expect(glass).toHaveAttribute('aria-pressed', 'true')
+    expect(await page.evaluate(() => window.nativeNavSnapshots.every(s => s.items.filter(i => i.active).length === 1))).toBe(true)
+    await page.reload()
+    await dismissStartupAchievementToasts(page)
+    await pick()
+    await expect(glass).toHaveAttribute('aria-pressed', 'true')
+    await classic.click()
+    await expect(bar).toBeVisible()
+    expect(await savedMilestones()).toEqual(original)
+  })
+}
+
+
+test('unsupported iOS and ordinary web never expose an active Liquid Glass choice', async ({ page }) => {
+  await page.addInitScript(() => { window.CapacitorCustomPlatform = { name: 'ios' } })
+  await loadStage(page, 'mid', { width: 430, height: 850 }, detectAchievements)
+  await dismissStartupAchievementToasts(page)
+  await page.getByRole('button', { name: 'open settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Navigation style settings', exact: true }).click()
+  const group = page.getByRole('group', { name: 'navigation style', exact: true })
+  await expect(group.getByRole('button', { name: 'Classic', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(group.getByRole('button', { name: 'Liquid Glass', exact: true })).toBeDisabled()
+  await expect(page.getByText('Liquid Glass requires a supported iOS 26+ app.', { exact: true })).toBeVisible()
+})
+test('ordinary web keeps Classic without a native navigation style row', async ({ page }) => {
+  await loadStage(page, 'mid', { width: 430, height: 850 }, detectAchievements)
+  await dismissStartupAchievementToasts(page)
+  await page.getByRole('button', { name: 'open settings', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true, level: 1 })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Navigation style settings', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'main navigation', exact: true })).toBeVisible()
+})

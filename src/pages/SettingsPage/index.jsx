@@ -1,6 +1,7 @@
 import Switch from 'components/Switch'
 import NotificationDurationSlider from './NotificationDurationSlider'
 import { NAV_SIDES } from 'components/AppLayout/panes'
+import { NAVIGATION_STYLES } from 'components/AppNav/preference'
 import { Children, memo, useCallback, useEffect, useId, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import { formatCurrency, formatMoneyBalance, isAchievementConditionMet, isProductionFrozen } from 'game/engine'
@@ -20,7 +21,7 @@ import AboutSection from './AboutSection'
 import AppIconSettings, { useAppIcon } from './AppIconSettings'
 import { AllThemesOffer, ThemeShopPanel, useThemePrices } from './ThemeShop'
 import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
-import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, SANDBOX_ENABLED, SUPPORTER_REDEMPTION_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { THEMES_FOR_SALE, isThemeStyleOffered, isThemeStyleUnlocked } from 'services/themeShop'
 import PageHeader from 'components/PageHeader'
@@ -536,13 +537,13 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, navSide = 'left', onNavSideChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
+const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, navSide = 'left', onNavSideChange, navigationStyle = 'classic', liquidGlassSupported = false, onNavigationStyleChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
   const iCloudBackup = iCloudSync?.backend ?? null
   const frozen = isProductionFrozen(game.state)
   const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
   const sandboxActive = Boolean(game.sandboxActive)
-  const supporter = game.supporterUnlocked
-  const canRedeemSupporterCode = !IS_NATIVE_BUILD && !devModeActive && !sandboxActive
+  const supporter = SUPPORTER_REDEMPTION_ENABLED && game.supporterUnlocked
+  const canRedeemSupporterCode = SUPPORTER_REDEMPTION_ENABLED && !IS_NATIVE_BUILD && !devModeActive && !sandboxActive
   const [code, setCode] = useState('')
   const [codeStatus, setCodeStatus] = useState(null)
   const [dummyPurchaseFailed, setDummyPurchaseFailed] = useState(false)
@@ -627,17 +628,16 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
         {!sandboxActive && <SettingsItem icon="💾" label="Game slots" value={game.saveSlots?.find(slot => slot.isActive)?.name}>
           <Section aria-label="game slots section">
             <h2>Game slots</h2>
-            <p>
-              Independent runs on this device. Your progress is kept when you switch. Reset / Clear
-              wipe progress only — your Supporter unlock is never removed here.
-            </p>
+            <p>{SUPPORTER_REDEMPTION_ENABLED
+              ? 'Independent runs on this device. Your progress is kept when you switch. Reset / Clear wipe progress only — your Supporter unlock is never removed here.'
+              : 'Your current game on this device. Clear erases only this game.'}</p>
             {devModeActive && (
               <LockedNote>
                 Dev Mode is active — Play/Clear are disabled here so a dev-only session can't touch a
                 regular game. Disable Dev Mode first.
               </LockedNote>
             )}
-            {(game.saveSlots ?? []).map(slot => (
+            {(game.saveSlots ?? []).filter(slot => SUPPORTER_REDEMPTION_ENABLED || slot.isActive).map(slot => (
               <SlotRow $active={slot.isActive} key={slot.id}>
                 <SlotLabel>
                   <strong>{slot.name}{slot.isActive ? ' · active' : ''}</strong>
@@ -770,6 +770,26 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
             <AppIconSettings setting={appIcon} />
           </SettingsItem>
         )}
+        {onNavigationStyleChange && (
+          <SettingsItem icon="◫" label="Navigation style" value={navigationStyle === 'liquidGlass' ? 'Liquid Glass' : 'Classic'}>
+            <Section aria-label="navigation style settings">
+              <VisuallyHidden as="h2">Navigation style</VisuallyHidden>
+              <ThemeOptionRow role="group" aria-label="navigation style">
+                {NAVIGATION_STYLES.map(style => (
+                  <Button key={style} type="button"
+                    aria-pressed={navigationStyle === style}
+                    disabled={style === 'liquidGlass' && !liquidGlassSupported}
+                    variant={navigationStyle === style ? 'primary' : 'neutral'}
+                    onClick={() => onNavigationStyleChange(style)}>
+                    <ButtonContent>{style === 'classic' ? 'Classic' : 'Liquid Glass'}</ButtonContent>
+                  </Button>
+                ))}
+              </ThemeOptionRow>
+              {!liquidGlassSupported && <StyleHint>Liquid Glass requires a supported iOS 26+ app.</StyleHint>}
+              {liquidGlassSupported && navigationStyle === 'liquidGlass' && <StyleHint>Liquid Glass appears on game pages.</StyleHint>}
+            </Section>
+          </SettingsItem>
+        )}
         {onNavSideChange && (
           <SettingsItem
             icon="◫"
@@ -842,7 +862,7 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
             <SandboxRestoreSection restoreBackup={game.restoreSandboxBackup} unlocked={game.onlineSandboxAvailable || IS_NATIVE_BUILD || supporter} />
           </SettingsItem>
         )}
-        {!sandboxActive && !devModeActive && (game.onlineAuthoritative ? game.onlineSandboxAvailable : (!IS_NATIVE_BUILD || IAP_ENABLED)) && (
+        {SANDBOX_ENABLED && !sandboxActive && !devModeActive && (game.onlineAuthoritative ? game.onlineSandboxAvailable : (!IS_NATIVE_BUILD || IAP_ENABLED)) && (
           <SettingsItem icon="🧪" label="Tens Labs">
             <SandboxSection
               changeSandbox={game.changeSandbox}
@@ -854,7 +874,7 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
             />
           </SettingsItem>
         )}
-        {systemLogRevealed && (
+        {SUPPORTER_REDEMPTION_ENABLED && systemLogRevealed && (
           <SettingsItem icon="📜" label="System log" value={supporter ? `${history.length}` : 'Locked'}>
             <Section aria-label="system log section">
               <h2>System log</h2>
@@ -934,7 +954,7 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
             </Section>
           </SettingsItem>
         )}
-        {taskManagerRevealed && (
+        {SUPPORTER_REDEMPTION_ENABLED && taskManagerRevealed && (
           <SettingsItem icon="📈" label="Task Manager" onOpen={() => game.actions.recordEasterEgg?.('taskManagerOpened')} value={supporter ? null : 'Locked'}>
             <Section aria-label="task manager section">
               <h2>Task Manager</h2>
@@ -959,7 +979,7 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
       </SettingsGroup>
 
       {!game.onlineAuthoritative && <SettingsGroup label="Purchases" landmark>
-        {import.meta.env.DEV && devModeActive && (
+        {SUPPORTER_REDEMPTION_ENABLED && import.meta.env.DEV && devModeActive && (
           <SettingsItem icon="💛" label="Test Supporter" value={supporter ? 'Unlocked' : null}>
             <Section aria-label="test supporter section">
               <h2>Test Supporter</h2>
@@ -1098,7 +1118,7 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
                 Power tiers without Auto-charge, Factory and Purge progress stay.
               </VisuallyHidden>
             </Button>
-            {!game.onlineAuthoritative && !sandboxActive && <>
+            {SUPPORTER_REDEMPTION_ENABLED && !game.onlineAuthoritative && !sandboxActive && <>
             <p>Wipe every player slot’s progress on this device. Keeps Sandbox and Supporter.</p>
             <Button
               aria-label="Erase all game progress"

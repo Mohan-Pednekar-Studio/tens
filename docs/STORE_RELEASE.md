@@ -9,14 +9,31 @@ privacy/rating answers in `docs/STORE_LISTING.md`.
 `release-features.json` is the reviewable table: one row per optional capability,
 one column each for Alpha, Beta, and Production. A named profile can restrict a
 feature; it does not grant Apple entitlements or enable an unconfigured service.
-An unset profile preserves the existing Alpha and public Beta pipelines. The
-initial Production column holds back Sprints, Min It, Dark Web, iCloud, and
-monetization. Factory Challenges remain part of the core upgrade progression, so
-speed-upgrade rewards aren't orphaned. Saved progress and past unlocks are not erased.
-When the native Production store is off, paid extras are withheld, not given
-away. Display lists only the three standard styles. A saved paid style uses
-the default appearance in this build without erasing the saved preference.
-The existing web and TestFlight style policies are unchanged.
+An unset native profile preserves the existing Internal Only development pipeline.
+Future noninternal iOS TestFlight builds use Beta explicitly; the separate signed
+Production candidate continues using Production. The public web builds on GitHub
+Pages and Cloudflare also use Beta starting with the next deployment, regardless
+of stale Alpha hosting variables. Ordinary built web games default to Beta; local
+development and explicit private non-hosted Alpha builds remain available.
+
+Beta allows Sprints and configured error reporting, not Dev Mode, Ads, IAP,
+native games services, cloud/iCloud sync, Min It, Dark Web, Sandbox or new free
+Supporter redemption. Dark Web stays off until real adult-only safeguarding is
+verified. Paid themes are withheld when purchases are unavailable: Display lists
+Tens, Classic and High Contrast. A saved paid style falls back without erasing
+its preference; previously granted Supporter metadata/slots and detached Sandbox
+data are not wiped. With the new paid-extra gates off, previously revealed locked placeholder tool rows and bulk erasure of hidden slots are suppressed in both Beta and future core-only Production builds. Existing core mechanics, including Factory Challenges, are
+not new Beta gates; any future internal-only feature must receive a release-table
+switch before merging. Web and future external iOS share this feature policy,
+not necessarily identical source or binaries to the currently installed public
+TestFlight build, which remains the exact Apple-submitted build. The frozen
+premiere binary and Production release rules are unchanged.
+
+Every built web game emits `release-features.json` with the effective profile,
+hosting commit SHA when provided, and compiled boolean flags (no secrets).
+Verify it at `/tens/release-features.json` on GitHub Pages and
+`/web/release-features.json` on the Cloudflare domain after automatic deployment.
+Do not infer App Store/TestFlight distribution from a web deployment.
 
 Only describe features available in the submitted build. Native Production
 uses the reviewed [public changelog](store-drafts/premiere/player-release-notes.txt), not Alpha and
@@ -230,7 +247,7 @@ store secrets into that environment. App Review submission only considers App St
 ## iOS testing groups and release timing
 
 - **Tens Dev (Alpha):** Experimental features and developer tools stay here. Successful CI on main can publish Internal Only builds automatically.
-- **Tens Nightly (internal invite only):** once daily, the shared queue pins the latest confirmed Internal Only Dev receipt, validates the exact source with the iPhone and Watch simulator builds, then assigns that exact valid build to Nightly only when the checks pass. No rebuild or public link; an exact already-validated and promoted receipt skips repeat Mac work. Keep Apple's all-build automatic distribution off and invite only named internal testers.
+- **Tens Nightly (internal invite only):** once daily, the shared queue pins the latest confirmed Internal Only Dev receipt, validates the exact source with the real iPhone navigation XCUITest and Watch simulator build, then assigns that exact valid build to Nightly only when the checks pass. No rebuild or public link; an exact already-validated and promoted receipt skips repeat Mac work. A historical receipt predating the navigation test leaves the last verified Nightly unchanged rather than newly promoting compile-only proof. Keep Apple's all-build automatic distribution off and invite only named internal testers.
 - **Release Candidate (private):** Test the exact production binary before submission. An upload or assignment to this group does not qualify it for Tens Public.
 - **Tens Public (Beta):** After App Store Connect confirms an App Review submission, take the exact build ID from that version's Build section and add that same binary to Tens Public. Match the marketing version and build number as a cross-check. Do not use a main snapshot, a rebuild, a draft submission, or a candidate that was rejected or withdrawn. Remove superseded beta-only builds from Tens Public without expiring or deleting them globally. Beta App Review is separate; use the build only after Apple clears it for external testing and enable testing for the group if needed.
 - **Production:** For updates after the premiere, select automatic release **no earlier than seven days after actual submission**, using the release owner's local time (Asia/Kolkata). If review takes longer, release follows approval. Confirm the saved date and submission receipt; do not change the premiere's existing release setting.

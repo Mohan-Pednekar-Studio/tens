@@ -20,9 +20,12 @@ Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-sign
 - `yarn build:capacitor` sets `CAPACITOR=1` so Vite uses `base: './'` and omits `VitePWA` — a
   Workbox SW under Capacitor's origin is redundant/harmful; `yarn build` for Pages is unchanged.
   Then `cap sync` (or `yarn cap:android`/`yarn cap:ios`) copies `dist/` into both projects.
-- The compact iOS app hosts Apple's `UITabBarController` over the Capacitor WebView. Its five or
-  fewer unlocked groups use system Liquid Glass on iOS 26+ and the regular system bar on older
-  supported iOS. UIKit owns selection and reports reselects; React owns the pages and subtabs.
+- Classic is the compact default, including web and older iOS. On supported iOS 26+, Settings →
+  Navigation style can opt into real Liquid Glass, hosting Apple's `UITabBarController` over the
+  Capacitor WebView. The bridge reports actual OS capability; unsupported or unavailable native
+  rendering safely uses Classic, and the wide rail is unchanged. The saved device preference is
+  separate from gameplay and cloud slots. UIKit owns selection and reports reselects; React owns
+  pages and subtabs, which stay mounted when switching style.
   The bridge sends each group’s fixed name and ID, without a screen ID override for its symbol.
   The compact order is Systems, Firmware, Challenges, Progress, Arena, limited to revealed groups.
   Systems contains Foundry, Power, Factory, Compute, Hyperscale. Native Power retains the tier-card

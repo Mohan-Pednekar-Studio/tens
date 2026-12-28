@@ -87,7 +87,7 @@ wraparound, and arrow keys move over the visible tabs only. When
 Achievements is disabled, Progress opens Milestones without a tablist. The Dark web pane is violet
 edge to edge; when it is primary, the shared navigation also takes its palette. The dotted frame
 continues to surround the achievements, earned fictional reward lines wrap in place, and companion panes retain the normal theme. On iPhone
-the tab bar stays native Liquid Glass and switches its selection tint to violet only in Dark web.
+the selected navigation style persists (Classic by default, optional native Liquid Glass on iOS 26+), switching its selection tint to violet only in Dark web.
 
 ## `ManualGameFeedback`
 

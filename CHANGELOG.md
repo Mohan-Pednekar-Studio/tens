@@ -11,11 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Classic game navigation is the default on iPhone; Settings offers real Liquid Glass on supported iOS 26+ without changing your game or navigation state.
+
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+
+- Switching to Liquid Glass in Settings no longer requests a native tab bar with no selected game group; Settings and Manual use Classic until returning to a game page.
+
+- Settings and Manual stay in place with a cleaner, transparent utility strip.
+- iOS navigation uses a distinct Arena symbol and avoids highlighting an unrelated group while Settings or Manual is open.
 
 ### Security
 
