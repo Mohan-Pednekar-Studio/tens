@@ -930,8 +930,8 @@ for (const [width, height, theme] of [
 
 
 // Browser verifies real Settings/Classic controls and the native bridge contract;
-// the browser does not draw a fake UIKit bar. A no-selection rejection models
-// the actual native fallback when a utility route cannot be represented.
+// the browser does not draw a fake UIKit bar. A utility route never calls
+// the native renderer; its first valid game group activates the chosen style.
 for (const width of [320, 430, 1024]) for (const theme of ['dark', 'light']) {
   test(`Classic navigation choice, real Settings and route continuity at ${width}px (${theme})`, async ({ page }) => {
     test.setTimeout(90_000)
@@ -951,7 +951,7 @@ for (const width of [320, 430, 1024]) for (const theme of ['dark', 'light']) {
           if (method === 'render') {
             const snapshot = JSON.parse(options.snapshot)
             window.nativeNavSnapshots.push(snapshot)
-            if (!snapshot.items.some(item => item.active)) return Promise.reject(new Error('No unselected tab-bar state'))
+            if (snapshot.items.filter(item => item.active).length !== 1) throw new Error('Invalid native selection: bridge must never be called on utility routes')
             return Promise.resolve({ bottomClearance: 82 })
           }
           return Promise.resolve({})
@@ -1029,12 +1029,16 @@ for (const width of [320, 430, 1024]) for (const theme of ['dark', 'light']) {
     await expect(settings).toBeInViewport()
     await expect(manual).toBeInViewport()
     if (!wide) {
-      await expect(bar).toBeVisible() // real bridge's no-selection fallback
+      await expect(bar).toBeVisible() // utility fallback, no UIKit allocation
+      await expect(page.getByText('Liquid Glass appears on game pages.', { exact: true })).toBeVisible()
+      expect(await page.evaluate(() => window.nativeNavSnapshots.length)).toBe(0)
       await progress.click()
       await expect(page.getByRole('heading', { name: 'Milestones', exact: true, level: 1 })).toBeVisible()
       await expect.poll(() => page.evaluate(() => window.nativeNavSnapshots.at(-1)?.items.find(item => item.active)?.id)).toBe('progress')
       await expect(bar).toHaveCount(0) // UIKit is represented only by its mocked bridge contract
       await pick()
+      await expect(bar).toBeVisible()
+      expect(await page.evaluate(() => window.nativeNavSnapshots.every(s => s.items.filter(i => i.active).length === 1))).toBe(true)
     } else {
       await expect(bar).toBeVisible()
       expect(await page.evaluate(() => window.nativeNavSnapshots.length)).toBe(0)
@@ -1056,6 +1060,7 @@ for (const width of [320, 430, 1024]) for (const theme of ['dark', 'light']) {
     await pick()
     await glass.click()
     await expect(glass).toHaveAttribute('aria-pressed', 'true')
+    expect(await page.evaluate(() => window.nativeNavSnapshots.every(s => s.items.filter(i => i.active).length === 1))).toBe(true)
     await page.reload()
     await dismissStartupAchievementToasts(page)
     await pick()

@@ -786,6 +786,7 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
                 ))}
               </ThemeOptionRow>
               {!liquidGlassSupported && <StyleHint>Liquid Glass requires a supported iOS 26+ app.</StyleHint>}
+              {liquidGlassSupported && navigationStyle === 'liquidGlass' && <StyleHint>Liquid Glass appears on game pages.</StyleHint>}
             </Section>
           </SettingsItem>
         )}
