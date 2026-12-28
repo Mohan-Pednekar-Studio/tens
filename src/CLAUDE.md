@@ -188,7 +188,7 @@ Weekly 10-level ladder, `src/game/hackathon.js` (pure, `nowMs` passed in), behin
 
 **Terminology:** "Prestige" is the umbrella term for every reset-for-rewards (Purge, Reboot,
 Reformat Byte Foundry, pool resets); the Factory reset at 1 Googol Bytes is **Purge** (formerly the name Reboot, now the Era-ascension layer) and
-PP reads **Purge Points**; the global tickspeed track is **Accelerate** (formerly Clock Speed/Speed Up/Latency). The Purge
+PP reads **Purge Points**; the global tickspeed track is **Accelerate** (formerly Clock Speed/Speed Up/Latency/Tickspeed). The Purge
 rename is carried through the code too (#987): `state.purge`, `purgeGame`,
 `PURGE_THRESHOLD`, `autoPurge`, automation keys `'speedUp'`/`'purge'` — while Prestige-Point,
 Compression, speed-bonus, `prestigeMuseum` identifiers keep `prestige`. Pre-rename
@@ -200,8 +200,8 @@ display names `Kilobytes` through `Quettabytes`. Every tier is bought directly w
 cascading down the ladder; `tier01` (Kilobytes) is the special case where cost is still Bits but
 production is a whole-Byte amount (`BYTES_ID = 'bytes'`, displayed as `B`) credited to Bits at
 `BITS_PER_BYTE` (8) per Byte. A tier's per-level cost is `getTierCost` = `baseCost × 10^(getTierCostExponent − 1)`: exponent 1, 2, 3 for the first three levels on every tier, then +spacing per level, where spacing starts at tierNumber (tier01 1 … tier10 10) and grows by 1 after every `TIER_COST_SPACING_GROWTH_LEVELS` (10) levels at the same spacing. **Bytes and Bits are ONE pool** (`resources.base`) — there is no separate
-Bytes balance; 8 Bits = 1 Byte everywhere (see `docs/DESIGN_HISTORY.md`). **Accelerate** (the global
-tickspeed multiplier on MainPage, formerly "Clock Speed"/"Latency"/"Tickspeed"; code: `globalTickspeed*`, automation key `speedUp`) is paid from that Bits balance —
+Bytes balance; 8 Bits = 1 Byte everywhere (see `docs/DESIGN_HISTORY.md`). **Accelerate** (MainPage;
+code `globalTickspeed*`, automation key `speedUp`) is paid from that Bits balance —
 normal Factory reveals it at **1,000 B (8,000 bits)** and keeps it revealed through resets.
 Its starting price is **1,000 B**, reduced permanently to **10 B** by Megahertz myth (buy level 10).
 Each additional level costs 10× the previous one on the current ladder and compounds the same
