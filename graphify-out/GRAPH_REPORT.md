@@ -1,9 +1,9 @@
-# Graph Report - tens-native-switch-repair-291  (2026-12-28)
+# Graph Report - tens  (2026-12-28)
 
 ## Corpus Check
 - 647 files · ~1,303,514 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 36 file(s) not represented in the graph (top: (none) 14, .xml 9, .properties 2)
+- Unclassified: 35 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
 ## Summary
 - 10309 nodes · 37833 edges · 393 communities (330 shown, 63 thin omitted)
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `efdceddf`
+- Built from commit: `c49453fc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -393,12 +393,12 @@
 2. `JSValue` - 751 edges
 3. `JS_FreeValue()` - 424 edges
 4. `JS_IsException()` - 403 edges
-5. `Key engine functions (`src/game/engine.js`)` - 282 edges
-6. `js_dup()` - 218 edges
-7. `JSRuntime` - 197 edges
-8. `useIncrementalGame()` - 193 edges
-9. `createInitialGameState()` - 184 edges
-10. `JS_IsUndefined()` - 154 edges
+5. `js_dup()` - 218 edges
+6. `JSRuntime` - 197 edges
+7. `useIncrementalGame()` - 193 edges
+8. `createInitialGameState()` - 184 edges
+9. `JS_IsUndefined()` - 154 edges
+10. `MainPage()` - 140 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Stage approved iOS screenshots (draft only)` --references--> `sha256()`  [INFERRED]
@@ -1746,7 +1746,7 @@ Nodes (3): [0.57.1] - 2026-12-12, Changed, Fixed
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `2024-05-24 - Content Security Policy (CSP) unsafe-eval` connect `mergeStateForDevWrite` to `JSMinuteEngine`?**
-  _High betweenness centrality (0.366) - this node is a cross-community bridge._
+  _High betweenness centrality (0.370) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `JS_FreeValue()` (e.g. with `describe_exception()` and `tens_js_eval()`) actually correct?**
   _`JS_FreeValue()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden` to the rest of the system?**
@@ -1754,7 +1754,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `MinuteEngineError` connect `JSMinuteEngine` to `ICloudBackupPlugin`?**
-  _High betweenness centrality (0.342) - this node is a cross-community bridge._
+  _High betweenness centrality (0.345) - this node is a cross-community bridge._
 - **Are the 401 inferred relationships involving `JS_IsException()` (e.g. with `build_arg_list()` and `build_backtrace()`) actually correct?**
   _`JS_IsException()` has 401 INFERRED edges - model-reasoned connections that need verification._
 - **Should `JSValue` be split into smaller, more focused modules?**
