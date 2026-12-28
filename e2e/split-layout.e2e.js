@@ -974,6 +974,30 @@ for (const width of [320, 430, 1024]) for (const theme of ['dark', 'light']) {
     await expect(settings).toBeInViewport()
     await expect(manual).toBeInViewport()
     expect(await page.evaluate(() => window.nativeNavSnapshots.length)).toBe(0)
+
+    // Capture the actual Factory and real Settings rather than the empty frame
+    // during a route transition. A visible heading alone can precede painted
+    // content; wait for a meaningful game region and its ancestors' opacity.
+    const capture = async (file, content) => {
+      await expect(content).toBeInViewport()
+      await expect.poll(() => content.evaluate(el => {
+        for (let item = el; item; item = item.parentElement) {
+          const style = getComputedStyle(item)
+          if (Number(style.opacity) < 0.99 || style.visibility !== 'visible') return false
+        }
+        return true
+      })).toBe(true)
+      await page.waitForFunction(() => document.fonts.status === 'loaded')
+      await dismissStartupAchievementToasts(page)
+      await expect(page.getByRole('status', { name: 'achievement notifications' })
+        .getByRole('button', { name: /^Dismiss / })).toHaveCount(0)
+      await page.screenshot({ path: test.info().outputPath(file), animations: 'disabled' })
+    }
+    const factory = page.getByRole('heading', { name: 'Byte Factory', level: 1, exact: true })
+    await expect(factory).toBeVisible()
+    await capture(`classic-navigation-${width}-${theme}.png`,
+      page.getByRole('region', { name: 'Kilobytes layer', exact: true }))
+
     if (!wide) {
       await progress.click()
       await expect(page.getByRole('heading', { name: 'Achievements', exact: true, level: 1 })).toBeVisible()
@@ -984,11 +1008,10 @@ for (const width of [320, 430, 1024]) for (const theme of ['dark', 'light']) {
       await expect(page.getByRole('heading', { name: 'Power', exact: true, level: 1 })).toBeVisible()
     }
     const original = await savedMilestones()
-    await page.screenshot({ path: test.info().outputPath(`classic-navigation-${width}-${theme}.png`), animations: 'disabled' })
     await pick()
     await expect(classic).toHaveAttribute('aria-pressed', 'true')
     await expect(glass).toHaveAttribute('aria-pressed', 'false')
-    await page.screenshot({ path: test.info().outputPath(`navigation-choice-${width}-${theme}.png`), animations: 'disabled' })
+    await capture(`navigation-choice-${width}-${theme}.png`, options)
     await glass.click()
     await expect(glass).toHaveAttribute('aria-pressed', 'true')
     await expect(settingsHeading).toBeVisible()
