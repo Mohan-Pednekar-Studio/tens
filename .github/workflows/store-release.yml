@@ -340,11 +340,40 @@ jobs:
           TENS_TESTFLIGHT_EXTERNAL_GROUP: ${{ vars.TENS_TESTFLIGHT_EXTERNAL_GROUP }}
         run: node scripts/testflight-cadence.mjs preflight
 
+  dev-current:
+    needs: [admission, testflight-preflight]
+    if: >-
+      needs.admission.outputs.attempt == format('{0}', github.run_attempt) &&
+      inputs.internal_dev && needs.testflight-preflight.outputs.mode == 'upload'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      ship: ${{ steps.latest.outputs.ship }}
+    steps:
+      - name: Recheck automatic Dev grant before requesting the Mac
+        id: latest
+        uses: mohanpednekar/.github/actions/mac-dev-preflight@main
+        with:
+          queue-id: ${{ inputs.queue_id }}
+          expected-sha: ${{ inputs.expected_sha }}
+
+  dev-deferred:
+    needs: dev-current
+    if: needs.dev-current.outputs.ship == 'false'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: echo 'Automatic Dev deferred before Mac; no archive or receipt.'
+
   ios:
-    needs: [admission, exact-linux, testflight-preflight, candidate-native, candidate-swift]
+    needs: [admission, exact-linux, testflight-preflight, dev-current, candidate-native, candidate-swift]
     if: >-
       !cancelled() && needs.admission.outputs.attempt == format('{0}', github.run_attempt) && needs.admission.result == 'success' && (
-      (inputs.internal_dev && needs.testflight-preflight.outputs.lane == 'internal' && needs.testflight-preflight.outputs.mode == 'upload') ||
+      (inputs.internal_dev && needs.testflight-preflight.outputs.lane == 'internal' && needs.testflight-preflight.outputs.mode == 'upload' &&
+       needs.dev-current.result == 'success' && needs.dev-current.outputs.ship == 'true') ||
       (!inputs.internal_dev && inputs.ios_action == 'submit' && inputs.ios_release_profile != 'production') ||
       (!inputs.internal_dev && inputs.ios_action == 'testflight' && needs.candidate-native.result == 'success' && needs.candidate-swift.result == 'success'))
     permissions:
