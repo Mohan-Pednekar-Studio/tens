@@ -1,7 +1,7 @@
 # Graph Report - tens-accessory-1829  (2026-12-29)
 
 ## Corpus Check
-- 655 files · ~1,308,210 words
+- 655 files · ~1,308,212 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 38 file(s) not represented in the graph (top: (none) 13, .xml 9, .xcscheme 3)
 
@@ -1681,7 +1681,7 @@ Cohesion: 0.10
 Nodes (37): hash32(), add_arg(), add_arguments_arg(), add_arguments_var(), add_closure_var(), add_eval_variables(), add_func_var(), add_global_var() (+29 more)
 
 ## Knowledge Gaps
-- **194 isolated node(s):** `WebKit`, `.symbol`, `.showsCycle`, `.selectedTintRGB`, `.intrinsicContentSize` (+189 more)
+- **194 isolated node(s):** `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js`, `file:src/game/storagePrefix.test.js`, `file:src/pages/SettingsPage/ManualSaveSection.jsx` (+189 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2738 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **67 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1689,15 +1689,15 @@ Nodes (37): hash32(), add_arg(), add_arguments_arg(), add_arguments_var(), add_c
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `2024-05-24 - Content Security Policy (CSP) unsafe-eval` connect `storage.js` to `TensRootViewController`?**
-  _High betweenness centrality (0.363) - this node is a cross-community bridge._
+  _High betweenness centrality (0.372) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `JS_FreeValue()` (e.g. with `describe_exception()` and `tens_js_eval()`) actually correct?**
   _`JS_FreeValue()` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `WebKit`, `.symbol`, `.showsCycle` to the rest of the system?**
+- **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
   _194 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `MinuteEngineError` connect `TensRootViewController` to `.watchAccount`, `ManualAssistantPlugin`?**
-  _High betweenness centrality (0.347) - this node is a cross-community bridge._
+  _High betweenness centrality (0.344) - this node is a cross-community bridge._
 - **Are the 401 inferred relationships involving `JS_IsException()` (e.g. with `build_arg_list()` and `build_backtrace()`) actually correct?**
   _`JS_IsException()` has 401 INFERRED edges - model-reasoned connections that need verification._
 - **Should `DataLakePanel/index.jsx` be split into smaller, more focused modules?**
