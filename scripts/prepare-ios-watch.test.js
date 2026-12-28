@@ -32,3 +32,24 @@ it('only enables the native relay for the exact prepared iPhone Release archive'
   const release = after.match(/^\t\t504EC3181FED79650016851F \/\* Release \*\/ = \{[\s\S]*?^\t\t\};/m)[0]
   expect(release).toContain('TENS_CANONICAL_WATCH_ENABLED = YES;')
 })
+
+it('keeps both real app schemes shared and archive-capable when a UI test scheme exists', () => {
+  const schemes = 'ios/App/App.xcodeproj/xcshareddata/xcschemes/'
+  for (const [name, id, product] of [
+    ['App', '504EC3031FED79650016851F', 'App.app'],
+    ['TensWatch', 'A7C0FFEE0000000000000022', 'TensWatch.app'],
+  ]) {
+    const scheme = readFileSync(schemes + name + '.xcscheme', 'utf8')
+    const entries = scheme.match(/<BuildActionEntries>([\s\S]*?)<\/BuildActionEntries>/)[1]
+    expect(entries.match(/<BuildActionEntry /g)).toHaveLength(1)
+    expect(entries).toContain('buildForArchiving="YES"')
+    expect(entries).toContain('BlueprintIdentifier="' + id + '"')
+    expect(entries).toContain('BlueprintName="' + name + '"')
+    expect(entries).toContain('BuildableName="' + product + '"')
+    expect(scheme).toContain('<ArchiveAction buildConfiguration="Release"')
+    expect(scheme).not.toContain('TensNavigationUITests')
+  }
+  const tests = readFileSync(schemes + 'TensNavigationUITests.xcscheme', 'utf8')
+  expect(tests).not.toContain('buildForArchiving="YES"')
+  expect(tests).not.toContain('<ArchiveAction')
+})
