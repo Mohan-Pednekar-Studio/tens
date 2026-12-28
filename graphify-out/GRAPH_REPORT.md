@@ -1,7 +1,7 @@
 # Graph Report - immutable-tens  (2026-12-28)
 
 ## Corpus Check
-- 648 files · ~1,304,668 words
+- 648 files · ~1,304,743 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 38 file(s) not represented in the graph (top: (none) 13, .xml 9, .xcscheme 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `95827806`
+- Built from commit: `adb83990`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -392,14 +392,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Stage approved iOS screenshots (draft only)` --references--> `sha256()`  [INFERRED]
   docs/STORE_RELEASE.md → scripts/store-assets/production-draft.mjs
-- `Scheduled maintenance (`autonomous-maintenance.yml`)` --references--> `gh()`  [INFERRED]
-  docs/AUTOMATION.md → scripts/verify-maintainer-checklist.mjs
-- `Storage auto-redeem toggle button removed for now, default flipped to always-on` --references--> `createInitialGameState()`  [INFERRED]
+- `When editing the simulation` --references--> `getScaleUpRequirement()`  [INFERRED]
+  .claude/skills/simulate-run-times/SKILL.md → src/game/engine.js
+- `PP over actual powers, not excess (2026-11-23)` --references--> `getPrestigePointsAwarded()`  [INFERRED]
   docs/DESIGN_HISTORY.md → src/game/engine.js
-- `Data Stream balance kept through Prestige (#1096)` --references--> `buildEraIntroReset()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
-- ``AchievementToasts/index.jsx`` --references--> `getAchievementShortReward()`  [INFERRED]
-  docs/COMPONENTS_REFERENCE.md → src/game/engine.js
+- `Fixed` --references--> `formatCurrency()`  [INFERRED]
+  CHANGELOG.md → src/game/engine/format.js
+- `Fixed` --references--> `formatCurrency()`  [INFERRED]
+  CHANGELOG.md → src/game/engine/format.js
 
 ## Import Cycles
 - None detected.
@@ -1702,7 +1702,7 @@ Cohesion: 0.67
 Nodes (3): price, default, description
 
 ## Knowledge Gaps
-- **187 isolated node(s):** `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden`, `.childForHomeIndicatorAutoHidden`, `CoreHaptics` (+182 more)
+- **187 isolated node(s):** `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js`, `file:src/game/storagePrefix.test.js`, `file:src/pages/SettingsPage/ManualSaveSection.jsx` (+182 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2718 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **61 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1710,15 +1710,15 @@ Nodes (3): price, default, description
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `2024-05-24 - Content Security Policy (CSP) unsafe-eval` connect `mergeStateForDevWrite` to `JSMinuteEngine`?**
-  _High betweenness centrality (0.369) - this node is a cross-community bridge._
+  _High betweenness centrality (0.377) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `JS_FreeValue()` (e.g. with `describe_exception()` and `tens_js_eval()`) actually correct?**
   _`JS_FreeValue()` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden` to the rest of the system?**
+- **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
   _187 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `MinuteEngineError` connect `JSMinuteEngine` to `.watchAccount`, `Capacitor`?**
-  _High betweenness centrality (0.337) - this node is a cross-community bridge._
+  _High betweenness centrality (0.341) - this node is a cross-community bridge._
 - **Are the 401 inferred relationships involving `JS_IsException()` (e.g. with `build_arg_list()` and `build_backtrace()`) actually correct?**
   _`JS_IsException()` has 401 INFERRED edges - model-reasoned connections that need verification._
 - **Should `JS_GetOpaque2` be split into smaller, more focused modules?**
