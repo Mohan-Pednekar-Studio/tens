@@ -23,7 +23,7 @@ jobs:
       attempt: ${{ steps.admit.outputs.attempt }}
     steps:
       - id: admit
-        uses: mohanpednekar/.github/actions/mac-admission@main
+        uses: mohanpednekar/.github/actions/mac-admission@c0d77a668d6353e35ab4d1fc9d43cda1a06c0b56
         with:
           queue-id: ${{ inputs.queue_id }}
           expected-sha: ${{ inputs.expected_sha }}
@@ -39,7 +39,7 @@ jobs:
     steps:
       - id: pin
         if: ${{ !inputs.capture_watch }}
-        uses: mohanpednekar/.github/actions/pin-dev-receipt@main
+        uses: mohanpednekar/.github/actions/pin-dev-receipt@c0d77a668d6353e35ab4d1fc9d43cda1a06c0b56
         with:
           workflow: store-release.yml
           validation-workflow: native-validation.yml
@@ -83,7 +83,7 @@ jobs:
     environment: store-release
     steps:
       - name: Promote the exact tested Internal Only build
-        uses: mohanpednekar/.github/actions/testflight-groups@main
+        uses: mohanpednekar/.github/actions/testflight-groups@c0d77a668d6353e35ab4d1fc9d43cda1a06c0b56
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
