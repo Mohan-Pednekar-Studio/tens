@@ -37,7 +37,7 @@ for (const [width, height] of [[320, 568], [430, 932], [1024, 768]]) {
       if (width === 320) await accessory.press('Enter')
       else if (width === 430) await accessory.tap()
       else await accessory.click()
-      await expect(page.getByRole('heading', { name: 'Power', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Power', exact: true, level: 1 })).toBeVisible()
       await expect(accessory).toHaveCount(0)
     })
   }
