@@ -6,7 +6,7 @@ import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 const dailyCard = page => page.getByRole('complementary', { name: 'Thought for the day' })
 
-const seedFactory = async (page, theme) => {
+const seedFactory = async (page, theme, extra = null) => {
   await page.addInitScript(({ snapshot, theme }) => {
     if (sessionStorage.getItem('daily-thought-seeded')) return
     localStorage.setItem('tens_theme_preference', theme)
@@ -15,7 +15,8 @@ const seedFactory = async (page, theme) => {
   }, {
     theme,
     snapshot: {
-      ...detectAchievements(buyTier('tier01')(SEEDS.s2())),
+      // `extra` edits the base state before achievements are detected, so no unlock toasts cover the card.
+      ...detectAchievements(extra ? extra(buyTier('tier01')(SEEDS.s2())) : buyTier('tier01')(SEEDS.s2())),
       guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
     },
   })
@@ -125,9 +126,12 @@ test('a daily thought stays above the iPad Factory Purge meter, inside the cente
   const holder = await holdDailyClaim(context)
   await page.bringToFront()
   await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { value: 'iPad' }))
-  await seedFactory(page, 'dark')
+  // The Purge meter only renders once a first Purge has happened.
+  await seedFactory(page, 'dark', state => ({ ...state, purge: { ...state.purge, count: 1 } }))
   const factory = page.getByLabel('Primary: Factory', { exact: true })
   await expect(factory).toBeVisible()
+  // The seeded Purge unlocks an autobuyer on the first tick; its toast would hold the thought back.
+  await page.getByRole('button', { name: 'Dismiss Script kiddie' }).click()
   await holder.evaluate(() => window.releaseDailyThought())
   const card = dailyCard(page)
   await expect(card).toBeVisible()
