@@ -1,4 +1,4 @@
-# Graph Report - tens-xcodecloud-51  (2026-12-29)
+# Graph Report - tens  (2026-12-28)
 
 ## Corpus Check
 - 652 files · ~1,305,432 words
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bf41c142`
+- Built from commit: `9ad927e5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -389,12 +389,12 @@
 2. `JSValue` - 751 edges
 3. `JS_FreeValue()` - 424 edges
 4. `JS_IsException()` - 403 edges
-5. `Key engine functions (`src/game/engine.js`)` - 282 edges
-6. `js_dup()` - 218 edges
-7. `JSRuntime` - 197 edges
-8. `useIncrementalGame()` - 193 edges
-9. `createInitialGameState()` - 184 edges
-10. `JS_IsUndefined()` - 154 edges
+5. `js_dup()` - 218 edges
+6. `JSRuntime` - 197 edges
+7. `useIncrementalGame()` - 193 edges
+8. `createInitialGameState()` - 184 edges
+9. `JS_IsUndefined()` - 154 edges
+10. `MainPage()` - 140 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Stage approved iOS screenshots (draft only)` --references--> `sha256()`  [INFERRED]
@@ -1710,15 +1710,15 @@ Nodes (3): price, default, description
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `2024-05-24 - Content Security Policy (CSP) unsafe-eval` connect `storage.js` to `JSMinuteEngine`?**
-  _High betweenness centrality (0.372) - this node is a cross-community bridge._
+  _High betweenness centrality (0.368) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `JS_FreeValue()` (e.g. with `describe_exception()` and `tens_js_eval()`) actually correct?**
   _`JS_FreeValue()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden` to the rest of the system?**
   _193 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
-- **Why does `MinuteEngineError` connect `JSMinuteEngine` to `.watchAccount`, `ManualAssistantPlugin`?**
-  _High betweenness centrality (0.342) - this node is a cross-community bridge._
+- **Why does `MinuteEngineError` connect `JSMinuteEngine` to `ManualAssistantPlugin`, `.watchAccount`?**
+  _High betweenness centrality (0.338) - this node is a cross-community bridge._
 - **Are the 401 inferred relationships involving `JS_IsException()` (e.g. with `build_arg_list()` and `build_backtrace()`) actually correct?**
   _`JS_IsException()` has 401 INFERRED edges - model-reasoned connections that need verification._
 - **Should `js_bool` be split into smaller, more focused modules?**
