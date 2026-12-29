@@ -1,17 +1,17 @@
-# Graph Report - tens-1849  (2026-12-29)
+# Graph Report - tens-minit-final  (2026-12-29)
 
 ## Corpus Check
-- 658 files · ~1,310,457 words
+- 658 files · ~1,310,880 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 39 file(s) not represented in the graph (top: (none) 14, .xml 9, .xcscheme 3)
 
 ## Summary
-- 10404 nodes · 38108 edges · 404 communities (339 shown, 65 thin omitted)
+- 10404 nodes · 38108 edges · 405 communities (338 shown, 67 thin omitted)
 - Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 4168 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7c702d4f`
+- Built from commit: `faf05eb7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -319,7 +319,7 @@
 - resolutions
 - capture_watch
 - FactoryReveal.jsx
-- [0.34.0] - 2026-11-11
+- [0.30.0] - 2026-10-27
 - play_track
 - JSCFunctionType
 - [0.9.0] - 2026-08-10
@@ -331,12 +331,12 @@
 - JSValueUnion
 - [0.52.0] - 2026-12-08
 - .watchAccount
-- [0.22.0] - 2026-09-11
+- [0.61.1] - 2026-12-14
 - [0.15.2] - 2026-08-27
 - steps
-- [0.23.2] - 2026-09-14
-- [0.23.6] - 2026-09-18
-- [0.32.1] - 2026-11-05
+- [0.20.2] - 2026-09-06
+- [0.23.0] - 2026-09-12
+- [0.24.1] - 2026-09-24
 - [0.23.5] - 2026-09-17
 - [0.35.1] - 2026-11-13
 - [0.25.1] - 2026-10-13
@@ -348,7 +348,7 @@
 - JSEvalOptions
 - JSPromiseHookType
 - ref_node_url
-- [0.2.0] - 2026-07-12
+- [0.24.2] - 2026-09-25
 - [0.36.4] - 2026-11-18
 - [0.9.1] - 2026-08-11
 - [0.6.2] - 2026-08-04
@@ -357,7 +357,7 @@
 - native-validation.yml
 - env
 - [0.42.0] - 2026-11-26
-- [0.5.1] - 2026-07-27
+- [0.31.1] - 2026-11-03
 - createOnlineExperiments
 - candidate-swift
 - env
@@ -369,7 +369,7 @@
 - Pre-1.0 freedom to restructure (2026-12-05, #1392)
 - Documentation
 - [0.46.0] - 2026-12-01
-- [0.36.0] - 2026-11-14
+- [0.36.3] - 2026-11-17
 - [0.47.0] - 2026-12-02
 - [0.71.0] - 2026-12-24
 - [0.48.0] - 2026-12-02
@@ -396,6 +396,7 @@
 - replace_refused_screenshot
 - free_generator_stack_rt
 - price
+- [0.40.1] - 2026-11-23
 - Distribution
 - featureCard
 
@@ -412,21 +413,21 @@
 10. `JS_IsUndefined()` - 154 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Fixed` --references--> `buyBooster()`  [INFERRED]
-  CHANGELOG.md → src/game/engine.js
-- `Data Lake Boosters: spending real deposits, not a separate "used" ledger` --references--> `getDataLakeDepositedUnits()`  [INFERRED]
+- `Stage approved iOS screenshots (draft only)` --references--> `sha256()`  [INFERRED]
+  docs/STORE_RELEASE.md → scripts/store-assets/production-draft.mjs
+- `Scheduled maintenance (`autonomous-maintenance.yml`)` --references--> `gh()`  [INFERRED]
+  docs/AUTOMATION.md → scripts/verify-maintainer-checklist.mjs
+- `Storage auto-redeem toggle button removed for now, default flipped to always-on` --references--> `createInitialGameState()`  [INFERRED]
   docs/DESIGN_HISTORY.md → src/game/engine.js
-- `Hierarchical Data Lake disks + direct pool disk fills (2026-11, #1087)` --references--> `getDataLakeReachableUnits()`  [INFERRED]
+- `Data Stream balance kept through Prestige (#1096)` --references--> `buildEraIntroReset()`  [INFERRED]
   docs/DESIGN_HISTORY.md → src/game/engine.js
-- `Idle disk liquidation could destroy a disk from a still-mid-build array, not just a genuinely full lake` --references--> `isDataLakeCapacityMaxed()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
-- `Changed` --references--> `isDataLakePoolReady()`  [INFERRED]
-  CHANGELOG.md → src/game/engine.js
+- ``AchievementToasts/index.jsx`` --references--> `getAchievementShortReward()`  [INFERRED]
+  docs/COMPONENTS_REFERENCE.md → src/game/engine.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (404 total, 65 thin omitted)
+## Communities (405 total, 67 thin omitted)
 
 ### Community 0 - "steps"
 Cohesion: 0.07
@@ -514,7 +515,7 @@ Nodes (96): Fixed, What it does, A fifth and sixth Devin finding on the same PR:
 
 ### Community 22 - "Changelog"
 Cohesion: 0.02
-Nodes (86): [0.1.0] - 2026-07-05, [0.20.1] - 2026-09-05, [0.20.2] - 2026-09-06, [0.21.2] - 2026-09-10, [0.23.0] - 2026-09-12, [0.23.1] - 2026-09-13, [0.23.4] - 2026-09-16, [0.23.7] - 2026-09-19 (+78 more)
+Nodes (85): [0.1.0] - 2026-07-05, [0.20.1] - 2026-09-05, [0.21.2] - 2026-09-10, [0.22.0] - 2026-09-11, [0.23.1] - 2026-09-13, [0.23.2] - 2026-09-14, [0.23.4] - 2026-09-16, [0.23.6] - 2026-09-18 (+77 more)
 
 ### Community 23 - "steps"
 Cohesion: 0.05
@@ -1540,9 +1541,9 @@ Nodes (13): default, description, type, required, type, capture_watch, expected_
 Cohesion: 0.39
 Nodes (8): FactoryFundingFlow(), Header, Body, CompactHero, CompactTitle, DiskStatus, FactoryReveal(), HandoffActions
 
-### Community 324 - "[0.34.0] - 2026-11-11"
+### Community 324 - "[0.30.0] - 2026-10-27"
 Cohesion: 0.67
-Nodes (3): [0.34.0] - 2026-11-11, Added, Changed
+Nodes (3): [0.30.0] - 2026-10-27, Added, Changed
 
 ### Community 325 - "play_track"
 Cohesion: 0.40
@@ -1588,6 +1589,10 @@ Nodes (3): [0.52.0] - 2026-12-08, Added, Changed
 Cohesion: 0.14
 Nodes (7): .roster, ICloudBackupPlugin, .configured, .deviceIdentity, ListedInstallation, SnapshotPeer, .watchCanonicalConfigured
 
+### Community 337 - "[0.61.1] - 2026-12-14"
+Cohesion: 0.67
+Nodes (3): [0.61.1] - 2026-12-14, Changed, Fixed
+
 ### Community 338 - "[0.15.2] - 2026-08-27"
 Cohesion: 0.67
 Nodes (3): [0.15.2] - 2026-08-27, Changed, Fixed
@@ -1631,10 +1636,6 @@ Nodes (5): JSPromiseHookType, JS_PROMISE_HOOK_AFTER, JS_PROMISE_HOOK_BEFORE, JS_
 ### Community 353 - "ref_node_url"
 Cohesion: 0.06
 Nodes (27): actSpendPP(), argv, buyCapped(), buyWhilePossible(), maxPurges, maxSeconds, recent, rows (+19 more)
-
-### Community 354 - "[0.2.0] - 2026-07-12"
-Cohesion: 0.67
-Nodes (3): [0.2.0] - 2026-07-12, Added, Fixed
 
 ### Community 356 - "[0.9.1] - 2026-08-11"
 Cohesion: 0.67
@@ -1699,10 +1700,6 @@ Nodes (4): Auto Boost moves from every automated charge to login (2026-12), One 
 ### Community 374 - "[0.46.0] - 2026-12-01"
 Cohesion: 0.67
 Nodes (3): [0.46.0] - 2026-12-01, Added, Changed
-
-### Community 375 - "[0.36.0] - 2026-11-14"
-Cohesion: 0.67
-Nodes (3): [0.36.0] - 2026-11-14, Added, Changed
 
 ### Community 376 - "[0.47.0] - 2026-12-02"
 Cohesion: 0.67
@@ -1785,23 +1782,23 @@ Cohesion: 0.67
 Nodes (3): price, default, description
 
 ## Knowledge Gaps
-- **194 isolated node(s):** `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js`, `file:src/game/storagePrefix.test.js`, `file:src/pages/SettingsPage/ManualSaveSection.jsx` (+189 more)
+- **194 isolated node(s):** `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden`, `.childForHomeIndicatorAutoHidden`, `CoreHaptics` (+189 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2741 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **65 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **67 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `2024-05-24 - Content Security Policy (CSP) unsafe-eval` connect `storage.js` to `JSMinuteEngine`?**
-  _High betweenness centrality (0.369) - this node is a cross-community bridge._
+  _High betweenness centrality (0.362) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `JS_FreeValue()` (e.g. with `describe_exception()` and `tens_js_eval()`) actually correct?**
   _`JS_FreeValue()` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
+- **What connects `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden` to the rest of the system?**
   _194 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `MinuteEngineError` connect `JSMinuteEngine` to `.watchAccount`?**
-  _High betweenness centrality (0.335) - this node is a cross-community bridge._
+  _High betweenness centrality (0.337) - this node is a cross-community bridge._
 - **Are the 401 inferred relationships involving `JS_IsException()` (e.g. with `build_arg_list()` and `build_backtrace()`) actually correct?**
   _`JS_IsException()` has 401 INFERRED edges - model-reasoned connections that need verification._
 - **Should `DataLakePanel/index.jsx` be split into smaller, more focused modules?**

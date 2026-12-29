@@ -3063,6 +3063,8 @@ This upgrade does not change Compression or the Reboot threshold.
 
 ### Min It (Minute to Win It)
 
+In builds with Min It enabled, Arena is reachable after the universal, free opening Ping. No campaign level, prior Purge, purchase, paid entitlement or solo reward is required for entry. Solo Sprints retain their own progression gate; platform and account eligibility, isolated rounds, and the exclusion of Sandbox and developer saves from live competition are unchanged.
+
 The person who creates a room code referees the Game Center peer match. A random shared seed chooses
 a mid-Purge Factory position (funded units, completed levels, partial purchases and earlier resets), high
 production multipliers, and one target: peak held balance, owned generators in a selected tier, levels
