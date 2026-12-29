@@ -1,4 +1,4 @@
-import{Ci as e,G as t,Hr as n,Ii as r,K as i,Rr as a,Si as o,Ur as s,Vr as c,W as l,Wr as u,Xr as d,Z as f,_a as p,ai as m,ga as h,ma as g,ua as _,vi as v,yi as y,zi as b}from"./index-BZSYQP6T.js";var x=e(),S=g.main`
+import{Bi as e,Br as t,G as n,Hr as r,Jr as i,K as a,Lr as o,Ti as s,Ur as c,Vr as l,W as u,Z as d,Zr as f,_a as p,bi as m,da as h,ha as g,oi as _,va as v,wi as y,xi as b}from"./index-D2n1vvKz.js";var x=s(),S=g.main`
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -25,7 +25,7 @@ import{Ci as e,G as t,Hr as n,Ii as r,K as i,Rr as a,Si as o,Ur as s,Vr as c,W a
   flex-direction: column;
   gap: ${e=>e.theme.space.xs};
   width: 100%;
-`,E=g(l)`
+`,E=g(u)`
   align-items: center;
   border-left: 3px solid ${e=>e.$accent};
   column-gap: ${e=>e.theme.space.sm};
@@ -36,7 +36,7 @@ import{Ci as e,G as t,Hr as n,Ii as r,K as i,Rr as a,Si as o,Ur as s,Vr as c,W a
   grid-template-columns: minmax(0, 1fr) auto 9rem;
   padding: 3px ${e=>e.theme.space.xs} 3px ${e=>e.theme.space.md};
   row-gap: 0;
-  ${e=>e.$selected&&h`
+  ${e=>e.$selected&&p`
     box-shadow: ${e.theme.shadow.sm}, inset 0 0 0 2px ${e.theme.color.accent};
   `}
 
@@ -49,7 +49,7 @@ import{Ci as e,G as t,Hr as n,Ii as r,K as i,Rr as a,Si as o,Ur as s,Vr as c,W a
   @container game-pane (max-width: 24.5rem) {
     grid-template-columns: minmax(0, 1fr) auto 7.3rem;
   }
-`,D=h`
+`,D=p`
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -90,7 +90,7 @@ import{Ci as e,G as t,Hr as n,Ii as r,K as i,Rr as a,Si as o,Ur as s,Vr as c,W a
   grid-area: boost;
   text-align: right;
   ${D}
-`,M=g(v)`
+`,M=g(m)`
   font-size: ${e=>e.theme.type.scale.sm.size};
   font-weight: 700;
   grid-area: buy;
@@ -128,4 +128,4 @@ import{Ci as e,G as t,Hr as n,Ii as r,K as i,Rr as a,Si as o,Ur as s,Vr as c,W a
     min-width: 0;
     overflow-wrap: anywhere;
   }
-`,F=Object.fromEntries(_.map(e=>[e.id,e])),I=({game:e,tabletSinglePage:l=!1})=>{let{actions:h,state:g}=e,_=g.purge?.points??0,v=u(g),D=d(g),I=p(),L=(e,t)=>{e.open||h?.recordTitleDescriptionOpened?.(),e.toggle(t)},R=b.reduce((e,t,n)=>(g.computeFlops?.owned?.[t.id]??0)>0||a(g,t.id)?n:e,-1),z=b.slice(0,Math.max(1,R+2));return(0,x.jsx)(i,{enabled:l,label:`Tier details`,placeholder:`Pick a tier to see its details.`,children:(0,x.jsxs)(S,{"aria-label":`compute flops screen`,children:[(0,x.jsx)(f,{title:`Compute`,children:(0,x.jsx)(C,{"aria-label":`cumulative flops boost`,children:c(v)})}),!D&&(0,x.jsxs)(w,{children:[`Unlocks at `,100,` PP — you have `,m(_),` PP.`]}),(0,x.jsx)(T,{"aria-label":`compute flops tiers`,children:z.map((e,i)=>{let c=g.computeFlops?.owned?.[e.id]??0,l=s(g,e.boostsTierId),u=n(e,c),d=a(g,e.id),f=F[e.boostsTierId],p=f?.name??e.boostsTierId,v=(r*100).toFixed(2);return(0,x.jsx)(t,{id:e.id,title:`${e.name} · ${e.outputLabel}`,children:t=>(0,x.jsxs)(E,{$accent:I.tierAccents[i%I.tierAccents.length],$selected:t.wide&&t.open,"aria-label":`${e.name} · ${e.outputLabel} compute tier`,children:[(0,x.jsxs)(O,{children:[(0,x.jsx)(k,{"aria-controls":t.controls,"aria-expanded":t.open,"aria-label":`${e.symbol}: ${e.name} (${e.outputLabel}) details`,onClick:e=>L(t,e),type:`button`,title:`${e.name} · ${e.outputLabel}`,children:e.symbol}),(0,x.jsxs)(A,{title:`Owned`,children:[(0,x.jsx)(o,{children:`Owned: `}),m(c)]})]}),(0,x.jsxs)(j,{title:`${p} production multiplier`,children:[f?.symbol??p,` ×`,l.toFixed(2)]}),(0,x.jsx)(M,{"aria-label":`buy ${e.name} (${e.outputLabel}) for ${m(u)} Purge Points`,disabled:!D||!d,onClick:()=>h.buyComputeFlopsTier(e.id),title:D?d?`Spend ${m(u)} PP for +${v}%/s on ${p}`:`Costs ${m(u)} PP — you have ${m(_)} PP`:`Reach 100 PP to reveal Compute`,type:`button`,variant:`success`,children:(0,x.jsxs)(y,{children:[m(u),` PP`]})}),t.render(t.wide?(0,x.jsxs)(P,{"aria-label":`${e.name} details`,children:[(0,x.jsx)(`dt`,{children:`Output`}),(0,x.jsx)(`dd`,{children:e.outputLabel}),(0,x.jsx)(`dt`,{children:`Owned`}),(0,x.jsx)(`dd`,{children:m(c)}),(0,x.jsx)(`dt`,{children:`Boosts`}),(0,x.jsxs)(`dd`,{children:[p,` production`]}),(0,x.jsx)(`dt`,{children:`Each adds`}),(0,x.jsxs)(`dd`,{children:[`+`,v,`%/s`]}),(0,x.jsxs)(`dt`,{children:[p,` now`]}),(0,x.jsxs)(`dd`,{children:[`×`,l.toFixed(4)]}),(0,x.jsx)(`dt`,{children:`Next costs`}),(0,x.jsxs)(`dd`,{children:[m(u),` PP`]})]}):(0,x.jsxs)(N,{children:[e.name,` · `,e.outputLabel,` · +`,v,`%/s `,p,` production each ·`,` `,p,` ×`,l.toFixed(4)]}))]})},e.id)})})]})})};export{I as default};
+`,F=Object.fromEntries(h.map(e=>[e.id,e])),I=({game:s,tabletSinglePage:u=!1})=>{let{actions:p,state:m}=s,h=m.purge?.points??0,g=c(m),D=f(m),I=v(),L=(e,t)=>{e.open||p?.recordTitleDescriptionOpened?.(),e.toggle(t)},R=e.reduce((e,t,n)=>(m.computeFlops?.owned?.[t.id]??0)>0||o(m,t.id)?n:e,-1),z=e.slice(0,Math.max(1,R+2));return(0,x.jsx)(a,{enabled:u,label:`Tier details`,placeholder:`Pick a tier to see its details.`,children:(0,x.jsxs)(S,{"aria-label":`compute flops screen`,children:[(0,x.jsx)(d,{title:`Compute`,children:(0,x.jsx)(C,{"aria-label":`cumulative flops boost`,children:t(g)})}),!D&&(0,x.jsxs)(w,{children:[`Unlocks at `,100,` PP — you have `,_(h),` PP.`]}),(0,x.jsx)(T,{"aria-label":`compute flops tiers`,children:z.map((e,t)=>{let a=m.computeFlops?.owned?.[e.id]??0,s=r(m,e.boostsTierId),c=l(e,a),u=o(m,e.id),d=F[e.boostsTierId],f=d?.name??e.boostsTierId,g=Number((i(m)*100).toFixed(4)).toString();return(0,x.jsx)(n,{id:e.id,title:`${e.name} · ${e.outputLabel}`,children:n=>(0,x.jsxs)(E,{$accent:I.tierAccents[t%I.tierAccents.length],$selected:n.wide&&n.open,"aria-label":`${e.name} · ${e.outputLabel} compute tier`,children:[(0,x.jsxs)(O,{children:[(0,x.jsx)(k,{"aria-controls":n.controls,"aria-expanded":n.open,"aria-label":`${e.symbol}: ${e.name} (${e.outputLabel}) details`,onClick:e=>L(n,e),type:`button`,title:`${e.name} · ${e.outputLabel}`,children:e.symbol}),(0,x.jsxs)(A,{title:`Owned`,children:[(0,x.jsx)(y,{children:`Owned: `}),_(a)]})]}),(0,x.jsxs)(j,{title:`${f} production multiplier`,children:[d?.symbol??f,` ×`,s.toFixed(2)]}),(0,x.jsx)(M,{"aria-label":`buy ${e.name} (${e.outputLabel}) for ${_(c)} Purge Points`,disabled:!D||!u,onClick:()=>p.buyComputeFlopsTier(e.id),title:D?u?`Spend ${_(c)} PP for +${g}%/s on ${f}`:`Costs ${_(c)} PP — you have ${_(h)} PP`:`Reach 100 PP to reveal Compute`,type:`button`,variant:`success`,children:(0,x.jsxs)(b,{children:[_(c),` PP`]})}),n.render(n.wide?(0,x.jsxs)(P,{"aria-label":`${e.name} details`,children:[(0,x.jsx)(`dt`,{children:`Output`}),(0,x.jsx)(`dd`,{children:e.outputLabel}),(0,x.jsx)(`dt`,{children:`Owned`}),(0,x.jsx)(`dd`,{children:_(a)}),(0,x.jsx)(`dt`,{children:`Boosts`}),(0,x.jsxs)(`dd`,{children:[f,` production`]}),(0,x.jsx)(`dt`,{children:`Each adds`}),(0,x.jsxs)(`dd`,{children:[`+`,g,`%/s`]}),(0,x.jsxs)(`dt`,{children:[f,` now`]}),(0,x.jsxs)(`dd`,{children:[`×`,s.toFixed(4)]}),(0,x.jsx)(`dt`,{children:`Next costs`}),(0,x.jsxs)(`dd`,{children:[_(c),` PP`]})]}):(0,x.jsxs)(N,{children:[e.name,` · `,e.outputLabel,` · +`,g,`%/s `,f,` production each ·`,` `,f,` ×`,s.toFixed(4)]}))]})},e.id)})})]})})};export{I as default};
