@@ -32,17 +32,17 @@ final class NavigationStyleUITests: XCTestCase {
         XCTAssertTrue(progress.isHittable)
         XCTAssertTrue(progress.isSelected, "Real UIKit selection must follow the visible game route")
         XCTAssertTrue(systems.isHittable)
-        XCTAssertTrue(web.staticTexts.matching(identifier: "Achievements").firstMatch.waitForExistence(timeout: 15))
+        assertPageTitle("Achievements", in: web)
 
         // Native taps navigate to actual web content. The native bar is not
         // just present in the view hierarchy; its controls are actionable.
         systems.tap()
-        XCTAssertTrue(web.staticTexts.matching(identifier: "Byte Foundry").firstMatch.waitForExistence(timeout: 15))
+        assertPageTitle("Byte Foundry", in: web)
         XCTAssertTrue(systems.isSelected)
         progress.tap()
-        XCTAssertTrue(web.staticTexts.matching(identifier: "Achievements").firstMatch.waitForExistence(timeout: 15))
+        assertPageTitle("Achievements", in: web)
         tap(web.buttons["open manual"], in: web)
-        XCTAssertTrue(web.staticTexts.matching(identifier: "Manual").firstMatch.waitForExistence(timeout: 15))
+        assertPageTitle("Manual", in: web)
         waitForClassic(app: app, web: web)
 
         // Reopen Settings via the actual utility, switch back, then re-enter
@@ -50,7 +50,7 @@ final class NavigationStyleUITests: XCTestCase {
         openStyle(in: app, web: web)
         tap(web.buttons["Classic"], in: web)
         tap(web.buttons["open systems"], in: web)
-        XCTAssertTrue(web.staticTexts.matching(identifier: "Byte Foundry").firstMatch.waitForExistence(timeout: 15))
+        assertPageTitle("Byte Foundry", in: web)
         waitForClassic(app: app, web: web)
         XCTAssertTrue(web.buttons["ping to generate a bit"].exists, "Game should remain in the existing early progress")
 
@@ -78,6 +78,14 @@ final class NavigationStyleUITests: XCTestCase {
         app.tabBars.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
     }
 
+    /// WKWebView exposes the visible themed heading with its CSS-transformed
+    /// case (for example SETTINGS). Match the exact title, not its typography.
+    @MainActor
+    private func assertPageTitle(_ title: String, in web: XCUIElement) {
+        let heading = web.staticTexts.matching(NSPredicate(format: "label ==[c] %@", title)).firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 15), "Expected page title: \(title)")
+    }
+
     @MainActor
     private func waitForClassic(app: XCUIApplication, web: XCUIElement) {
         let classic = web.buttons["open systems"]
@@ -89,7 +97,7 @@ final class NavigationStyleUITests: XCTestCase {
     @MainActor
     private func openStyle(in app: XCUIApplication, web: XCUIElement) {
         tap(web.buttons["open settings"], in: web)
-        XCTAssertTrue(web.staticTexts.matching(identifier: "Settings").firstMatch.waitForExistence(timeout: 15))
+        assertPageTitle("Settings", in: web)
         waitForClassic(app: app, web: web)
         // Settings is scrollable; reach the disclosure through visible swipes.
         let row = web.buttons["Navigation style settings"]
