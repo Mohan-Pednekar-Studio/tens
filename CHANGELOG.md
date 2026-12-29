@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Open the player community from Settings → About to share feedback and find guides.
 
 ### Changed
 
