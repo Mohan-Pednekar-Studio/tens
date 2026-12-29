@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { version } from '../package.json'
@@ -711,11 +711,13 @@ test('an achievement ⓘ opens its Manual entry once; a later Manual visit start
   render(<App />)
   await user.click(screen.getByRole('button', { name: /open progress/i }))
   await screen.findByRole('heading', { level: 2, name: /^achievements$/i }, { timeout: 10000 })
-  await user.click(screen.getByRole('button', { name: /^Early Factory( · .+)? · \d+\/\d+.* group$/ }))
+  await user.click(screen.getByRole('button', { name: /^Early Factory.*\d+\/\d+/ }))
   await user.click(screen.getByLabelText('Click fast, buy max in the Manual'))
   expect(await screen.findByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
   expect(document.getElementById('manual-buyMaxRush')).toHaveTextContent(/Click fast, buy max/)
   await user.click(screen.getByRole('button', { name: /^open settings$/i }))
+  await screen.findByRole('heading', { level: 1, name: /^settings$/i })
+  await waitFor(() => expect(document.getElementById('manual-buyMaxRush')).toBeNull())
   await user.click(screen.getByRole('button', { name: /open manual/i }))
   await screen.findByRole('heading', { level: 1, name: /^manual$/i })
   expect(document.getElementById('manual-buyMaxRush')).toBeNull()
