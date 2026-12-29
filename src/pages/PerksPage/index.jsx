@@ -14,6 +14,8 @@ import Switch from 'components/Switch'
 import {
   formatAmount,
   formatOfflineDuration,
+  getHyperscalerRatePerUnit,
+  getAchievementEffect,
   canBuyPurgeDividend,
   canBuyAutobuyerJumpStart,
   canBuyFactoryTuning,
@@ -72,7 +74,6 @@ import {
   AUTO_PURGE_BEST_MULTIPLIER_OPTIONS,
   AUTO_PURGE_MAX_PP_EXPONENT,
   AUTO_PURGE_MIN_SECONDS_OPTIONS,
-  COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC,
   EON_UPGRADE_BY_ID,
   HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL,
   CHALLENGE_DEFINITIONS,
@@ -723,12 +724,11 @@ export function KernelUpgrades({ game }) {
     />
   )
 
-  const pctPerSecond = rate => `${formatAmount(rate * 100)}%/s`
+  const pctPerSecond = rate => `${Number((rate * 100).toFixed(4))}%/s`
   const hyperscalers = state.hyperscalerCount ?? 0
   const efficiencyLevel = getEonUpgradeLevel(state, 'hyperscalerEfficiency')
   const efficiencyMaxed = isEonUpgradeMaxed(state, 'hyperscalerEfficiency')
-  const baseRate = COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC
-  const rateAt = level => baseRate + level * HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL
+  const rateAt = level => getHyperscalerRatePerUnit(state, level)
   const efficiencyCost = getEonUpgradeCost('hyperscalerEfficiency', efficiencyLevel)
   const amplifierLevel = getEonUpgradeLevel(state, 'eonAmplifier')
   const amplifierMaxed = isEonUpgradeMaxed(state, 'eonAmplifier')
@@ -752,7 +752,7 @@ export function KernelUpgrades({ game }) {
       <UpgradeRow
         onOpen={actions?.recordTitleDescriptionOpened}
         ariaLabel="hyperscaler efficiency upgrade"
-        details={{ stats: [['Per level', pctPerSecond(HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL), 'Flops per second'], ['Level', `${efficiencyLevel} / ${EON_UPGRADE_BY_ID.hyperscalerEfficiency.maxLevel}`]] }}
+        details={{ stats: [['Per level', pctPerSecond(HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL * getAchievementEffect(state, 'hyperscalerRate')), 'Flops per second'], ['Level', `${efficiencyLevel} / ${EON_UPGRADE_BY_ID.hyperscalerEfficiency.maxLevel}`]] }}
         icon="⚙"
         name="Hyperscaler efficiency"
         value={efficiencyMaxed ? `Level ${efficiencyLevel} (max)` : `+${pctPerSecond(rateAt(efficiencyLevel))} → +${pctPerSecond(rateAt(efficiencyLevel + 1))} each`}
