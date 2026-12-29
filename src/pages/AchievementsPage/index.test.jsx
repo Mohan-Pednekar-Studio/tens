@@ -403,9 +403,7 @@ describe('Progress achievements subtab', () => {
     expect(new Set(secrets.map(def => def.shortBonus)).size).toBe(secrets.length)
     // Rewards are mandatory. These still give only their star while their real bonuses are designed; the list may only shrink.
     const REWARD_PENDING = [
-      'tier02Bought',
-      'tier03Bought', 'tier04Bought', 'tier05Bought', 'tier06Bought', 'tier07Bought', 'tier08Bought',
-      'tier09Bought', 'tier10Bought', 'mooresLaw', 'tickTock', 'warrantyVoid', 'powerUser',
+      'mooresLaw', 'tickTock', 'warrantyVoid', 'powerUser',
       'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'nap', 'siesta', 'sweetDreams',
       'startAllOver', 'tenTypes', 'scriptKiddie', 'cronJob',
       'lossless', 'middleOut', 'zipBomb', 'f1ForHelp', 'f5f5f5', 'outOfMemory', 'whileTrue', 'notABug',
