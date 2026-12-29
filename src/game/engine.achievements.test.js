@@ -665,8 +665,15 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     ['pingDecay', ['helloWorld', 'pingOfDeath'], PING_OF_DEATH_DECAY_RATE],
     ['pingTap', [], FILL_MULTIPLIER_TAP_BONUS_PERCENT],
     ['pingTap', ['pressAnyKey'], PING_ACHIEVEMENT_TAP_BONUS_PERCENT],
+    ['flopsRate', [], 1],
+    ['flopsRate', ['someoneElsesComputer'], 1.1],
+    ['hyperscalerRate', ['offAndOn'], 1.1],
+    ['hyperscalerRate', ['popcorn'], 1.1],
+    ['hyperscalerRate', ['offAndOn', 'popcorn'], 1.2],
+    ['flopsRate', ['offAndOn', 'popcorn'], 1],
+    ['hyperscalerRate', ['someoneElsesComputer'], 1],
   ])('%s with %j earned is %d', (kind, ids, expected) => {
-    expect(getAchievementEffect(withEarned(ids), kind)).toBe(expected)
+    expect(getAchievementEffect(withEarned(ids), kind)).toBeCloseTo(expected, 12)
   })
   it('Trial runs (runLevers) ignore every reward', () => {
     const all = ACHIEVEMENT_DEFINITIONS.map(def => def.id)

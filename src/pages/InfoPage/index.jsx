@@ -3,7 +3,7 @@ import FactoryFundingFlow from 'components/FactoryFundingFlow'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
-import { getAchievementEffect, getFoundrySpeedMaximum } from 'game/engine'
+import { getAchievementEffect, getFoundrySpeedMaximum, getFlopsRatePerUnit } from 'game/engine'
 import { Children, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   formatAmount,
@@ -24,7 +24,6 @@ import {
   COMPUTE_ENTITY_AUTO_MERGE_CAP,
   COMPUTE_MERGE_RATIO,
   COMPUTE_MERGE_RESERVE_CAP,
-  COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC,
   COMPUTE_FLOPS_FIRST_TIER_COST_PP,
   COMPUTE_FLOPS_LAST_TIER_COST_PP,
   COMPUTE_FLOPS_REVEAL_PP,
@@ -1019,7 +1018,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               rises with <strong>every</strong> purchase rather than every 8.
             </li>
             <li>
-              Each owned unit adds {(COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC * 100).toFixed(2)}% per
+              Each owned unit adds {Number((getFlopsRatePerUnit(state) * 100).toFixed(4)).toString()}% per
               second to its Factory tier’s boost, which multiplies production by{' '}
               <strong>(1 + boost)</strong>.
             </li>

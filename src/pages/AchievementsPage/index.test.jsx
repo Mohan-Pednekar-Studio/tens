@@ -409,7 +409,7 @@ describe('Progress achievements subtab', () => {
       'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'nap', 'siesta', 'sweetDreams', 'hibernate',
       'startAllOver', 'tenTypes', 'scriptKiddie', 'cronJob',
       'lossless', 'middleOut', 'zipBomb', 'f1ForHelp', 'f5f5f5', 'outOfMemory', 'whileTrue', 'notABug',
-      'bit64', 'devOps', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'broadband', 'popcorn',
+      'bit64', 'devOps', 'rmRf', 'broadband',
     ]
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)
   })

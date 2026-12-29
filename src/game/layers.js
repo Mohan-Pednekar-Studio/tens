@@ -342,6 +342,8 @@ export const BROADBAND_REFORMATS = 5
 export const ACHIEVEMENT_EFFECT_KINDS = {
   pingDecay: { base: FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, combine: 'min' },
   pingTap: { base: FILL_MULTIPLIER_TAP_BONUS_PERCENT, combine: 'max' },
+  flopsRate: { base: 1, combine: 'add' },
+  hyperscalerRate: { base: 1, combine: 'add' },
 }
 // Secret achievement thresholds: theme switches in one session, the local-time hour window [from, to) (secrets
 // carry no reward, so Night owl may read the device clock — epic #1046),
@@ -477,9 +479,9 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'notABug', name: "It's not a bug, it's a feature", group: 'latePurge', trigger: 'Pass 1 Googol Bytes in Overflow mode', short: 'Googol in Overflow', reveal: { kind: 'fastAutoPurge' }, condition: { kind: 'overflowPastGoogol' } },
   { id: 'bit64', name: '64-bit upgrade', group: 'latePurge', trigger: 'Purge at least 64 times', short: 'Purge ×64', condition: { kind: 'lifetimePurges', min: 64 } },
   { id: 'devOps', name: 'DevOps', group: 'latePurge', trigger: 'Unlock every global automation', short: 'Unlock every automation', condition: { kind: 'allGlobalAutomations' } },
-  { id: 'someoneElsesComputer', name: "The cloud is just someone else's computer", group: 'latePurge', trigger: 'Buy your first Supercloud', short: 'First Supercloud', reveal: { kind: 'computeFlopsPageUnlocked' }, condition: { kind: 'superCloudOwned' } },
+  { id: 'someoneElsesComputer', name: "The cloud is just someone else's computer", group: 'latePurge', trigger: 'Buy your first Supercloud', short: 'First Supercloud', reveal: { kind: 'computeFlopsPageUnlocked' }, shortBonus: 'Flops rate +10%', bonus: 'Owned Compute units accrue Flops 10% faster', effect: { kind: 'flopsRate', value: 0.1 }, condition: { kind: 'superCloudOwned' } },
   // Reboot (#1051).
-  { id: 'offAndOn', name: 'Have you tried turning it off and on again?', group: 'reboot', trigger: 'Reboot for the first time', short: 'Reboot', condition: { kind: 'eraCount', min: 1 } },
+  { id: 'offAndOn', name: 'Have you tried turning it off and on again?', group: 'reboot', trigger: 'Reboot for the first time', short: 'Reboot', shortBonus: 'Hyperscaler rate +10%', bonus: 'Hyperscalers accrue Flops 10% faster', effect: { kind: 'hyperscalerRate', value: 0.1 }, condition: { kind: 'eraCount', min: 1 } },
   { id: 'rmRf', name: 'rm -rf', group: 'reboot', trigger: 'Reformat the Byte Foundry', short: 'Reformat Foundry', condition: { kind: 'counter', key: 'reformats', min: 1 } },
   { id: 'broadband', name: 'Broadband', group: 'reboot', trigger: `Reformat the Byte Foundry ${BROADBAND_REFORMATS} times`, short: `Reformat Foundry ×${BROADBAND_REFORMATS}`, condition: { kind: 'counter', key: 'reformats', min: BROADBAND_REFORMATS } },
   { id: 'kernelPanic', name: 'Kernel panic', group: 'secrets', secret: true, trigger: 'Reboot twice within an hour of play', short: 'Reboot ×2 in 1 h', shortBonus: "A rubber duck in crisis counselling", condition: { kind: 'counter', key: 'quickReboots', min: 1 } },
@@ -507,7 +509,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'upsideDownMonitor', name: 'Why is my monitor upside down?', group: 'secrets', secret: true, short: 'Keep the Factory upside down for 10 seconds', shortBonus: 'A gravity-defying warranty.', unlockFlavor: 'Nothing wrong with the hardware. It’s the software that flipped.', invertToast: true, condition: { kind: 'counter', key: 'factoryUpsideDown', min: 1 } },
   { id: 'pandorasBox', name: 'Pandora’s Box', group: 'secrets', secret: true, short: 'Open your first Dark Web leak', shortBonus: 'A box with no undo button.', unlockFlavor: 'The FBI would like to know your location.', condition: { kind: 'counter', key: 'firstDarkWebLeakOpened', min: 1 } },
   { id: 'tearOne', name: 'Tear One', group: 'secrets', secret: true, trigger: `Open ${SECRET_TEAR_ONE_LEAKS} different leak details in one visit`, short: 'Read three discovered leaks in one visit', shortBonus: 'One tissue, end-to-end encrypted.', unlockFlavor: 'Peel back enough layers and even incognito can’t hide the tears.', condition: { kind: 'counter', key: 'darkWebLeaksRead', min: SECRET_TEAR_ONE_LEAKS } },
-  { id: 'popcorn', name: 'Popcorn', group: 'reboot', trigger: `Earn ${POPCORN_KERNELS} Kernels in total`, short: `${POPCORN_KERNELS} Kernels`, condition: { kind: 'kernelsEarned', min: POPCORN_KERNELS } },
+  { id: 'popcorn', name: 'Popcorn', group: 'reboot', trigger: `Earn ${POPCORN_KERNELS} Kernels in total`, short: `${POPCORN_KERNELS} Kernels`, shortBonus: 'Hyperscaler rate +10%', bonus: 'Hyperscalers accrue Flops 10% faster', effect: { kind: 'hyperscalerRate', value: 0.1 }, condition: { kind: 'kernelsEarned', min: POPCORN_KERNELS } },
 ].map(def => ({ secret: false, platformDependent: false, progressLabel: null, details: null, trigger: null, bonus: null, rewardReplaces: null, effect: null, short: null, shortBonus: null, reveal: undefined, ...def }))
 // Achievements that are ordered steps of one entity render as ONE row with levels on the page. Display-only:
 // each step keeps its own id (earned state, toasts, bonuses and saves are unchanged). Steps list in level order.
