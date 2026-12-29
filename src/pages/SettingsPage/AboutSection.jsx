@@ -128,6 +128,7 @@ const AboutSection = ({ service = getMonetizationService(), version = APP_VERSIO
         <button type="button" onClick={() => setChangelogOpen(true)}>What’s new</button>
         <a href={SITE_URL} target="_blank" rel="noopener noreferrer">TENS Website</a>
         <a href={`${SITE_URL}support`} target="_blank" rel="noopener noreferrer">Get help</a>
+        <a href="https://www.mohanpednekar.com/community/" target="_blank" rel="noopener noreferrer">Player community</a>
       </Links>
       {offers.length > 0 && (
         <Support aria-label="Support TENS" role="group">
