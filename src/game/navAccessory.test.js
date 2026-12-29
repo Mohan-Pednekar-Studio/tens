@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activateComputeBoost, createInitialGameState, enterChallenge, getComputeBoostLanes, tickComputeBoost } from 'game/engine'
+import { activateComputeBoost, createInitialGameState, enterChallenge, getComputeBoostLanes, tickComputeBoost, getRunningUpgradeDraw, getDiskSize, getDiskProvisionPassesRequired, isProvisionDiskAvailable, getScaleUpTargetTier, getScaleUpRequirement } from 'game/engine'
 import { INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, MONEY_ID, PURGE_THRESHOLD } from 'game/layers'
 import { startDailyRun, isTrackedRunOver } from 'game/dailyChallenges'
 import { getNavAccessory } from 'game/navAccessory'
@@ -61,6 +61,37 @@ describe('contextual navigation accessory', () => {
     expect(cue(challenge)).toMatchObject({ page: 'game', id: 'challenge:F1' })
     expect(cue(challenge, { primary: 'game' })).toMatchObject({ page: 'arena' })
     expect(cue(challenge, { primary: 'challenges' })).toMatchObject({ page: 'arena' })
+  })
+
+  it('offers only real background Foundry work and uses actual progress', () => {
+    const state = base()
+    const running = {...state, intro: {...state.intro, capacityUpgradeQueued: true}}
+    const cost = getRunningUpgradeDraw(running.intro).cost
+    running.intro.capacityUpgradeProgress = cost / 2
+    expect(cue(running)).toMatchObject({page: 'foundry', label: 'Capacity upgrade', progress: 0.5, detail: '50%'})
+    expect(cue(running, {primary: 'foundry'})).toBeNull()
+    expect(cue(running, {secondary: 'foundry'})).toBeNull()
+    expect(cue({...running, intro: {...running.intro, capacityUpgradeQueued: false}})).toBeNull()
+    const timing = {...state, intro: {...state.intro, diskBuild: {size: 8000, remainingSeconds: 15, totalSeconds: 30}}}
+    expect(cue(timing)).toMatchObject({page: 'foundry', label: 'Building 1 KB Disk', progress: 0.5, detail: '15s left'})
+    expect(cue({...timing, intro: {...timing.intro, diskBuild: null}})).toBeNull()
+    const size = getDiskSize(state)
+    const passes = getDiskProvisionPassesRequired(state, size)
+    const funding = {...state, intro: {...state.intro, diskBuildQueued: true,
+      poolBuffers: {1: 0}, diskCache: {[size]: size},
+      diskProvisionPasses: {[size]: passes / 2}}}
+    expect(isProvisionDiskAvailable(funding)).toBe(true)
+    expect(cue(funding)).toMatchObject({page: 'foundry', progress: 0.5, detail: '50%'})
+    expect(cue({...funding, intro: {...funding.intro, diskBuildQueued: false}})).toBeNull()
+  })
+
+  it('shows a truly ready manual Scale Up without performing it', () => {
+    const state = base()
+    const tier = getScaleUpTargetTier(state)
+    const ready = {...state, purchaseLevels: {...state.purchaseLevels, [tier.id]: getScaleUpRequirement(state) + 1}}
+    expect(cue(ready)).toMatchObject({page: 'game', label: 'Scale Up', detail: 'Ready', progress: 1})
+    expect(cue(ready, {primary: 'game'})).toBeNull()
+    expect(cue({...ready, autoScaleUp: true, autoScaleUpEnabled: true})?.id).not.toBe('scale-up')
   })
 
   it('offers the real Purge milestone only when meaningful and manual', () => {

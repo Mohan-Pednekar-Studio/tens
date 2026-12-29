@@ -5,6 +5,9 @@ import {
   getComputeFlopsTotal,
   getComputeFlopsTierCost,
   getComputeFlopsTierProductionMultiplier,
+  getFlopsRatePerUnit,
+  getHyperscalerRatePerUnit,
+  getHyperscalerFlopsBoostRate,
   isComputeFlopsPageRevealed,
   latchComputeFlopsPageUnlocked,
   purgeGame,
@@ -12,7 +15,7 @@ import {
   tickComputeFlops,
   tickGame,
 } from './engine'
-import { BITS_PER_BYTE, MONEY_ID, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_FIRST_TIER_COST_PP, COMPUTE_FLOPS_REVEAL_PP, PURGE_THRESHOLD, TICK_RATE_MS } from './layers'
+import { BITS_PER_BYTE, MONEY_ID, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_FIRST_TIER_COST_PP, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, COMPUTE_FLOPS_REVEAL_PP, PURGE_THRESHOLD, TICK_RATE_MS } from './layers'
 
 // Bytes and Bits are one pool (MONEY_ID) — 8 Bits per Byte.
 const bytesOf = state => (state.resources[MONEY_ID] ?? 0) / BITS_PER_BYTE
@@ -20,6 +23,42 @@ const bytesOf = state => (state.resources[MONEY_ID] ?? 0) / BITS_PER_BYTE
 const elapsed = TICK_RATE_MS / 1000
 
 describe('Compute Flops screen', () => {
+  it('earns independent additive Flops and Hyperscaler rates; accrues only future production', () => {
+    const initial = createInitialGameState()
+    const base = {
+      ...initial,
+      hyperscalerCount: 2,
+      eonsUpgrades: { ...initial.eonsUpgrades, hyperscalerEfficiencyLevel: 2 },
+      computeFlops: {
+        ...initial.computeFlops,
+        owned: { ...initial.computeFlops.owned, flop01: 3 },
+        cumulativeBoost: { ...initial.computeFlops.cumulativeBoost, tier01: 4 },
+      },
+    }
+    const earned = {
+      ...base, achievements: {
+        ...base.achievements, earned: { someoneElsesComputer: true, offAndOn: true, popcorn: true },
+      },
+    }
+    const unitRate = COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC
+    const efficiencyRate = unitRate + 2 * HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL
+    expect(getFlopsRatePerUnit(earned)).toBeCloseTo(unitRate * 1.1, 12)
+    expect(getHyperscalerRatePerUnit(earned)).toBeCloseTo(efficiencyRate * 1.2, 12)
+    expect(getHyperscalerFlopsBoostRate(earned)).toBeCloseTo(2 * efficiencyRate * 1.2, 12)
+    const next = tickComputeFlops(60)(earned)
+    expect(next.computeFlops.cumulativeBoost.tier01).toBeCloseTo(4 + 60 * (3 * unitRate * 1.1 + 2 * efficiencyRate * 1.2), 12)
+    expect(next.computeFlops.cumulativeBoost.tier02).toBeCloseTo(60 * 2 * efficiencyRate * 1.2, 12)
+    expect(next.computeFlops.owned).toEqual(earned.computeFlops.owned)
+    expect(next.purge).toEqual(earned.purge)
+    expect(earned.computeFlops.cumulativeBoost.tier01).toBe(4)
+    // Even if a seed accidentally has earned flags, its isolated run gets neither buff.
+    const isolated = tickComputeFlops(60)({ ...earned, runLevers: {} })
+    const unearned = tickComputeFlops(60)(base)
+    expect(isolated.computeFlops.cumulativeBoost).toEqual(unearned.computeFlops.cumulativeBoost)
+    const after = tickComputeFlops(30)(tickComputeFlops(30)(earned))
+    expect(after.computeFlops.cumulativeBoost.tier01).toBeCloseTo(next.computeFlops.cumulativeBoost.tier01, 12)
+  })
+
   it('is hidden below COMPUTE_FLOPS_REVEAL_PP and latches once revealed', () => {
     let state = createInitialGameState()
     state = { ...state, purge: { ...state.purge, points: COMPUTE_FLOPS_REVEAL_PP - 1 } }

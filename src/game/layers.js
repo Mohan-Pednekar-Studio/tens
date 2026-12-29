@@ -337,11 +337,20 @@ export const PING_ACHIEVEMENT_TAP_BONUS_PERCENT = 10
 export const PRESS_ANY_KEY_PINGS = 1024
 // Broadband: lifetime Foundry Reformats (its reward lands with #1349 PR 5).
 export const BROADBAND_REFORMATS = 5
+// Base offline policy and the two approved Sleep mode achievement rewards.
+export const OFFLINE_PROGRESS_SPEED_MULTIPLIER = 0.5
+export const OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS = 10 * 60
+export const GOOGOL_SLEEP_SPEED_MULTIPLIER = 0.6
+export const HIBERNATE_FULL_SPEED_THRESHOLD_SECONDS = 60 * 60
 // Each effect kind: its base value and how earned values combine ('min' / 'max' keep the best; replacing series
 // use 'min' or 'max' in the improving direction). Trial runs (state.runLevers) and the feature off read the base.
 export const ACHIEVEMENT_EFFECT_KINDS = {
   pingDecay: { base: FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, combine: 'min' },
   pingTap: { base: FILL_MULTIPLIER_TAP_BONUS_PERCENT, combine: 'max' },
+  flopsRate: { base: 1, combine: 'add' },
+  hyperscalerRate: { base: 1, combine: 'add' },
+  sleepSpeed: { base: OFFLINE_PROGRESS_SPEED_MULTIPLIER, combine: 'max' },
+  sleepFullSpeed: { base: OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, combine: 'max' },
 }
 // Secret achievement thresholds: theme switches in one session, the local-time hour window [from, to) (secrets
 // carry no reward, so Night owl may read the device clock — epic #1046),
@@ -433,14 +442,14 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'stackOverflow', name: 'Stack Overflow', group: 'power', trigger: 'Stack a Boost to its maximum', short: 'Max Boost stack', condition: { kind: 'counter', key: 'maxBoostStack', min: 1 } },
   { id: 'coldFusion', name: 'Cold fusion', group: 'power', trigger: 'Build your first Fusion', short: 'First Fusion', condition: { kind: 'computeEntityBuilt', fromIndex: 9 } },
   // First Purge and after (#1051). Lifetime Purge counts survive Reboot (`purge.count` does not).
-  { id: 'justGoogolIt', name: 'Just Googol it', group: 'firstPurge', trigger: 'Reach 1 Googol Bytes', short: '1 Googol Bytes', reveal: { kind: 'storageUnlocked' }, condition: { kind: 'googolReached' } },
+  { id: 'justGoogolIt', name: 'Just Googol it', group: 'firstPurge', trigger: 'Reach 1 Googol Bytes', short: '1 Googol Bytes', shortBonus: 'Sleep mode runs at 60% speed', bonus: 'Long absences run at 60% instead of 50%.', effect: { kind: 'sleepSpeed', value: GOOGOL_SLEEP_SPEED_MULTIPLIER }, reveal: { kind: 'storageUnlocked' }, condition: { kind: 'googolReached' } },
   // Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are secrets (Dark web); the
   // rewards planned for them moved to Hibernate, DevOps, Press any key and Broadband (#1349).
   { id: 'remindMeLater', name: 'Remind me later', group: 'secrets', secret: true, trigger: 'Leave a Purge pending for over 1 hour of play', short: 'Purge pending >1 h', shortBonus: "A snooze button for your snooze button", condition: { kind: 'purgeWait' } },
   { id: 'nap', name: 'Nap', group: 'firstPurge', trigger: 'Stay away for 4 hours in one go', short: '4 h away', progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 4 } },
   { id: 'siesta', name: 'Siesta', group: 'firstPurge', trigger: 'Stay away for 8 hours in one go', short: '8 h away', progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 8 } },
   { id: 'sweetDreams', name: 'Sweet Dreams', group: 'firstPurge', trigger: 'Stay away for 16 hours in one go', short: '16 h away', progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 16 } },
-  { id: 'hibernate', name: 'Hibernate', group: 'firstPurge', trigger: 'Stay away for 24 hours in one go', short: '24 h away', progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 24 } },
+  { id: 'hibernate', name: 'Hibernate', group: 'firstPurge', trigger: 'Stay away for 24 hours in one go', short: '24 h away', shortBonus: 'Full-speed Sleep mode up to 1 h', bonus: 'Full speed and no notice for up to 1 h.', effect: { kind: 'sleepFullSpeed', value: HIBERNATE_FULL_SPEED_THRESHOLD_SECONDS }, progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 24 } },
   { id: 'startAllOver', name: 'Wait, do I start all over?', group: 'firstPurge', trigger: 'Purge for the first time', short: 'Purge', condition: { kind: 'lifetimePurges', min: 1 } },
   { id: 'tenTypes', name: 'There are 10 types of people', group: 'firstPurge', trigger: 'Purge at least 2 times', short: 'Purge ×2', condition: { kind: 'lifetimePurges', min: 2 } },
   { id: 'scriptKiddie', name: 'Script kiddie', group: 'firstPurge', trigger: 'Unlock your first autobuyer', short: 'First autobuyer', condition: { kind: 'autobuyers', mode: 'any' } },
@@ -477,9 +486,9 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'notABug', name: "It's not a bug, it's a feature", group: 'latePurge', trigger: 'Pass 1 Googol Bytes in Overflow mode', short: 'Googol in Overflow', reveal: { kind: 'fastAutoPurge' }, condition: { kind: 'overflowPastGoogol' } },
   { id: 'bit64', name: '64-bit upgrade', group: 'latePurge', trigger: 'Purge at least 64 times', short: 'Purge ×64', condition: { kind: 'lifetimePurges', min: 64 } },
   { id: 'devOps', name: 'DevOps', group: 'latePurge', trigger: 'Unlock every global automation', short: 'Unlock every automation', condition: { kind: 'allGlobalAutomations' } },
-  { id: 'someoneElsesComputer', name: "The cloud is just someone else's computer", group: 'latePurge', trigger: 'Buy your first Supercloud', short: 'First Supercloud', reveal: { kind: 'computeFlopsPageUnlocked' }, condition: { kind: 'superCloudOwned' } },
+  { id: 'someoneElsesComputer', name: "The cloud is just someone else's computer", group: 'latePurge', trigger: 'Buy your first Supercloud', short: 'First Supercloud', reveal: { kind: 'computeFlopsPageUnlocked' }, shortBonus: 'Flops rate +10%', bonus: 'Owned Compute units accrue Flops 10% faster', effect: { kind: 'flopsRate', value: 0.1 }, condition: { kind: 'superCloudOwned' } },
   // Reboot (#1051).
-  { id: 'offAndOn', name: 'Have you tried turning it off and on again?', group: 'reboot', trigger: 'Reboot for the first time', short: 'Reboot', condition: { kind: 'eraCount', min: 1 } },
+  { id: 'offAndOn', name: 'Have you tried turning it off and on again?', group: 'reboot', trigger: 'Reboot for the first time', short: 'Reboot', shortBonus: 'Hyperscaler rate +10%', bonus: 'Hyperscalers accrue Flops 10% faster', effect: { kind: 'hyperscalerRate', value: 0.1 }, condition: { kind: 'eraCount', min: 1 } },
   { id: 'rmRf', name: 'rm -rf', group: 'reboot', trigger: 'Reformat the Byte Foundry', short: 'Reformat Foundry', condition: { kind: 'counter', key: 'reformats', min: 1 } },
   { id: 'broadband', name: 'Broadband', group: 'reboot', trigger: `Reformat the Byte Foundry ${BROADBAND_REFORMATS} times`, short: `Reformat Foundry ×${BROADBAND_REFORMATS}`, condition: { kind: 'counter', key: 'reformats', min: BROADBAND_REFORMATS } },
   { id: 'kernelPanic', name: 'Kernel panic', group: 'secrets', secret: true, trigger: 'Reboot twice within an hour of play', short: 'Reboot ×2 in 1 h', shortBonus: "A rubber duck in crisis counselling", condition: { kind: 'counter', key: 'quickReboots', min: 1 } },
@@ -507,7 +516,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'upsideDownMonitor', name: 'Why is my monitor upside down?', group: 'secrets', secret: true, short: 'Keep the Factory upside down for 10 seconds', shortBonus: 'A gravity-defying warranty.', unlockFlavor: 'Nothing wrong with the hardware. It’s the software that flipped.', invertToast: true, condition: { kind: 'counter', key: 'factoryUpsideDown', min: 1 } },
   { id: 'pandorasBox', name: 'Pandora’s Box', group: 'secrets', secret: true, short: 'Open your first Dark Web leak', shortBonus: 'A box with no undo button.', unlockFlavor: 'The FBI would like to know your location.', condition: { kind: 'counter', key: 'firstDarkWebLeakOpened', min: 1 } },
   { id: 'tearOne', name: 'Tear One', group: 'secrets', secret: true, trigger: `Open ${SECRET_TEAR_ONE_LEAKS} different leak details in one visit`, short: 'Read three discovered leaks in one visit', shortBonus: 'One tissue, end-to-end encrypted.', unlockFlavor: 'Peel back enough layers and even incognito can’t hide the tears.', condition: { kind: 'counter', key: 'darkWebLeaksRead', min: SECRET_TEAR_ONE_LEAKS } },
-  { id: 'popcorn', name: 'Popcorn', group: 'reboot', trigger: `Earn ${POPCORN_KERNELS} Kernels in total`, short: `${POPCORN_KERNELS} Kernels`, condition: { kind: 'kernelsEarned', min: POPCORN_KERNELS } },
+  { id: 'popcorn', name: 'Popcorn', group: 'reboot', trigger: `Earn ${POPCORN_KERNELS} Kernels in total`, short: `${POPCORN_KERNELS} Kernels`, shortBonus: 'Hyperscaler rate +10%', bonus: 'Hyperscalers accrue Flops 10% faster', effect: { kind: 'hyperscalerRate', value: 0.1 }, condition: { kind: 'kernelsEarned', min: POPCORN_KERNELS } },
 ].map(def => ({ secret: false, platformDependent: false, progressLabel: null, details: null, trigger: null, bonus: null, rewardReplaces: null, effect: null, short: null, shortBonus: null, reveal: undefined, ...def }))
 // Achievements that are ordered steps of one entity render as ONE row with levels on the page. Display-only:
 // each step keeps its own id (earned state, toasts, bonuses and saves are unchanged). Steps list in level order.
@@ -976,15 +985,13 @@ export const DATA_LAKE_OVERFLOW_MIN_PERCENT = 0
 // simulated at 50% of normal speed, for the entire game (main game tiers and the Byte Foundry
 // alike — tickGame unconditionally drives both, see applyOfflineProgress) — a courtesy for short
 // absences, not a way to make the autobuyer loop outrun active play. This multiplier only kicks in
-// once the absence exceeds OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS below — a shorter absence
+// once the absence exceeds OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS above — a shorter absence
 // is simulated at 100% speed instead, as if the screen had been on the whole time.
-export const OFFLINE_PROGRESS_SPEED_MULTIPLIER = 0.5
 // Real-world elapsed time at or below this threshold is simulated at 100% speed (no reduction)
 // and never surfaces the offline-progress notice — short enough that the player wouldn't notice
 // the absence anyway. Only once elapsed time exceeds this does OFFLINE_PROGRESS_SPEED_MULTIPLIER
 // apply (to the entire elapsed duration, not just the portion past the threshold) and the notice
 // appear. See getOfflineEffectiveSeconds in engine.js.
-export const OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS = 10 * 60
 // Real-world elapsed time is capped at 24 hours before the speed multiplier is applied, so a
 // very long absence can't turn into an unbounded simulation loop on load.
 export const MAX_OFFLINE_SECONDS = 24 * 60 * 60

@@ -1,3 +1,5 @@
+import { getAchievementEffect } from './engine/achievementEffects.js'
+export { getAchievementEffect } from './engine/achievementEffects.js'
 import { getFactoryTuningCost, getFactoryTuningLevel, normalizeFactoryTuning, normalizeFactoryTuningLevel } from './factoryTuning.js'
 import { ACHIEVEMENT_BY_ID, STORAGE_POOLS_ACHIEVEMENT_ID } from './layers.js'
 import { recordPrestige, validRunSeconds } from './prestigeHistory.js'
@@ -9,7 +11,7 @@ import {
 } from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
 export { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
-import { AUTOBUYER_JUMP_START_COST, PURGE_DIVIDEND_UNLOCK_PURGES, SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, MOORES_LAW_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, DEFAULT_COMPUTE_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_TAPE_DRIVE_SIZES, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_BITRATE_BASIS_STEP, FIRST_RUN_PRODUCTION_MULTIPLIER, INTRO_CAPACITY_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_UNIT_STEP, SPEED_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_FAST_SCALE_UP_CAP, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, ACHIEVEMENT_EFFECT_KINDS } from './layers.js'
+import { AUTOBUYER_JUMP_START_COST, PURGE_DIVIDEND_UNLOCK_PURGES, SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, MOORES_LAW_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, DEFAULT_COMPUTE_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_TAPE_DRIVE_SIZES, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_BITRATE_BASIS_STEP, FIRST_RUN_PRODUCTION_MULTIPLIER, INTRO_CAPACITY_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_UNIT_STEP, SPEED_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_FAST_SCALE_UP_CAP, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS } from './layers.js'
 import { clampNonNegative } from './engine/core.js'
 import { formatAmount } from './engine/format.js'
 export { formatAmount, formatCurrency, formatBytes, formatMoneyBalance } from './engine/format.js'
@@ -18,8 +20,8 @@ export { getActiveChallenge, isChallengeCompleted, mergeRunPeaks, getChallengePr
 import { getLastTierId, TICK_ACCUMULATION_EPSILON } from './engine/core.js'
 import { getCostEpochExponent, getPurchaseBlockSize, getTierCostExponent, getTierCost, getTierBulkQuantity } from './engine/tierCost.js'
 export { getCostEpochExponent, getPurchaseBlockSize, getTierCostExponent, getTierCost, getTierBulkQuantity } from './engine/tierCost.js'
-import { isComputeFlopsPageRevealed, latchComputeFlopsPageUnlocked, getComputeFlopsAffordableAndCost, buyComputeFlopsTierQuantity, getComputeFlopsTierCost, canBuyComputeFlopsTier, getComputeFlopsAffordableQuantity, buyComputeFlopsTier, getComputeFlopsTierWeight, getComputeFlopsTotal, getHyperscalerFlopsBoostRate, getComputeFlopsTierProductionMultiplier, formatComputeFlopsTotal, tickComputeFlops, isEraEligible, getEonsAwarded, getHyperscalerEonCost, canBuyHyperscaler, buyHyperscaler, getEonUpgradeLevel, getEonUpgradeCost, isEonUpgradeMaxed, canBuyEonUpgrade, buyEonUpgrade, canBuyAutoHyperscaler, buyAutoHyperscaler, setAutoHyperscalerEnabled, tickAutoHyperscaler, getFlopsAutobuyerUnlockEra, applyFlopsAutobuyerMilestones, setComputeFlopsAutobuyerEnabled, tickComputeFlopsAutobuyers } from './engine/metaProgression.js'
-export { isComputeFlopsPageRevealed, latchComputeFlopsPageUnlocked, getComputeFlopsAffordableAndCost, buyComputeFlopsTierQuantity, getComputeFlopsTierCost, canBuyComputeFlopsTier, getComputeFlopsAffordableQuantity, buyComputeFlopsTier, getComputeFlopsTierWeight, getComputeFlopsTotal, getHyperscalerFlopsBoostRate, getComputeFlopsTierProductionMultiplier, formatComputeFlopsTotal, tickComputeFlops, isEraEligible, getEonsAwarded, getHyperscalerEonCost, canBuyHyperscaler, buyHyperscaler, getEonUpgradeLevel, getEonUpgradeCost, isEonUpgradeMaxed, canBuyEonUpgrade, buyEonUpgrade, canBuyAutoHyperscaler, buyAutoHyperscaler, setAutoHyperscalerEnabled, tickAutoHyperscaler, getFlopsAutobuyerUnlockEra, applyFlopsAutobuyerMilestones, setComputeFlopsAutobuyerEnabled } from './engine/metaProgression.js'
+import { isComputeFlopsPageRevealed, latchComputeFlopsPageUnlocked, getComputeFlopsAffordableAndCost, buyComputeFlopsTierQuantity, getComputeFlopsTierCost, canBuyComputeFlopsTier, getComputeFlopsAffordableQuantity, buyComputeFlopsTier, getComputeFlopsTierWeight, getComputeFlopsTotal, getHyperscalerFlopsBoostRate, getFlopsRatePerUnit, getHyperscalerRatePerUnit, getComputeFlopsTierProductionMultiplier, formatComputeFlopsTotal, tickComputeFlops, isEraEligible, getEonsAwarded, getHyperscalerEonCost, canBuyHyperscaler, buyHyperscaler, getEonUpgradeLevel, getEonUpgradeCost, isEonUpgradeMaxed, canBuyEonUpgrade, buyEonUpgrade, canBuyAutoHyperscaler, buyAutoHyperscaler, setAutoHyperscalerEnabled, tickAutoHyperscaler, getFlopsAutobuyerUnlockEra, applyFlopsAutobuyerMilestones, setComputeFlopsAutobuyerEnabled, tickComputeFlopsAutobuyers } from './engine/metaProgression.js'
+export { isComputeFlopsPageRevealed, latchComputeFlopsPageUnlocked, getComputeFlopsAffordableAndCost, buyComputeFlopsTierQuantity, getComputeFlopsTierCost, canBuyComputeFlopsTier, getComputeFlopsAffordableQuantity, buyComputeFlopsTier, getComputeFlopsTierWeight, getComputeFlopsTotal, getHyperscalerFlopsBoostRate, getFlopsRatePerUnit, getHyperscalerRatePerUnit, getComputeFlopsTierProductionMultiplier, formatComputeFlopsTotal, tickComputeFlops, isEraEligible, getEonsAwarded, getHyperscalerEonCost, canBuyHyperscaler, buyHyperscaler, getEonUpgradeLevel, getEonUpgradeCost, isEonUpgradeMaxed, canBuyEonUpgrade, buyEonUpgrade, canBuyAutoHyperscaler, buyAutoHyperscaler, setAutoHyperscalerEnabled, tickAutoHyperscaler, getFlopsAutobuyerUnlockEra, applyFlopsAutobuyerMilestones, setComputeFlopsAutobuyerEnabled } from './engine/metaProgression.js'
 
 // Run-scoped state of the active challenge (reset on enter/exit/completion/Reboot): seconds since the cycle
 // started (F9), Hard Refreshes survived (F5), remaining Write Lock halt (F2), fractional Memory Leak remainder (F8).
@@ -1403,20 +1405,6 @@ export const detectAchievements = state => {
   return { ...state, intro, achievements: { counters: { pings: 0 }, ...state.achievements, earned } }
 }
 
-// Live value of an achievement-reward effect kind (`ACHIEVEMENT_EFFECT_KINDS`): the base, improved by every earned
-// definition whose `effect.kind` matches ('min'/'max' keep the best). Derived from `achievements.earned`, never stored.
-// Trial runs (`state.runLevers`) and the feature off read the base.
-export const getAchievementEffect = (state, kind) => {
-  const { base, combine } = ACHIEVEMENT_EFFECT_KINDS[kind]
-  if (!ACHIEVEMENTS_FEATURE.enabled || state?.runLevers) return base
-  let value = base
-  for (const def of ACHIEVEMENT_DEFINITIONS) {
-    if (def.effect?.kind !== kind || !isAchievementEarned(state, def.id)) continue
-    value = combine === 'min' ? Math.min(value, def.effect.value) : Math.max(value, def.effect.value)
-  }
-  return value
-}
-
 // A group is complete only when every achievement registered in it is earned.
 export const getCompletedAchievementGroups = state =>
   ACHIEVEMENT_GROUPS.filter(group => {
@@ -2648,29 +2636,49 @@ export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAuto
   return { ...next, purge: { ...next.purge, cycleSeconds: clampNonNegative(next.purge.cycleSeconds ?? 0) + elapsedSeconds } }
 }
 
-// Real elapsed seconds away, capped at capSeconds (the save's getMaxOfflineSeconds; MAX_OFFLINE_SECONDS,
-// the 24h hard ceiling, when omitted). At or below
-// OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, simulated at 100% speed (no reduction); beyond
-// it, the entire (capped) duration is scaled down by OFFLINE_PROGRESS_SPEED_MULTIPLIER instead —
-// then floored either way to give the number of 1-second ticks applyOfflineProgress will simulate.
-export const getOfflineEffectiveSeconds = (elapsedRealSeconds, capSeconds = MAX_OFFLINE_SECONDS) => {
+// Capture the policy before a real absence is simulated. It cannot change halfway through
+// replay, even if that very absence earns Googol or Hibernate. Trials keep the base policy.
+export const getOfflineProgressPolicy = (state = {}) => ({
+  speedMultiplier: getAchievementEffect(state ?? {}, 'sleepSpeed'),
+  fullSpeedThresholdSeconds: getAchievementEffect(state ?? {}, 'sleepFullSpeed'),
+})
+const defaultOfflinePolicy = {
+  speedMultiplier: OFFLINE_PROGRESS_SPEED_MULTIPLIER,
+  fullSpeedThresholdSeconds: OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS,
+}
+const fullOfflineSeconds = (elapsedRealSeconds, capSeconds) =>
+  Math.floor(Math.min(clampNonNegative(elapsedRealSeconds), capSeconds, MAX_OFFLINE_SECONDS))
+
+export const getOfflineEffectiveSeconds = (elapsedRealSeconds, capSeconds = MAX_OFFLINE_SECONDS, policy = defaultOfflinePolicy) => {
   const cappedSeconds = Math.min(clampNonNegative(elapsedRealSeconds), capSeconds, MAX_OFFLINE_SECONDS)
-  const speedMultiplier = cappedSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS
-    ? OFFLINE_PROGRESS_SPEED_MULTIPLIER
-    : 1
+  const speedMultiplier = cappedSeconds > policy.fullSpeedThresholdSeconds ? policy.speedMultiplier : 1
   return Math.floor(cappedSeconds * speedMultiplier)
+}
+
+// A session-local receipt of the exact credited time, cap and policy. This same
+// value drives the simulation and the offered top-up, not the player's later save.
+export const getOfflineProgressPlan = (elapsedRealSeconds, state) => {
+  const capSeconds = getMaxOfflineSeconds(state)
+  const policy = getOfflineProgressPolicy(state)
+  return Object.freeze({
+    elapsedRealSeconds,
+    capSeconds,
+    effectiveSeconds: getOfflineEffectiveSeconds(elapsedRealSeconds, capSeconds, policy),
+    fullSpeedThresholdSeconds: policy.fullSpeedThresholdSeconds,
+    speedMultiplier: policy.speedMultiplier,
+  })
 }
 
 // Catches a save up on the time it was closed/backgrounded by replaying tickGame one simulated
 // second at a time (rather than a single call with a large elapsedSeconds) so autobuyers get the
 // same one-purchase-attempt-per-second cadence they'd have had if the game had stayed open — at
-// full speed for a short absence, 50% speed beyond OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS
+// full speed for a short absence, the captured earned speed beyond its full-speed threshold
 // (see getOfflineEffectiveSeconds above), and capped to the save's own Sleep mode cap
 // (getMaxOfflineSeconds) of real time either way. tickGame unconditionally drives both the main-game tiers and the Byte Foundry
 // (tickIntroProduction/tickIntroAutoInvest/tickStorage*), so this same speed and cadence apply to
 // the entire game, not just tiers.
-export const applyOfflineProgress = (elapsedRealSeconds, autobuyerBatchSize = 1) => state => {
-  const effectiveSeconds = getOfflineEffectiveSeconds(elapsedRealSeconds, getMaxOfflineSeconds(state))
+export const applyOfflineProgress = (elapsedRealSeconds, autobuyerBatchSize = 1, capturedPlan) => state => {
+  const effectiveSeconds = (capturedPlan ?? getOfflineProgressPlan(elapsedRealSeconds, state)).effectiveSeconds
   let result = state
   for (let i = 0; i < effectiveSeconds; i++) {
     result = tickGame(1, autobuyerBatchSize, { isActivePlay: false })(result)
@@ -2685,19 +2693,21 @@ export const recordSleepAbsence = elapsedRealSeconds => state => {
 }
 
 // Rewarded-video top-up for a reduced-speed offline catch-up: the simulated seconds still owed to
-// bring an absence from OFFLINE_PROGRESS_SPEED_MULTIPLIER up to 100% speed (the capped real elapsed
+// bring an absence from its captured granted speed up to 100% (the capped real elapsed
 // time minus what getOfflineEffectiveSeconds already granted). 0 for a short absence that already
 // ran at full speed.
-export const getOfflineRewardBonusSeconds = (elapsedRealSeconds, capSeconds = MAX_OFFLINE_SECONDS) =>
-  Math.floor(Math.min(clampNonNegative(elapsedRealSeconds), capSeconds, MAX_OFFLINE_SECONDS))
-    - getOfflineEffectiveSeconds(elapsedRealSeconds, capSeconds)
+export const getOfflineRewardBonusSeconds = (elapsedRealSeconds, capSeconds = MAX_OFFLINE_SECONDS, grantedSeconds) => {
+  const full = fullOfflineSeconds(elapsedRealSeconds, capSeconds)
+  const granted = grantedSeconds ?? getOfflineEffectiveSeconds(elapsedRealSeconds, capSeconds)
+  // A malformed or mismatched receipt must not turn into extra free progress.
+  if (!Number.isSafeInteger(full) || full < 0 || !Number.isSafeInteger(granted) || granted < 0 || granted > full) return 0
+  return full - granted
+}
 
-// Replays the bonus seconds above with the same one-tick-per-simulated-second cadence as
-// applyOfflineProgress, so 50% catch-up + this bonus = the full absence simulated at 100% speed.
-// `capSeconds` is the cap the catch-up itself used (the notice summary's), so a Sleep mode upgrade bought
-// between catch-up and claim can't enlarge the bonus; defaults to the state's current cap.
-export const applyOfflineRewardBonus = (elapsedRealSeconds, autobuyerBatchSize = 1, capSeconds) => state => {
-  const bonusSeconds = getOfflineRewardBonusSeconds(elapsedRealSeconds, capSeconds ?? getMaxOfflineSeconds(state))
+// Replay only the difference from the exact captured receipt. The saved cap or
+// an achievement earned during catch-up or while an ad is playing cannot alter it.
+export const applyOfflineRewardBonus = (elapsedRealSeconds, autobuyerBatchSize = 1, capSeconds, grantedSeconds) => state => {
+  const bonusSeconds = getOfflineRewardBonusSeconds(elapsedRealSeconds, capSeconds ?? getMaxOfflineSeconds(state), grantedSeconds)
   let result = state
   for (let i = 0; i < bonusSeconds; i++) {
     result = tickGame(1, autobuyerBatchSize, { isActivePlay: false })(result)

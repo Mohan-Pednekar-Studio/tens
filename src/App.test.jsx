@@ -2868,7 +2868,7 @@ test('Firmware → Prestige upgrade names expand their description; values show 
   const toggle = screen.getByRole('button', { name: /^sleep mode details$/i })
   await user.click(toggle)
   expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getByLabelText(/^sleep mode description$/i)).toHaveTextContent(/\+4h away.*24h.*50% speed after 10 min/)
+  expect(screen.getByLabelText(/^sleep mode description$/i)).toHaveTextContent(/\+4h away.*24h.*60% speed after 10 min/)
   await user.click(toggle)
   expect(screen.queryByLabelText(/^sleep mode description$/i)).not.toBeInTheDocument()
 })

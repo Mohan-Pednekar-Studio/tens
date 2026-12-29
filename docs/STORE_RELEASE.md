@@ -57,8 +57,7 @@ build resource ID, version, number, source commit, and feature-table revision.
 On a failed or inconclusive Apple readback, check the existing upload before
 retrying. This uploads
 one regular build without uploading the listing, submitting review, or assigning
-Alpha or Beta groups. In TestFlight, add that exact build only to **Release
-Candidate**, with automatic distribution disabled. After signed device checks,
+Alpha, Nightly, RC or Public groups. Only with separate external-testing authorization, add that exact build to the private external **Tens RC** group, with public link and automatic distribution off, and obtain Beta App Review clearance when required. After signed device checks,
 select the same version and build in App Store Connect and use manual release.
 Do not use the legacy submit workflow to pick whichever build is latest.
 
@@ -248,7 +247,7 @@ store secrets into that environment. App Review submission only considers App St
 
 - **Tens Dev (Alpha):** Experimental features and developer tools stay here. Successful CI on main can publish Internal Only builds automatically.
 - **Tens Nightly (internal invite only):** once daily, the shared queue pins the latest confirmed Internal Only Dev receipt, validates the exact source with the real iPhone navigation XCUITest and Watch simulator build, then assigns that exact valid build to Nightly only when the checks pass. No rebuild or public link; an exact already-validated and promoted receipt skips repeat Mac work. A historical receipt predating the navigation test leaves the last verified Nightly unchanged rather than newly promoting compile-only proof. Keep Apple's all-build automatic distribution off and invite only named internal testers.
-- **Release Candidate (private):** Test the exact production binary before submission. An upload or assignment to this group does not qualify it for Tens Public.
+- **Tens RC (external, private):** Test the exact Production candidate binary before submission. No public link, no automatic distribution, and no external testing without explicit approval and any required Beta App Review. Upload or RC assignment does not qualify it for Tens Public. The legacy internal Release Candidate group is historical and must not receive new deliveries or be deleted while testers retain builds.
 - **Tens Public (Beta):** After App Store Connect confirms an App Review submission, take the exact build ID from that version's Build section and add that same binary to Tens Public. Match the marketing version and build number as a cross-check. Do not use a main snapshot, a rebuild, a draft submission, or a candidate that was rejected or withdrawn. Remove superseded beta-only builds from Tens Public without expiring or deleting them globally. Beta App Review is separate; use the build only after Apple clears it for external testing and enable testing for the group if needed.
 - **Production:** For updates after the premiere, select automatic release **no earlier than seven days after actual submission**, using the release owner's local time (Asia/Kolkata). If review takes longer, release follows approval. Confirm the saved date and submission receipt; do not change the premiere's existing release setting.
 
@@ -465,10 +464,12 @@ from Apple's groups; Android is not part of the first public release.
 
 ### Release Candidate is a test group, not a fourth track
 
-The private **Release Candidate** group exists in App Store Connect with
-automatic distribution off. Give it an ordinary, App Store-eligible upload
-built with the Production feature switches. Never mark that upload
-**Internal Only**. Select the exact version and build on an iPhone and iPad.
+The private external **Tens RC** group exists in App Store Connect with
+automatic distribution and public link off. Give it an ordinary, App Store-eligible upload
+built with the Production feature switches only after explicit external-test approval
+and any required Beta App Review. Never mark that upload **Internal Only**.
+The old internal **Release Candidate** group retains historical builds and membership;
+do not revoke it or move the frozen premiere build. Select the exact version and build on an iPhone and iPad.
 On devices that also receive Alpha, turn off TestFlight auto-updates for TENS
 during RC testing so a newer Alpha build cannot replace it.
 
@@ -515,7 +516,7 @@ commit and Production switches. The date example is not a reservation.
 
 **Implementation status:** [the production workflow PR](https://github.com/mohanpednekar/tens/pull/1685)
 (merged) added the separate iOS marketing-version input and the receipt written
-after Apple processes the build; see the Release Candidate steps near the top of
+after Apple processes the build; see the Tens RC steps near the top of
 this file. The lane only accepts a shipping version of 1.0.0 or newer, so it
 cannot produce a candidate until the package is at 1.0.0. Do not rename an
 existing App Store draft or push a release tag as a side effect of this policy.
@@ -528,7 +529,7 @@ existing App Store draft or push a release tag as a side effect of this policy.
 2. Fix and test the isolated patch. Bump Git SemVer (for example,
    `v1.0.0` → `v1.0.1`) and allocate the next eligible App Store date
    version and build number.
-3. Verify the exact signed hotfix in Release Candidate, submit that build
+3. Verify the exact signed hotfix in Tens RC, submit that build
    for App Review, and release it manually once approved.
 4. Apply the same bug fix forward to `main` and any active Beta release
    branch that needs it. Do not merge feature work back into the hotfix.

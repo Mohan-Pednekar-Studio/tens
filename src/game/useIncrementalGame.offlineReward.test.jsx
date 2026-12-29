@@ -8,10 +8,10 @@ import { setWebAdPlaying } from 'services/monetization/webAdPause'
 
 const AWAY_SECONDS = 2 * 3600
 
-const seedSaveAway = seconds => {
+const seedSaveAway = (seconds, earned = {}) => {
   const fresh = createInitialGameState()
   // A producing Kilobytes tier, so catch-up and bonus seconds show up in the Bits balance.
-  saveGameState({ ...fresh, intro: { ...fresh.intro, mainGameUnlocked: true }, owned: { ...fresh.owned, tier01: 5 } })
+  saveGameState({ ...fresh, intro: { ...fresh.intro, mainGameUnlocked: true }, owned: { ...fresh.owned, tier01: 5 }, achievements: { ...fresh.achievements, earned } })
   localStorage.setItem('tens_last_save_timestamp', String(Date.now() - seconds * 1000))
 }
 
@@ -37,6 +37,30 @@ describe('useIncrementalGame claimOfflineAdReward', () => {
     expect(claimed).toBe(false)
     act(() => { claimed = result.current.claimOfflineAdReward(result.current.offlineProgress) })
     expect(claimed).toBe(false)
+    unmount()
+  })
+
+  it('tops up only the missing 40% under the earned Sleep mode effect', () => {
+    seedSaveAway(AWAY_SECONDS, { justGoogolIt: true })
+    const { result, unmount } = renderHook(() => useIncrementalGame())
+    const summary = result.current.offlineProgress
+    expect(summary.effectiveSeconds).toBe(Math.floor(summary.elapsedRealSeconds * 0.6))
+    let claimed
+    act(() => { claimed = result.current.claimOfflineAdReward(summary) })
+    expect(claimed).toBe(true)
+    expect(result.current.offlineProgress.effectiveSeconds).toBe(Math.floor(summary.elapsedRealSeconds))
+    act(() => { claimed = result.current.claimOfflineAdReward(summary) })
+    expect(claimed).toBe(false)
+    unmount()
+  })
+
+  it('rejects an unissued copied summary and an old receipt after replacing the save', () => {
+    seedSaveAway(AWAY_SECONDS)
+    const { result, unmount } = renderHook(() => useIncrementalGame())
+    const summary = result.current.offlineProgress
+    act(() => { expect(result.current.claimOfflineAdReward({ ...summary })).toBe(false) })
+    act(() => { result.current.resetGame() })
+    act(() => { expect(result.current.claimOfflineAdReward(summary)).toBe(false) })
     unmount()
   })
 

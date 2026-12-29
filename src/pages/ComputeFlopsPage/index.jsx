@@ -6,12 +6,12 @@ import {
   formatAmount,
   formatComputeFlopsTotal,
   getComputeFlopsTierCost,
+  getFlopsRatePerUnit,
   getComputeFlopsTierProductionMultiplier,
   getComputeFlopsTotal,
   isComputeFlopsPageRevealed,
 } from 'game/engine'
 import {
-  COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC,
   COMPUTE_FLOPS_REVEAL_PP,
   COMPUTE_FLOPS_TIER_DEFINITIONS,
   TIER_DEFINITIONS,
@@ -223,7 +223,7 @@ const ComputeFlopsPage = ({ game, tabletSinglePage = false }) => {
           const canBuy = canBuyComputeFlopsTier(state, flopTier.id)
           const factoryTier = tierById[flopTier.boostsTierId]
           const factoryName = factoryTier?.name ?? flopTier.boostsTierId
-          const ratePercent = (COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC * 100).toFixed(2)
+          const ratePercent = Number((getFlopsRatePerUnit(state) * 100).toFixed(4)).toString()
 
           return (
             <SidePanelItem id={flopTier.id} key={flopTier.id} title={`${flopTier.name} · ${flopTier.outputLabel}`}>

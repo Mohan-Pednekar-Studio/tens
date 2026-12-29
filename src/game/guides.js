@@ -236,7 +236,7 @@ export const GUIDE_DEFINITIONS = [
     id: 'sleep', introducedIn: '0.9.1', updatedIn: '0.68.0',
     page: 'perks', manualSection: 'sleep mode section', priority: 65,
     trigger: firstPurge,
-    steps: [step('Sleep mode', `While you’re away, the game catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Upgrade the cap in Firmware to catch up for longer. Sleep achievements count real time away, regardless of the cap.`, '💤')],
+    steps: [step('Sleep mode', `While you’re away, the game initially catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Achievements can improve this. Upgrade the cap in Firmware to catch up for longer. Sleep achievements count real time away, regardless of the cap.`, '💤')],
   },
   {
     id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.59.0', whatsNew: { '0.59.0': 'Kilo-what? now raises every tier’s per-level multiplier from ×1 to ×1.1, and all ten Level power achievements take it to ×1.6.', '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements now reward you: longer-lasting, stronger Pings. A few joke achievements moved to the secret Dark web.' },
@@ -254,7 +254,7 @@ export const GUIDE_DEFINITIONS = [
     whatsNew: { '0.56.0': 'Ad-free players can claim full-speed Sleep mode with one tap and no video. If you don’t tap, you keep 50%.' },
     page: 'settings', manualSection: 'sleep mode section', priority: 40,
     trigger: byteCreated, legacyDeviceScoped: true, availability: 'rewardedAds',
-    steps: [step('Rewarded video', 'When offered on the Sleep mode notice, a video (or one tap, if you’re ad-free) raises that return’s offline progress to full speed. Leave it and you keep 50%.', '▶')],
+    steps: [step('Rewarded video', 'When offered on the Sleep mode notice, a video (or one tap, if you’re ad-free) raises that return’s offline progress to full speed. Leave it and you keep your normal Sleep mode progress.', '▶')],
   },
   {
     id: 'store', introducedIn: '0.29.0', updatedIn: '0.46.0',
