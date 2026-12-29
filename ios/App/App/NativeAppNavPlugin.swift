@@ -37,6 +37,15 @@ private struct NavigationSnapshot: Decodable {
         var showsCycle: Bool { active && canCycle == true }
     }
 
+    struct Accessory: Decodable {
+        let id: String
+        let label: String
+        let detail: String
+        let symbol: String
+        let progress: Double
+    }
+
+    let accessory: Accessory?
     let dark: Bool
     let darkWeb: Bool?
     let items: [Item]
@@ -58,12 +67,82 @@ private struct NavigationSnapshot: Decodable {
 /// including the area behind the floating bar and the space around its edges.
 private final class TabBarOverlay: UIView {
     weak var bar: UITabBar?
+    weak var accessoryView: UIView?
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard let bar, !isHidden,
-              bar.bounds.insetBy(dx: -4, dy: -4).contains(convert(point, to: bar))
-        else { return nil }
+        guard !isHidden else { return nil }
+        if let accessoryView, !accessoryView.isHidden, accessoryView.window != nil,
+           accessoryView.bounds.contains(convert(point, to: accessoryView)) {
+            return accessoryView.hitTest(convert(point, to: accessoryView), with: event)
+        }
+        guard let bar, bar.bounds.insetBy(dx: -4, dy: -4).contains(convert(point, to: bar)) else { return nil }
         return super.hitTest(point, with: event)
+    }
+}
+
+/// UIKit owns the glass and its placement; only the content is game-owned.
+private final class GameAccessoryButton: UIButton {
+    private let glyph = UIImageView()
+    private let nameLabel = UILabel()
+    private let detailLabel = UILabel()
+    private let progressBar = UIProgressView(progressViewStyle: .default)
+    private var currentID: String?
+    var onSelect: ((String) -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        glyph.contentMode = .scaleAspectFit
+        nameLabel.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold), maximumPointSize: 20)
+        nameLabel.adjustsFontForContentSizeCategory = true
+        nameLabel.lineBreakMode = .byTruncatingTail
+        detailLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        detailLabel.textColor = .secondaryLabel
+        detailLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let row = UIStackView(arrangedSubviews: [glyph, nameLabel, detailLabel])
+        row.alignment = .center
+        row.spacing = 8
+        let stack = UIStackView(arrangedSubviews: [row, progressBar])
+        stack.isUserInteractionEnabled = false
+        stack.axis = .vertical
+        stack.spacing = 3
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            glyph.widthAnchor.constraint(equalToConstant: 20),
+            glyph.heightAnchor.constraint(equalToConstant: 20),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+            progressBar.heightAnchor.constraint(equalToConstant: 3)
+        ])
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        addTarget(self, action: #selector(activate), for: .touchUpInside)
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: 44)
+    }
+
+    func apply(_ state: NavigationSnapshot.Accessory, tint: UIColor) {
+        currentID = state.id
+        accessibilityLabel = state.label
+        accessibilityValue = state.detail
+        accessibilityHint = "Open related gameplay"
+        glyph.image = UIImage(systemName: state.symbol) ?? UIImage(systemName: "circle")
+        glyph.tintColor = tint
+        nameLabel.text = state.label
+        nameLabel.textColor = .label
+        detailLabel.text = state.detail
+        progressBar.progressTintColor = tint
+        progressBar.setProgress(Float(min(1, max(0, state.progress))), animated: false)
+    }
+
+    @objc private func activate() {
+        guard let currentID else { return }
+        onSelect?("accessory:" + currentID)
     }
 }
 
@@ -75,6 +154,7 @@ private final class GameTabBarController: UITabBarController, UITabBarController
         super.viewDidLayoutSubviews()
         onLayout?()
     }
+    private(set) var accessoryButton: GameAccessoryButton?
     private var tabIDs: [String] = []
     private var applyingSnapshot = false
     private struct IconState: Equatable {
@@ -193,6 +273,20 @@ private final class GameTabBarController: UITabBarController, UITabBarController
         guard let controllers = viewControllers, controllers.indices.contains(activeIndex) else { return false }
         let selection = controllers[activeIndex]
         if selectedViewController !== selection { selectedViewController = selection }
+        if #available(iOS 26.0, *) {
+            if let state = snapshot.accessory {
+                let button = accessoryButton ?? GameAccessoryButton(frame: .zero)
+                button.onSelect = { [weak self] id in self?.onSelect?(id) }
+                button.apply(state, tint: tabBar.tintColor)
+                if accessoryButton == nil {
+                    accessoryButton = button
+                    bottomAccessory = UITabAccessory(contentView: button)
+                }
+            } else if accessoryButton != nil {
+                bottomAccessory = nil
+                accessoryButton = nil
+            }
+        }
         return true
     }
 
@@ -245,7 +339,7 @@ private final class NativePageIndicator: UIView {
         ])
     }
 
-    required init?(coder: NSCoder) { nil }
+    required init?(coder: NSCoder) { return nil }
 
     func display(pages: Int, page: Int, tracking: Bool, dark: Bool?, centerX: Double?, bottomInset: Double?, defaultBottom: CGFloat) {
         guard let parent = superview else { return }
@@ -322,6 +416,7 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
     private var overlay: TabBarOverlay?
     private var pageIndicator: NativePageIndicator?
     private var lastReportedClearance: Int?
+    private var overlayTop: NSLayoutConstraint?
 
     @objc func getCapabilities(_ call: CAPPluginCall) {
         if #available(iOS 26.0, *) {
@@ -400,7 +495,7 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             let indicator = self.pageIndicator ?? NativePageIndicator(in: parent)
             self.pageIndicator = indicator
-            let navInset: CGFloat = self.overlay?.isHidden == false ? 74 : 0
+            let navInset: CGFloat = self.overlay?.isHidden == false ? CGFloat(self.tabBarClearance() ?? 74) - parent.safeAreaInsets.bottom : 0
             indicator.display(pages: pages, page: page, tracking: tracking, dark: dark,
                               centerX: center, bottomInset: bottom,
                               defaultBottom: parent.safeAreaInsets.bottom + navInset + 6)
@@ -423,7 +518,15 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         // The 74-point host is not the tab bar. Convert UIKit's actual frame
         // into the WebView so its bottom safe area is counted just once.
         let frame = bar.convert(bar.bounds, to: webView)
-        let clearance = webView.bounds.maxY - frame.minY
+        var top = frame.minY
+        if let accessory = tabs?.accessoryButton {
+            // Before UIKit lays out the accessory, reserve only the existing
+            // host's space. Its real content frame replaces that fallback.
+            top = accessory.window === window && !accessory.bounds.isEmpty
+                ? accessory.convert(accessory.bounds, to: webView).minY
+                : overlay.convert(overlay.bounds, to: webView).minY
+        }
+        let clearance = webView.bounds.maxY - min(frame.minY, top)
         guard clearance.isFinite, clearance > 0, clearance <= webView.bounds.height else { return nil }
         // Match TabBarOverlay's four-point touch inset.
         return Int(ceil(min(clearance + 4, webView.bounds.height)))
@@ -443,8 +546,9 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         // reaches it. No allocation or setter for an unselected utility route.
         guard snapshot.items.filter(\.active).count == 1 else { return false }
         if let tabs, let overlay {
-            overlay.isHidden = true
             guard tabs.apply(snapshot) else { return false }
+            overlay.accessoryView = tabs.accessoryButton
+            overlayTop?.constant = tabs.accessoryButton == nil ? -74 : -136
             overlay.isHidden = false
             return true
         }
@@ -470,12 +574,15 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         tabView.backgroundColor = .clear
         tabView.translatesAutoresizingMaskIntoConstraints = false
         overlay.bar = tabs.tabBar
+        overlay.accessoryView = tabs.accessoryButton
         parent.addSubview(overlay)
         overlay.addSubview(tabView)
+        let top = overlay.topAnchor.constraint(equalTo: parent.safeAreaLayoutGuide.bottomAnchor, constant: tabs.accessoryButton == nil ? -74 : -136)
+        overlayTop = top
         NSLayoutConstraint.activate([
             overlay.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
             overlay.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
-            overlay.topAnchor.constraint(equalTo: parent.safeAreaLayoutGuide.bottomAnchor, constant: -74),
+            top,
             overlay.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
             tabView.leadingAnchor.constraint(equalTo: overlay.leadingAnchor),
             tabView.trailingAnchor.constraint(equalTo: overlay.trailingAnchor),

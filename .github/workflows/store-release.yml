@@ -65,7 +65,7 @@ on:
         options: [testflight, submit, none]
         default: testflight
       ios_release_profile:
-        description: "production = signed Release Candidate, upload only; assign manually to Release Candidate"
+        description: "production = signed RC, upload only; external Tens RC assignment separately approved"
         type: choice
         options: [default, production]
         default: default
@@ -438,7 +438,7 @@ jobs:
           fi
           node scripts/bump-version.mjs --validate-app-store-date-version="$TENS_RC_APP_STORE_VERSION"
           node scripts/store-release-notes.mjs --testflight "$version" production >/dev/null
-          echo "Release Candidate: assign the uploaded build only to the private Release Candidate group." >> "$GITHUB_STEP_SUMMARY"
+          echo "Release Candidate: upload only. With separate external-testing approval, assign this exact build to private external Tens RC; obtain any required Beta App Review. Never assign Tens Public or the legacy internal group." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check required secrets
         env:

@@ -1,4 +1,4 @@
-import { applyLoginAutoBoost, applyOfflineProgress, applyOfflineRewardBonus, getMaxOfflineSeconds,
+import { applyLoginAutoBoost, applyOfflineProgress, applyOfflineRewardBonus, getOfflineProgressPlan,
   latchComputeFlopsPageUnlocked } from './engine'
 import { autobuyerBatchFor, catchUpTrials } from './gameSession'
 import { parseImportedGame, serializeSaveForExport } from './storage'
@@ -14,10 +14,12 @@ export const simulateOnlineOfflineClaim = (payload, { fromMs, toMs, elapsedSecon
   const loaded = parseImportedGame(payload, { devBuild: false })
   if (!loaded.ok) throw new OnlineSaveError(loaded.reason ?? 'invalid_online_save')
   const before = loaded.state
-  const cap = getMaxOfflineSeconds(before)
+  const plan = getOfflineProgressPlan(elapsedSeconds, before)
   const batch = autobuyerBatchFor(buyUnitMode)
-  let result = applyOfflineProgress(elapsedSeconds, batch)(catchUpTrials(toMs)(before))
-  if (percent === 100) result = applyOfflineRewardBonus(elapsedSeconds, batch, cap)(result)
+  let result = applyOfflineProgress(elapsedSeconds, batch, plan)(catchUpTrials(toMs)(before))
+  // Legacy wire value 50 denotes the unrewarded choice, whose actual speed is
+  // determined by this fetched save. 100 remains the authorized full claim.
+  if (percent === 100) result = applyOfflineRewardBonus(elapsedSeconds, batch, plan.capSeconds, plan.effectiveSeconds)(result)
   result = applyLoginAutoBoost(latchComputeFlopsPageUnlocked(result))
   return serializeSaveForExport(result)
 }
