@@ -9,47 +9,15 @@
     const track = section.querySelector('.trailer-gallery')
     const browse = section.querySelector('[data-trailer-browse]')
     if (!track || !browse) continue
-    const back = browse.querySelector('[data-trailer-prev]')
-    const forward = browse.querySelector('[data-trailer-next]')
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
-    const end = () => track.scrollWidth - track.clientWidth
-    let destination
-    let settle
-    function updateBrowse() {
-      browse.hidden = end() <= 2
-      back.setAttribute('aria-disabled', String(track.scrollLeft <= 2))
-      forward.setAttribute('aria-disabled', String(track.scrollLeft >= end() - 2))
-    }
-    function move(direction) {
-      if (end() <= 2) return
-      const cards = [...track.children]
-      const origin = cards[0].getBoundingClientRect().left
-      const points = cards.map(card => Math.min(end(), card.getBoundingClientRect().left - origin))
-      const from = destination ?? track.scrollLeft
-      destination = direction === 'first' ? 0 : direction === 'last' ? end()
-        : direction > 0 ? points.find(point => point > from + 2) ?? end()
-        : points.reverse().find(point => point < from - 2) ?? 0
-      track.scrollTo({left: destination, behavior: motion.matches ? 'instant' : 'smooth'})
-      clearTimeout(settle)
-      settle = setTimeout(() => { destination = undefined }, 500)
-    }
-    back.addEventListener('click', () => move(-1))
-    forward.addEventListener('click', () => move(1))
-    track.addEventListener('keydown', event => {
-      if (event.target !== track || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-      const direction = {ArrowLeft: -1, ArrowRight: 1, Home: 'first', End: 'last'}[event.key]
-      if (direction !== undefined) { event.preventDefault(); move(direction) }
-    })
-    track.addEventListener('scroll', () => {
-      if (Math.abs(track.scrollLeft - destination) <= 2) destination = undefined
-      updateBrowse()
-    }, {passive: true})
-    for (const type of ['pointerdown', 'wheel']) {
-      track.addEventListener(type, () => { destination = undefined }, {passive: true})
-    }
-    window.addEventListener('resize', () => { destination = undefined; updateBrowse() })
+    const updateBrowse = typeof window.initScrollCarousel === 'function'
+      ? window.initScrollCarousel({
+          track,
+          controls: browse,
+          previous: browse.querySelector('[data-trailer-prev]'),
+          next: browse.querySelector('[data-trailer-next]')
+        })
+      : () => {}
     section.closest('details')?.addEventListener('toggle', updateBrowse)
-    updateBrowse()
   }
 
 
@@ -96,7 +64,7 @@
       name: card.querySelector('figcaption strong').textContent.trim(),
       meta: card.querySelector('figcaption span').textContent.trim(),
       summary: card.dataset.reelSummary,
-      poster: card.querySelector('video')?.poster ?? card.querySelector('.trailer-frame img')?.src ?? ''
+      poster: card.querySelector('video')?.poster || card.querySelector('.trailer-frame img')?.src || ''
     }
   }
   let items = []
@@ -277,6 +245,9 @@
   dialog.addEventListener('focusout', event => {
     if (event.target !== close && event.target.matches(':focus-visible')) showChrome()
   })
+  dialog.addEventListener('pointermove', event => {
+    if (event.pointerType === 'mouse' && dialog.open) showChrome()
+  }, { passive: true })
 
   function settleSwipe() {
     clearTimeout(timer)
