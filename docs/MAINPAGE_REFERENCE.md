@@ -698,7 +698,7 @@ Firmware destination cycles through its visible tabs in display order, including
 Rows are grouped by feature, with operation and acquisition on separate screens:
 - 🤖 **Automation** (`open automation`) — owned automations only: current interval when applicable,
   on/off switches, Auto Purge conditions and Power automation preferences (the shared Default Boost picker appears once Power is revealed; charge and boost switches require an automated tier). The normal Firmware navigation opens Upgrades. Fully owned Factory tier controls use compact tiles.
-- ⏫ **Upgrades** (`open upgrade controls`) — after the first Purge, shows global and tier automation
+- ⏫ **Upgrades** (`open upgrades`) — after the first Purge, shows global and tier automation
   milestones, challenge gates and PP speed upgrades. Owned rows show their current interval (plus the
   purchase multiple when bulk buying applies); locked rows show only their requirement, never a speed.
   Compute autobuyers list locked Reboot milestone tiles here; purchase of Power Auto-charge stays on Power.

@@ -1,7 +1,7 @@
-# Graph Report - tens-tier-rewards  (2026-12-30)
+# Graph Report - tens-a11y-current  (2026-12-30)
 
 ## Corpus Check
-- 660 files · ~1,312,803 words
+- 660 files · ~1,312,723 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 39 file(s) not represented in the graph (top: (none) 14, .xml 9, .xcscheme 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ab37298b`
+- Built from commit: `12ae58f8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

@@ -180,7 +180,7 @@ describe('Firmware challenge gate', () => {
     const state = { ...owned(), purge: { ...owned().purge, count: 39 } }
     wrap(<PerksPage game={makeGame(state)} />)
     expect(screen.queryByRole('button', { name: 'Challenge F21 unlocks at purge 40' })).toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'open upgrades' }))
     const lock = screen.getByRole('button', { name: 'Challenge F21 unlocks at purge 40' })
     expect(lock).toBeDisabled()
     expect(screen.queryByRole('button', { name: /^Start challenge F21/ })).toBeNull()
@@ -211,14 +211,14 @@ describe('Firmware tier autobuyers once all automations are owned (#1140)', () =
   it('compacts owned automations before speed upgrades are maxed, but shows speeds in Upgrades', () => {
     wrap(<PerksPage game={makeGame(owned())} />)
     expect(screen.getByRole('group', { name: 'tier autobuyer tiles' })).toBeVisible()
-    fireEvent.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'open upgrades' }))
     expect(screen.queryByRole('group', { name: 'tier autobuyer tiles' })).toBeNull()
     expect(screen.getByLabelText('Kilobytes autobuyer')).toHaveTextContent('1s')
   })
 
   it('continues showing current speeds and bulk quantities on Upgrades after maxing them', () => {
     wrap(<PerksPage game={makeGame(maxed())} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'open upgrades' }))
     expect(screen.getByLabelText('Kilobytes autobuyer')).toHaveTextContent('10ms')
     expect(screen.getByLabelText('Kilobytes autobuyer')).toHaveTextContent('×1024')
   })
