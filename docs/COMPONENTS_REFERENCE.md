@@ -9,7 +9,7 @@ state each is currently in.
 
 Compact layout uses five fixed gameplay groups: **Systems** (Foundry → Power → Factory → Compute → Hyperscale), **Firmware**, **Challenges** (Factory Challenges and solo Sprints), **Progress**, and **Arena** (competitive Min It). Tapping the same group cycles its unlocked screens; reopening a group remembers the last eligible screen. Android styles the shared bar for its platform; iOS uses the native UIKit bar with the same registry. Arena is visually emphasized in the HTML bar.
 
-The expanded rail opens direct destinations: Foundry (`open byte foundry`), Power (`open power`), Factory (`open byte factory`), Compute (`open compute`), Hyperscale, Firmware (`open upgrades`), Factory Challenges (`open challenges`), Sprints (`open sprints`, stable page ID `'arena'`), Progress, Stats, Arena (`open Min It`, stable page ID `'minute'`). Existing progression gates are unchanged. Settings and Manual have direct utility controls outside the compact gameplay bar and in the fixed rail footer; Dev Mode is internal-only and unavailable inside Sandbox. Storage remains within Foundry, not a separate page.
+The expanded rail opens direct destinations: Foundry (`open byte foundry`), Power (`open power`), Factory (`open byte factory`), Compute (`open compute`), Hyperscale, Firmware (`open upgrades`), Factory Challenges (`open challenges`), Sprints (`open sprints`, stable page ID `'arena'`), Progress, Stats, Arena (`open Min It`, stable page ID `'minute'`). Competitive Arena is available in enabled builds after the universal free first Ping, independent of campaign progression; all other progression gates remain unchanged. Settings and Manual have direct utility controls outside the compact gameplay bar and in the fixed rail footer; Dev Mode is internal-only and unavailable inside Sandbox. Storage remains within Foundry, not a separate page.
 Active item uses `aria-current="page"` plus accent/surface styling from theme tokens. Exports
 `APP_NAV_BOTTOM_PAD` so `App.jsx`'s `PageShell` can reserve the same clearance the fixed bar
 occupies (including `env(safe-area-inset-bottom)`). Takes `{ currentPage, onNavigate,
@@ -19,7 +19,7 @@ showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, showDev, a
 
 Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, and the rail does not pin pages via gestures. Split panes keep saved pairings and a non-interactive visual seam. Older per-page Close choices are ignored on iPad, not overwritten; use Settings to choose Single instead. Settings layout modes are unchanged; on iPad, Settings opens as its own single screen instead of the utility sheet (see `SidePanel` below). iPad detection controls presentation only; responsive breakpoints remain size-based.
 
-Internal Alpha only: one contextual action accessory from `game/navAccessory.js`, above the compact Classic bar or at the bottom of the wide rail. It prefers active Factory challenge/Sprint (directly resumes the existing run), active Power Boost, near manual Purge/Overclock, then a ready pool flush. It omits visible/locked destinations, blocked overlays, and competitive rounds. Existing automatic Sprint rewards are not manually claimable. No gameplay mutation, purchases, or save fields; route and save epoch revalidate taps. The ordinary layout measures the full bar; supported iOS 26 Liquid Glass uses the native `UITabAccessory` and measured native content frame, not a faux HTML surface. No access on public Beta or production until explicitly promoted.
+Internal Alpha only: one contextual action accessory from `game/navAccessory.js`, above the compact Classic bar or at the bottom of the wide rail. It prefers active Factory challenge/Sprint (directly resumes the existing run), active Power Boost, near manual Purge, ready manual Scale Up and meaningful Overclock, active disk build/funding or Data Stream upgrade, then a ready pool flush. It omits visible/locked destinations, blocked overlays, and competitive rounds. Existing automatic Sprint rewards are not manually claimable. No gameplay mutation, purchases, or save fields; route and save epoch revalidate taps. The ordinary layout measures the full bar; supported iOS 26 Liquid Glass uses the native `UITabAccessory` and measured native content frame, not a faux HTML surface. No access on public Beta or production until explicitly promoted.
 
 ## `SidePanel/index.jsx`
 
@@ -353,20 +353,16 @@ mechanically regardless of which page renders it (`tickGame` runs `tickIntroProd
 generator's passive production and auto-transfers up while the game was away), but the notice itself
 used to only ever render inside `MainPage` — a player landing on (or still gated to)
 `ByteFoundryPage` after being away got no acknowledgment of it. Takes `{ offlineProgress,
-dismissOfflineProgress, claimOfflineAdReward, capRaisable = false, monetization = getMonetizationService() }` (`capRaisable` = `isSleepModeCapRaisable(state)`: only then does the capped hint add "Raise the cap in Upgrades → Prestige"; Escape or the backdrop declines, keeping 50%; the first
+dismissOfflineProgress, claimOfflineAdReward, capRaisable = false, monetization = getMonetizationService() }` (`capRaisable` = `isSleepModeCapRaisable(state)`: only then does the capped hint add "Raise the cap in Upgrades → Prestige"; Escape or the backdrop declines, keeping credited progress; the first
 three are `useIncrementalGame()` fields; when the summary isn't `rewardClaimed`,
 `getOfflineRewardBonusSeconds` > 0, and either `monetization.adsAvailable` (and `adsBlockedByConsent()` hasn't said UMP refuses ads, nor confirmed it after a `consent_unavailable` result — a failed lookup shows the retryable "No video" message instead) or the player is ad-free
-(`removeAds`/`adFree` entitlement, followed live via `subscribeEntitlements`), the 100% offer **replaces**
-the close button: one full-width primary button — "▶ Watch a video for 100% speed", or "⚡ Claim 100% speed"
-with no video for ad-free players — naming the extra progress ("+1h 0m more progress · or keep 50%") and
-carrying the countdown fill, so letting it run out keeps 50%; a ghost "Remove ads" purchase sits under it
-while `getRemoveAdsOffer()` is `'available'`; a `busy`/`load_failed`/`failed_to_show`/`ads_unavailable` result adds a one-line status, a skip stays silent; the countdown pauses while a video or purchase runs) as props and renders
+(`removeAds`/`adFree` entitlement, followed live via `subscribeEntitlements`), the 100% offer is optional alongside an explicit free Continue action at the credited speed:
+a primary video or ad-free claim shows the missing progress and countdown, with no purchase prompt.
+Failed videos give a one-line retryable status; skips stay silent; the countdown pauses during video playback) as props and renders
 `null` when `offlineProgress` is `null` — which includes a short absence at or below
 `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS` (10 minutes): progress still applies (at 100% speed),
 but `game/gameSession.js`'s `computeOfflineCatchUp` deliberately withholds the summary object so this
-notice never renders for it (see `docs/ECONOMY_REFERENCE.md`'s "Offline progress" section) — the "at
-50% speed" wording below is therefore always accurate whenever the notice does render, since that only
-happens once the reduced-speed path is the one that ran. `offlineProgress` is not a one-shot value — a mid-session
+notice never renders for it (see `docs/ECONOMY_REFERENCE.md`'s "Offline progress" section) — the displayed speed comes from the actual captured progress receipt. `offlineProgress` is not a one-shot value — a mid-session
 gap detection can produce a fresh object any number of times in one mount — so the countdown/fade/
 auto-dismiss state (`OFFLINE_NOTICE_AUTO_DISMISS_MS` = 10s, `OFFLINE_NOTICE_FADE_MS` = 400ms,
 `OFFLINE_NOTICE_PROGRESS_INTERVAL_MS` = 100ms) is (re)armed by an effect keyed on the

@@ -153,7 +153,7 @@ const isLocalHourIn = ([from, to]) => {
 }
 
 const progressDefaultPage = () => (ACHIEVEMENTS_FEATURE.enabled ? 'achievements' : 'milestones')
-const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'darkweb', 'stats', 'settings', 'dev'])
+const GATE_EXEMPT_PAGES = new Set(['info', 'boosters', 'compute', 'milestones', 'achievements', 'darkweb', 'stats', 'settings', 'minute', 'dev'])
 
 const FIRST_PING_REVEAL_MS = 1100
 
@@ -370,7 +370,10 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
   const arenaUnlocked = mainGameUnlocked && isDailyChallengesAvailable(game.state)
   const showArena = SPRINTS_ENABLED && arenaUnlocked
   const allowMinuteBots = (DEV_MODE_ENABLED || MULTIPLAYER_PLATFORM === 'ios') && !game.devModeActive
-  const showMinute = MIN_IT_ENABLED && arenaUnlocked && !game.sandboxActive &&
+  // Min It has an isolated equal round. Campaign speed and purchases may
+  // never accelerate competitive eligibility. The free opening Ping remains
+  // universal; platform, account and non-sandbox conditions still apply.
+  const showMinute = MIN_IT_ENABLED && !game.sandboxActive &&
     (game.onlineAuthoritative ? Boolean(onlineAccount && !game.devModeActive && (allowMinuteBots || minuteFriendsAvailable)) :
       DEV_MODE_ENABLED || (!game.devModeActive && minuteFriendsAvailable) || allowMinuteBots)
 

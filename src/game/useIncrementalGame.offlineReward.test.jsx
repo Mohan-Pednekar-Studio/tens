@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createInitialGameState, getOfflineRewardBonusSeconds } from './engine'
+import { applyOfflineProgress, createInitialGameState, enterChallenge, getActiveChallenge, getOfflineProgressPlan, getOfflineRewardBonusSeconds } from './engine'
 import { TICK_RATE_MS } from './layers'
 import { saveGameState } from './storage'
 import { useIncrementalGame } from './useIncrementalGame'
@@ -8,10 +8,10 @@ import { setWebAdPlaying } from 'services/monetization/webAdPause'
 
 const AWAY_SECONDS = 2 * 3600
 
-const seedSaveAway = seconds => {
+const seedSaveAway = (seconds, earned = {}) => {
   const fresh = createInitialGameState()
   // A producing Kilobytes tier, so catch-up and bonus seconds show up in the Bits balance.
-  saveGameState({ ...fresh, intro: { ...fresh.intro, mainGameUnlocked: true }, owned: { ...fresh.owned, tier01: 5 } })
+  saveGameState({ ...fresh, intro: { ...fresh.intro, mainGameUnlocked: true }, owned: { ...fresh.owned, tier01: 5 }, achievements: { ...fresh.achievements, earned } })
   localStorage.setItem('tens_last_save_timestamp', String(Date.now() - seconds * 1000))
 }
 
@@ -37,6 +37,30 @@ describe('useIncrementalGame claimOfflineAdReward', () => {
     expect(claimed).toBe(false)
     act(() => { claimed = result.current.claimOfflineAdReward(result.current.offlineProgress) })
     expect(claimed).toBe(false)
+    unmount()
+  })
+
+  it('tops up only the missing 40% under the earned Sleep mode effect', () => {
+    seedSaveAway(AWAY_SECONDS, { justGoogolIt: true })
+    const { result, unmount } = renderHook(() => useIncrementalGame())
+    const summary = result.current.offlineProgress
+    expect(summary.effectiveSeconds).toBe(Math.floor(summary.elapsedRealSeconds * 0.6))
+    let claimed
+    act(() => { claimed = result.current.claimOfflineAdReward(summary) })
+    expect(claimed).toBe(true)
+    expect(result.current.offlineProgress.effectiveSeconds).toBe(Math.floor(summary.elapsedRealSeconds))
+    act(() => { claimed = result.current.claimOfflineAdReward(summary) })
+    expect(claimed).toBe(false)
+    unmount()
+  })
+
+  it('rejects an unissued copied summary and an old receipt after replacing the save', () => {
+    seedSaveAway(AWAY_SECONDS)
+    const { result, unmount } = renderHook(() => useIncrementalGame())
+    const summary = result.current.offlineProgress
+    act(() => { expect(result.current.claimOfflineAdReward({ ...summary })).toBe(false) })
+    act(() => { result.current.resetGame() })
+    act(() => { expect(result.current.claimOfflineAdReward(summary)).toBe(false) })
     unmount()
   })
 
@@ -195,4 +219,60 @@ it('preserves genuine post-ad offline production when no tick occurs until much 
   } finally {
     unmount(); setWebAdPlaying(false); vi.useRealTimers(); localStorage.clear()
   }
+})
+
+// #1044: the live-tick background-gap replay must match the offline replay for a time-based
+// challenge rule (the challenge clock `activeSeconds`), and leave the challenge active.
+const CHALLENGE_GAP_SECONDS = 60
+
+const seedActiveChallenge = () => {
+  const fresh = createInitialGameState()
+  const ready = {
+    ...fresh,
+    intro: { ...fresh.intro, mainGameUnlocked: true },
+    owned: { ...fresh.owned, tier01: 5 },
+    autoGlobalTickspeed: true,
+    autoScaleUp: true,
+    autoXpTickspeed: true,
+    autoOverclock: true,
+    autoPurge: 1,
+    purge: { ...fresh.purge, points: 1e9, count: 1000 },
+  }
+  const entered = enterChallenge('F21')(ready)
+  saveGameState(entered)
+  localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
+  return entered
+}
+
+describe('useIncrementalGame background gap inside a challenge (#1044)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.useFakeTimers()
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    localStorage.clear()
+  })
+
+  it('replays a suspended-tab gap through the challenge clock like applyOfflineProgress', () => {
+    seedActiveChallenge()
+    const { result, unmount } = renderHook(() => useIncrementalGame())
+    const before = result.current.state
+    expect(getActiveChallenge(before)?.id).toBe('F21')
+
+    const plan = getOfflineProgressPlan(CHALLENGE_GAP_SECONDS, before)
+    expect(plan.effectiveSeconds).toBeGreaterThan(0)
+    const expected = applyOfflineProgress(CHALLENGE_GAP_SECONDS, 1, plan)(before)
+
+    vi.setSystemTime(Date.now() + CHALLENGE_GAP_SECONDS * 1000)
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+
+    const after = result.current.state
+    expect(getActiveChallenge(after)?.id).toBe('F21')
+    expect(after.challenges.activeSeconds).toBeGreaterThanOrEqual(expected.challenges.activeSeconds)
+    expect(after.challenges.activeSeconds - before.challenges.activeSeconds).toBeGreaterThanOrEqual(plan.effectiveSeconds)
+    expect(after.challenges.activeSeconds - before.challenges.activeSeconds).toBeLessThan(plan.effectiveSeconds + 1)
+    unmount()
+  })
 })

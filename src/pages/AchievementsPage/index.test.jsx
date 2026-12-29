@@ -406,10 +406,10 @@ describe('Progress achievements subtab', () => {
       'tier02Bought',
       'tier03Bought', 'tier04Bought', 'tier05Bought', 'tier06Bought', 'tier07Bought', 'tier08Bought',
       'tier09Bought', 'tier10Bought', 'mooresLaw', 'tickTock', 'warrantyVoid', 'powerUser',
-      'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'nap', 'siesta', 'sweetDreams', 'hibernate',
+      'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'nap', 'siesta', 'sweetDreams',
       'startAllOver', 'tenTypes', 'scriptKiddie', 'cronJob',
       'lossless', 'middleOut', 'zipBomb', 'f1ForHelp', 'f5f5f5', 'outOfMemory', 'whileTrue', 'notABug',
-      'bit64', 'devOps', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'broadband', 'popcorn',
+      'bit64', 'devOps', 'rmRf', 'broadband',
     ]
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)
   })

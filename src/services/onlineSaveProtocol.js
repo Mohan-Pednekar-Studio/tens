@@ -122,6 +122,8 @@ export const prepareOnlineReset = (snapshot, { writer, epoch, operationId, progr
 export const prepareOnlineOfflineClaim = (snapshot, { writer, epoch, operationId, percent, simulate, allowFull = false }) => {
   const previous = requireWriter(snapshot, { writer, epoch })
   invariant(previous.operationKind === 'acquire', 'offline_claim_required')
+  // Legacy wire choice 50 means the unrewarded policy of the fetched save.
+  // 100 alone means an authorized full-speed claim.
   invariant(percent === 50 || (percent === 100 && allowFull), 'reward_not_authorized')
   invariant(typeof simulate === 'function')
   const fromMs = onlineCursor(snapshot)

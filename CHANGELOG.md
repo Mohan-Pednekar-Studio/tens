@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Internal preview: contextual navigation accessory for an active challenge, boost or actionable progression milestone.
 
 ### Changed
+- Arena Min It becomes available after the universal free opening Ping instead of depending on campaign progression.
 
 ### Deprecated
 

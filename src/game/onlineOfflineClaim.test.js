@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createInitialGameState, getMaxOfflineSeconds, applyOfflineProgress, applyOfflineRewardBonus,
+import { createInitialGameState, getMaxOfflineSeconds, getOfflineProgressPlan, applyOfflineProgress, applyOfflineRewardBonus,
   applyLoginAutoBoost, latchComputeFlopsPageUnlocked } from './engine'
 import { OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS } from './layers'
 import { autobuyerBatchFor, catchUpTrials } from './gameSession'
@@ -25,6 +25,22 @@ describe('online offline reward', () => {
     const info = { fromMs: start, toMs: end, elapsedSeconds, buyUnitMode: false }
     expect(simulateOnlineOfflineClaim(payload, { ...info, percent: 50 })).toBe(expected(half))
     expect(simulateOnlineOfflineClaim(payload, { ...info, percent: 100 })).toBe(expected(full))
+  })
+
+  it('credits the earned 60% base under the compatible wire choice; full uses the captured complement', () => {
+    const rewardState = { ...state, achievements: { ...state.achievements, earned: { justGoogolIt: true } } }
+    const rewardPayload = serializeSaveForExport(rewardState)
+    const before = parseImportedGame(rewardPayload).state
+    const plan = getOfflineProgressPlan(elapsedSeconds, before)
+    expect(plan.speedMultiplier).toBe(0.6)
+    const batch = autobuyerBatchFor(false)
+    const prepared = catchUpTrials(end)(before)
+    const partial = applyOfflineProgress(elapsedSeconds, batch, plan)(prepared)
+    const full = applyOfflineRewardBonus(elapsedSeconds, batch, plan.capSeconds, plan.effectiveSeconds)(partial)
+    const expected = value => serializeSaveForExport(applyLoginAutoBoost(latchComputeFlopsPageUnlocked(value)))
+    const info = { fromMs: start, toMs: end, elapsedSeconds, buyUnitMode: false }
+    expect(simulateOnlineOfflineClaim(rewardPayload, { ...info, percent: 50 })).toBe(expected(partial))
+    expect(simulateOnlineOfflineClaim(rewardPayload, { ...info, percent: 100 })).toBe(expected(full))
   })
 
   it('does not measure the absence using the device wall clock', () => {

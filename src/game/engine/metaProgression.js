@@ -1,6 +1,7 @@
 // PP Compute (Flops) / Era / Kernel-shop cluster (issue #1493, engine.js split slice 3). Leaf module — imports nothing from engine.js.
 import { AUTO_HYPERSCALER_EON_COST, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_FLOPS_TIER_INDEX_BY_ID, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, ERA_ELIGIBILITY_PP, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER } from '../layers.js'
 import { clampNonNegative, TICK_ACCUMULATION_EPSILON } from './core.js'
+import { getAchievementEffect } from './achievementEffects.js'
 import { formatAmount } from './format.js'
 import { getTierCost } from './tierCost.js'
 
@@ -136,11 +137,15 @@ export const getComputeFlopsTotal = state =>
 export const getHyperscalerFlopsBoostRate = state => {
   const count = clampNonNegative(state.hyperscalerCount ?? 0)
   if (count <= 0) return 0
-  const efficiencyLevel = clampNonNegative(state.eonsUpgrades?.hyperscalerEfficiencyLevel ?? 0)
-  const ratePerHyperscaler = COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC
-    + efficiencyLevel * HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL
-  return count * ratePerHyperscaler
+  return count * getHyperscalerRatePerUnit(state)
 }
+
+export const getFlopsRatePerUnit = state =>
+  COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC * getAchievementEffect(state, 'flopsRate')
+
+export const getHyperscalerRatePerUnit = (state, efficiencyLevel = state.eonsUpgrades?.hyperscalerEfficiencyLevel ?? 0) =>
+  (COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC + clampNonNegative(efficiencyLevel) * HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL)
+    * getAchievementEffect(state, 'hyperscalerRate')
 
 export const getComputeFlopsTierProductionMultiplier = (state, tierId) =>
   1 + clampNonNegative(state.computeFlops?.cumulativeBoost?.[tierId] ?? 0)
@@ -157,10 +162,11 @@ export const tickComputeFlops = elapsedSeconds => state => {
   const owned = latched.computeFlops?.owned ?? {}
   let changed = false
   const cumulativeBoost = { ...latched.computeFlops.cumulativeBoost }
+  const flopsRate = getFlopsRatePerUnit(latched)
   const hyperscalerDelta = getHyperscalerFlopsBoostRate(latched) * elapsedSeconds
   COMPUTE_FLOPS_TIER_DEFINITIONS.forEach(flopTier => {
     const count = clampNonNegative(owned[flopTier.id] ?? 0)
-    const delta = count * COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC * elapsedSeconds + hyperscalerDelta
+    const delta = count * flopsRate * elapsedSeconds + hyperscalerDelta
     if (delta <= 0) return
     const tierId = flopTier.boostsTierId
     cumulativeBoost[tierId] = clampNonNegative((cumulativeBoost[tierId] ?? 0) + delta)

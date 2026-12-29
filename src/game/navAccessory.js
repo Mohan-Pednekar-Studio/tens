@@ -1,14 +1,16 @@
 import {
   getActiveChallenge, getComputeBoostLanes, getComputeBoostTierDurationSeconds,
   getEffectiveLastTier, getLifetimePurges, getOverclockRequirement, getPurgeGoalBits,
-  getPurgePercent, getVisibleStoragePoolCount,
+  getPurgePercent, getVisibleStoragePoolCount, getRunningUpgradeDraw,
+  getDiskSize, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired,
+  isProvisionDiskAvailable, isDiskLadderExhaustedForActivePools, isLowerDiskSizePending, formatDiskSize,
   isProductionFrozen, isTierUnlocked,
 } from 'game/engine'
 import { MONEY_ID } from 'game/layers'
 import { DAILY_FORMATS, getRunProgress, isDailyRunPaused, isTrackedRunOver } from 'game/dailyChallenges'
 import { formatChallengeTime } from 'game/challengeUi'
 import { getProgressionMission } from 'game/missions'
-import { getLakeAction } from 'game/navAttention'
+import { getLakeAction, hasScaleUpAvailable } from 'game/navAttention'
 
 const bounded = value => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0))
 const item = (id, page, symbol, icon, label, detail, progress, extra = {}) => ({
@@ -62,6 +64,9 @@ export const getNavAccessory = (state, { available, primary, secondary, blocked 
       return item('purge', 'game', 'arrow.trianglehead.clockwise.rotate.90', '↻', hasPurged || isProductionFrozen(state) ? 'Purge' : 'Googol',
         isProductionFrozen(state) || state.resources[MONEY_ID] >= getPurgeGoalBits(state) ? 'Ready' : `${purgeProgress}%`, purgeProgress / 100)
     }
+    if (hasScaleUpAvailable(state)) {
+      return item('scale-up', 'game', 'arrow.up.right.circle.fill', '↗', 'Scale Up', 'Ready', 1)
+    }
     const manualOverclock = !state.autoOverclock || state.autoOverclockEnabled === false
     const tier = getEffectiveLastTier(state)
     if (manualOverclock && !isProductionFrozen(state) && isTierUnlocked(state)(tier)) {
@@ -70,6 +75,38 @@ export const getNavAccessory = (state, { available, primary, secondary, blocked 
       if (target > 0 && done >= Math.ceil(target / 2)) {
         return item('overclock', 'game', 'speedometer', '◴', 'Overclock', done >= target ? 'Ready' : `${done}/${target}`, done / target)
       }
+    }
+  }
+
+  // A background Foundry build/upgrade is meaningful only while it is really
+  // running or queued and the Foundry is not already shown in either pane.
+  if (!factory && canOpen('foundry') && !isProductionFrozen(state)) {
+    const build = state.intro.diskBuild
+    if (build && Number.isFinite(build.size) && build.size > 0 &&
+        Number.isFinite(build.remainingSeconds) && build.remainingSeconds > 0 &&
+        Number.isFinite(build.totalSeconds) && build.totalSeconds >= build.remainingSeconds) {
+      return item(`disk-build:${build.size}:${state.intro.disksBuiltTotal?.[build.size] ?? 0}`,
+        'foundry', 'externaldrive.fill', '▤', `Building ${formatDiskSize(build.size)} Disk`,
+        `${Math.ceil(build.remainingSeconds)}s left`, 1 - build.remainingSeconds / build.totalSeconds)
+    }
+    if (state.intro.diskBuildQueued && !build && !isDiskLadderExhaustedForActivePools(state) &&
+        !isLowerDiskSizePending(state) && isProvisionDiskAvailable(state)) {
+      const size = getDiskSize(state)
+      const required = getDiskProvisionPassesRequired(state, size)
+      const progress = bounded(getDiskProvisionPassesCollected(state, size) / required)
+      if (required > 0 && progress < 1) {
+        return item(`disk-funding:${size}:${state.intro.disksBuiltTotal?.[size] ?? 0}`,
+          'foundry', 'externaldrive.fill', '▤', `Building ${formatDiskSize(size)} Disk`,
+          progress > 0 ? `${Math.min(99, Math.floor(progress * 100))}%` : 'Queued', progress)
+      }
+    }
+    const upgrade = getRunningUpgradeDraw(state.intro)
+    if (upgrade && Number.isFinite(upgrade.cost) && upgrade.cost > 0 &&
+        Number.isFinite(upgrade.progress) && upgrade.progress < upgrade.cost) {
+      const progress = bounded(upgrade.progress / upgrade.cost)
+      return item(`stream-upgrade:${upgrade.kind}:${upgrade.cost}`, 'foundry', 'waveform.path', '∿',
+        upgrade.kind === 'speed' ? 'Bitrate upgrade' : 'Capacity upgrade',
+        `${Math.min(99, Math.floor(progress * 100))}%`, progress)
     }
   }
 
