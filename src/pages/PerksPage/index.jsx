@@ -47,6 +47,7 @@ import {
   isChallengeCompleted,
   getActiveChallenge,
   getMaxOfflineSeconds,
+  getOfflineProgressPolicy,
   getSleepModeCapLevel,
   getSleepModeCapUpgradeCost,
   isBuyMaxUnlocked,
@@ -84,8 +85,6 @@ import {
   CACHE_WARM_UNLOCK_COST,
   PURGE_DIVIDEND_MAX_LEVEL,
   MAX_OFFLINE_SECONDS,
-  OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS,
-  OFFLINE_PROGRESS_SPEED_MULTIPLIER,
   PLAYTIME_BONUS_PER_HOUR,
   PLAYTIME_BONUS_UNLOCK_COST,
   PRESTIGE_SPEED_BONUS_UNLOCK_COST,
@@ -875,6 +874,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   const canBuySpeedBonus = !state.prestigeSpeedBonusUnlocked && points >= PRESTIGE_SPEED_BONUS_UNLOCK_COST
   const speedBonusMultiplier = getPrestigeProductionMultiplier(purgeCount, true)
   const canBuyPlaytimeBonus = !state.playtimeBonusUnlocked && points >= PLAYTIME_BONUS_UNLOCK_COST
+  const sleepPolicy = getOfflineProgressPolicy(state)
   const sleepCapLevel = getSleepModeCapLevel(state)
   const sleepCapCost = getSleepModeCapUpgradeCost(sleepCapLevel)
   const sleepCapLabel = formatHours(getMaxOfflineSeconds(state))
@@ -1337,7 +1337,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="sleep"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="sleep mode upgrade"
-              details={{ stats: [['Per level', `+${sleepCapStepLabel} away`], ['Cap', formatHours(MAX_OFFLINE_SECONDS)]], note: `Offline progress runs at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed after ${OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS / 60} min.` }}
+              details={{ stats: [['Per level', `+${sleepCapStepLabel} away`], ['Cap', formatHours(MAX_OFFLINE_SECONDS)]], note: `Offline progress runs at ${sleepPolicy.speedMultiplier * 100}% speed after ${sleepPolicy.fullSpeedThresholdSeconds / 60} min.` }}
               icon="😴"
               name="Sleep mode"
               value={sleepCapCost === null ? `Time away: up to ${sleepCapLabel}` : `Time away: up to ${sleepCapLabel} → ${sleepCapNextLabel}`}

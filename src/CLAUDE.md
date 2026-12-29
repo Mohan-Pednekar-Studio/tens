@@ -77,7 +77,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
     Back up progress (`ManualSaveSection.jsx`: copy/download only in the main game; credits `manualBackupComplete` via `prepareManualBackup`), and Tens Labs → Restore backup
     (active Sandbox only; Lab Access uses native Sandbox entitlement or web Supporter unlock; shared validation but writes only to active Sandbox storage), Restore purchases
     in its own Purchases group (`PurchaseAction.jsx` `kind="restore"`, only when IAP is on; other purchases sit beside their feature — Sandbox,
-    Remove ads by the offline reward video, Fund/Sponsor tips in About, `ThemeShop.jsx` in Style), multi-slot saves in Saved Progress, and System log / Task Manager in Game Tools (still gated on
+    Remove ads in passive Purchases settings only, Fund/Sponsor tips in About, `ThemeShop.jsx` in Style), multi-slot saves in Saved Progress, and System log / Task Manager in Game Tools (still gated on
     `googolReached` / `storageUnlocked`), separate from Reboot on Hyperscale, Legal (`LegalSection.jsx`: Privacy Policy / Terms links, plus an Ad privacy options button when UMP requires it), and Reset & erase — Reset (full save wipe), **Restart current Purge** (`restartPurge`: Factory-cycle reset, no PP/count, active challenge restarts; hidden before the main game unlock, disabled while frozen) and **Reformat Byte Foundry** (Capacity /
     Storage rebuild with upgrades replayed up to prior highs; smaller Disk sizes re-provision for one buffer fill each.
     Power tiers with Auto-charge reset their held units/Cell purchases; manual tiers keep both. Charger unlocks, paid Boosts, Factory and Prestige stay). Takes `{ game, onReset,

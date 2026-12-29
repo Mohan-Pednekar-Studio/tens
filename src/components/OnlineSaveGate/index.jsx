@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import Button from 'components/Button'
 import { AppPortalHost } from 'components/AppPortalHost'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
-import { getMaxOfflineSeconds, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds } from 'game/engine'
+import { getOfflineProgressPlan, getOfflineRewardBonusSeconds } from 'game/engine'
 import { parseImportedGame } from 'game/storage'
 import { ThemeProvider, GlobalStyle, resolveThemeMode } from 'theme'
 import { connectNativeOnlineSave } from 'services/onlineSaveBootstrap'
@@ -77,12 +77,7 @@ const explanation = {
 const offerSummary = offer => {
   const parsed = parseImportedGame(offer.progress, { devBuild: false })
   if (!parsed.ok) throw Error(parsed.reason ?? 'invalid_online_save')
-  const capSeconds = getMaxOfflineSeconds(parsed.state)
-  return {
-    elapsedRealSeconds: offer.elapsedSeconds,
-    effectiveSeconds: getOfflineEffectiveSeconds(offer.elapsedSeconds, capSeconds),
-    capSeconds,
-  }
+  return getOfflineProgressPlan(offer.elapsedSeconds, parsed.state)
 }
 
 // Read-only startup/lifecycle gate. This is not activated by the legacy app
@@ -266,7 +261,7 @@ const OnlineSaveGate = ({
     setOfferError(null)
     try {
       const summary = offerSummary(view.offer)
-      if (getOfflineRewardBonusSeconds(summary.elapsedRealSeconds, summary.capSeconds) > 0) return
+      if (getOfflineRewardBonusSeconds(summary.elapsedRealSeconds, summary.capSeconds, summary.effectiveSeconds) > 0) return
       // The existing rules simulate a short absence at full speed and do
       // not offer a rewarded ad. Commit it once without a meaningless prompt.
       const id = view.offer.revision
@@ -319,7 +314,7 @@ const OnlineSaveGate = ({
   } else if (view.status === 'offline_choice' && view.offer) {
     let summary
     try { summary = offerSummary(view.offer) } catch { /* effect reports error */ }
-    if (summary && getOfflineRewardBonusSeconds(summary.elapsedRealSeconds, summary.capSeconds) > 0) {
+    if (summary && getOfflineRewardBonusSeconds(summary.elapsedRealSeconds, summary.capSeconds, summary.effectiveSeconds) > 0) {
       const revision = view.offer.revision
       gate = <OfflineProgressNotice
         requiredChoice

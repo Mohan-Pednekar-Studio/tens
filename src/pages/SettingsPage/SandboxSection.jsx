@@ -14,12 +14,14 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision, ins
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
+  const [price, setPrice] = useState(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   useEffect(() => {
     let live = true
     setReady(false)
     setStatus('')
+    setPrice(null)
     if (online) {
       Promise.resolve(inspectOnlineSandbox()).then(result => {
         if (!live) return
@@ -39,6 +41,11 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision, ins
       setHasSave(Boolean(record))
       setUnlocked(Boolean(entitlements.sandbox))
       setReady(true)
+      if (IS_NATIVE_BUILD && IAP_ENABLED && !entitlements.sandbox) {
+        getMonetizationService().getPrices(['sandbox'])
+          .then(prices => { if (live) setPrice(prices.sandbox ?? null) })
+          .catch(() => {})
+      }
     }).catch(() => {
       if (live) setStatus('Sandbox is unavailable right now.')
     })
@@ -68,6 +75,7 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision, ins
   }
 
   const checkout = async () => {
+    if (!price || busy || unlocked) return
     const service = getMonetizationService()
     setBusy(true)
     setStatus('')
@@ -107,8 +115,8 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision, ins
         <>
           <p>Sandbox includes Lab Access: restore a file or pasted backup inside it.</p>
           <Row>
-            <Button disabled={busy} onClick={() => checkout()} type="button" variant="primary">
-              <ButtonContent>Buy Sandbox</ButtonContent>
+            <Button disabled={busy || !price} onClick={() => checkout()} type="button" variant="primary">
+              <ButtonContent>{price ? `Buy Sandbox · ${price}` : 'Sandbox · price unavailable'}</ButtonContent>
             </Button>
           </Row>
           <p>Already bought Sandbox? Use Restore purchases in Settings.</p>

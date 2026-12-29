@@ -14,13 +14,13 @@ import { finishHackathonRun, getWeekId, getWeekPoints, needsHackathonClock, play
 import { syncTime } from 'services/timeSync'
 import { ensureArenaAccount, reportHackathon } from 'services/gameServices'
 import { forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, startDailyRun, syncDailyViewing } from './dailyChallenges'
-import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyAutobuyerJumpStart, buyPurgeDividend, buyFactoryTuning, buyScaleUpHeadStart, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyLoginAutoBoost, applyOfflineProgress, recordSleepAbsence, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, installStarterDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setDefaultComputeBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
+import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyAutobuyerJumpStart, buyPurgeDividend, buyFactoryTuning, buyScaleUpHeadStart, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getOfflineProgressPlan, activateComputeBoost, applyLoginAutoBoost, applyOfflineProgress, recordSleepAbsence, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, installStarterDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setDefaultComputeBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp } from './gameSession'
 import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SUPPORTED, SANDBOX_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { webAdPauseState } from 'services/monetization/webAdPause'
 import { canonicalSandboxStore, onlineSandboxSupported, clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
-import { HACKATHON_FEATURE, MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
+import { HACKATHON_FEATURE, MONEY_ID, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
 import { applyDevGameStateJson, parseDevGameStateJson, importICloudSaveJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, hasSupporterAccess, isDevModeActive, isDevSupporterUnlocked, noteSleepBegan, takeSleepBegan, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
 // How often the Hackathon clock retries its first host sync of a session (offline, or the host unreachable).
@@ -436,18 +436,17 @@ const GAME_SERVICES_MAX_RETRIES = 10
             const caughtUp = computeOfflineCatchUp(gapSeconds, background.state, autobuyerBatchFor(background.buyUnitMode))
             if (caughtUp) tickBackgroundGame(() => caughtUp.state, caughtUp.offlineProgress)
           }
-          const capSeconds = getMaxOfflineSeconds(stateRef.current)
-          const effectiveSeconds = getOfflineEffectiveSeconds(gapSeconds, capSeconds)
-          if (effectiveSeconds > 0) {
+          const plan = getOfflineProgressPlan(gapSeconds, stateRef.current)
+          if (plan.effectiveSeconds > 0) {
             const viewed = getViewedTrial()
             // Coming back to a visible game after a background gap is a login: Auto Boost after the catch-up.
             const isLogin = document.visibilityState === 'visible'
             setState(prev => {
-              const caughtUpState = applyOfflineProgress(gapSeconds, autobuyerBatch)(catchUpTrials(now, viewed)(prev))
+              const caughtUpState = applyOfflineProgress(gapSeconds, autobuyerBatch, plan)(catchUpTrials(now, viewed)(prev))
               return isLogin ? applyLoginAutoBoost(caughtUpState) : caughtUpState
             })
-            if (gapSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS) {
-              setOfflineProgress({ elapsedRealSeconds: gapSeconds, effectiveSeconds, capSeconds })
+            if (gapSeconds > plan.fullSpeedThresholdSeconds) {
+              setOfflineProgress(plan)
             }
             lastTickRealTime = Date.now()
             lastAd = webAdPauseState(lastTickRealTime)
@@ -968,15 +967,26 @@ const GAME_SERVICES_MAX_RETRIES = 10
   // the video started, so it still pays out if the notice auto-dismissed during the video, and can
   // never be claimed twice for the same absence.
   const claimedOfflineRewardsRef = useRef(new WeakSet())
+  const issuedOfflineRewardsRef = useRef(new WeakMap())
   const [rewardSession, setRewardSession] = useState(0)
   const offlineRewardSession = useRef(0)
+  useEffect(() => {
+    if (offlineProgress && !offlineProgress.rewardClaimed) {
+      issuedOfflineRewardsRef.current.set(offlineProgress, saveGeneration.current)
+    }
+  }, [offlineProgress, rewardSession])
   const claimOfflineAdReward = useCallback(summary => {
     if (onlineAuthoritative) return false
-    if (offlineRewardSession.current !== rewardSession || !summary || summary.rewardClaimed || claimedOfflineRewardsRef.current.has(summary)) return false
+    if (offlineRewardSession.current !== rewardSession || !summary || summary.rewardClaimed ||
+        claimedOfflineRewardsRef.current.has(summary) ||
+        issuedOfflineRewardsRef.current.get(summary) !== saveGeneration.current) return false
+    if (!Number.isSafeInteger(summary.effectiveSeconds) || !Number.isFinite(summary.capSeconds)) return false
+    const bonus = getOfflineRewardBonusSeconds(summary.elapsedRealSeconds, summary.capSeconds, summary.effectiveSeconds)
+    if (bonus <= 0) return false
     claimedOfflineRewardsRef.current.add(summary)
-    setState(prev => applyOfflineRewardBonus(summary.elapsedRealSeconds, autobuyerBatchFor(buyUnitModeRef.current), summary.capSeconds)(prev))
+    setState(prev => applyOfflineRewardBonus(summary.elapsedRealSeconds, autobuyerBatchFor(buyUnitModeRef.current), summary.capSeconds, summary.effectiveSeconds)(prev))
     setOfflineProgress(prev => (prev === summary
-      ? { ...summary, effectiveSeconds: summary.effectiveSeconds + getOfflineRewardBonusSeconds(summary.elapsedRealSeconds, summary.capSeconds), rewardClaimed: true }
+      ? { ...summary, effectiveSeconds: summary.effectiveSeconds + bonus, rewardClaimed: true }
       : prev))
     return true
   }, [rewardSession])
@@ -1116,7 +1126,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       setState(caughtUp.state)
     }
     if (caughtUp.offlineProgress) setOfflineProgress(caughtUp.offlineProgress)
-    return { ok: true, effectiveSeconds: getOfflineEffectiveSeconds(seconds, getMaxOfflineSeconds(before)) }
+    return { ok: true, effectiveSeconds: getOfflineProgressPlan(seconds, before).effectiveSeconds }
   }, [experiments, inOnlineDev, experimentGeneration, setState])
 
   // Cloud save (SettingsPage's Cloud save section): serialize the live state for upload, and

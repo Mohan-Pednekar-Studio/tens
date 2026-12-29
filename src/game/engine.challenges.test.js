@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   applyOfflineProgress, applyOfflineRewardBonus, autoCompleteChallenges, buyAutomationIntervalUpgrade, buyAutobuyerIntervalUpgrade, buyGlobalTickspeedMultiplier,
   buyTierTickspeedIntervalUpgrade, consumeXpForLastTierTickspeed, createInitialGameState, enterChallenge, eraGame, exitChallenge,
-  getActiveChallenge, getEffectiveTierTickSpeedSeconds, getChallengeUnlockPurges, getPurgePercent, getPurgeGoalBits, getTierScaleUpMultiplier, isChallengeUnlocked,
+  getActiveChallenge, getOfflineProgressPlan, getEffectiveTierTickSpeedSeconds, getChallengeUnlockPurges, getPurgePercent, getPurgeGoalBits, getTierScaleUpMultiplier, isChallengeUnlocked,
   isProductionFrozen, overclockGame, purgeGame, resetByteFoundry, restartPurge, scaleUpGame, tickGame,
 } from './engine'
 import { CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, ERA_ELIGIBILITY_PP, LIVE_CHALLENGE_IDS, MONEY_ID, PURGE_THRESHOLD, SCOPE_CREEP_PURGE_GOAL, TIER_DEFINITIONS } from './layers'
@@ -464,11 +464,15 @@ describe('challenge clock', () => {
     makeLive('F21')
     const running = enterChallenge('F21')(withAutomations())
     const day = 24 * 3600
-    // Level 0: 4h cap at 50% speed → 7,200 simulated seconds of a 24h absence.
-    expect(applyOfflineProgress(day)(running).challenges.activeSeconds).toBe(7200)
-    // Upgrading after the catch-up must not enlarge the bonus: the summary's 4h cap is passed in.
-    const upgraded = { ...running, sleepModeCapLevel: 5 }
-    expect(applyOfflineRewardBonus(day, 1, 4 * 3600)(upgraded).challenges.activeSeconds).toBe(7200)
+    // This progressed fixture has earned Googol: 4h cap at 60% = 8,640 seconds.
+    const plan = getOfflineProgressPlan(day, running)
+    expect(plan.capSeconds).toBe(4 * 3600)
+    expect(plan.effectiveSeconds).toBe(8640)
+    const caughtUp = applyOfflineProgress(day, 1, plan)(running)
+    expect(caughtUp.challenges.activeSeconds).toBe(8640)
+    // The later upgrade cannot increase the captured cap or change the credited fraction.
+    const upgraded = { ...caughtUp, sleepModeCapLevel: 5 }
+    expect(applyOfflineRewardBonus(day, 1, plan.capSeconds, plan.effectiveSeconds)(upgraded).challenges.activeSeconds).toBe(14400)
   })
 })
 

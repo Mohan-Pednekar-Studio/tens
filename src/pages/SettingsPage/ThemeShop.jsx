@@ -37,7 +37,7 @@ const Panel = styled.div`
 const FAILED = 'The store could not complete that. Please try again.'
 const ALL_THEMES_NOTE = 'All themes unlocks every style, including future ones, and removes ads. A single style does not remove ads.'
 
-const allThemesLabel = price => (price ? `All themes · ${price}` : 'All themes')
+const allThemesLabel = price => (price ? `All themes · ${price}` : 'All themes · price unavailable')
 
 const useStoreAction = (onUnlocked, isUnlocked) => {
   const [busy, setBusy] = useState(false)
@@ -73,17 +73,17 @@ export const ThemeShopPanel = ({ style, prices = {}, onBought, onStop, service =
       <Row>
         <Button
           aria-label={`buy ${label} style`}
-          disabled={busy}
-          onClick={() => run(() => service.purchase(themeProductKey(style)))}
+          disabled={busy || !stylePrice}
+          onClick={() => { if (stylePrice) void run(() => service.purchase(themeProductKey(style))) }}
           type="button"
           variant="primary"
         >
-          <ButtonContent>{stylePrice ? `Buy ${label} · ${stylePrice}` : `Buy ${label}`}</ButtonContent>
+          <ButtonContent>{stylePrice ? `Buy ${label} · ${stylePrice}` : `${label} · price unavailable`}</ButtonContent>
         </Button>
         <Button
           aria-label="buy all themes"
-          disabled={busy}
-          onClick={() => run(() => service.purchase('themeBundle'))}
+          disabled={busy || !prices.themeBundle}
+          onClick={() => { if (prices.themeBundle) void run(() => service.purchase('themeBundle')) }}
           type="button"
           variant="neutral"
         >
@@ -113,7 +113,7 @@ export const AllThemesOffer = ({ price, service = getMonetizationService() }) =>
   return (
     <Panel aria-label="all themes">
       <Row>
-        <Button aria-label="buy all themes" disabled={busy} onClick={() => run(() => service.purchase('themeBundle'))} type="button" variant="primary">
+        <Button aria-label="buy all themes" disabled={busy || !price} onClick={() => { if (price) void run(() => service.purchase('themeBundle')) }} type="button" variant="primary">
           <ButtonContent>{allThemesLabel(price)}</ButtonContent>
         </Button>
       </Row>

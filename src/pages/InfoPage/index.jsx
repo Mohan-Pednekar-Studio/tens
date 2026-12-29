@@ -3,7 +3,7 @@ import FactoryFundingFlow from 'components/FactoryFundingFlow'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
-import { getAchievementEffect, getFoundrySpeedMaximum, getFlopsRatePerUnit } from 'game/engine'
+import { getAchievementEffect, getFoundrySpeedMaximum, getFlopsRatePerUnit, getOfflineProgressPolicy } from 'game/engine'
 import { Children, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   formatAmount,
@@ -43,8 +43,6 @@ import {
   DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER,
   INTRO_DISK_UNLOCK_CAPACITY,
   MAX_OFFLINE_SECONDS,
-  OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS,
-  OFFLINE_PROGRESS_SPEED_MULTIPLIER,
   PRESTIGE_POWERS_PER_PP_BASE,
   PLAYTIME_BONUS_PER_HOUR,
   PLAYTIME_BONUS_UNLOCK_COST,
@@ -424,6 +422,7 @@ const SidePanelWideProbe = ({ into }) => {
 
 const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
   const state = game?.state ?? {}
+  const offlinePolicy = getOfflineProgressPolicy(state)
   const recordTitleDescriptionOpened = game?.actions?.recordTitleDescriptionOpened
   const [query, setQuery] = useState('')
   const assistant = useManualAssistant(game)
@@ -1278,9 +1277,9 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
                 <> at first. Each Sleep mode upgrade (Firmware →
                 ✦ Prestige; {SLEEP_MODE_CAP_UPGRADE_COSTS.map(cost => formatAmount(cost)).join(' / ')} PP) adds{' '}
                 {formatOfflineDuration(SLEEP_MODE_CAP_STEP_SECONDS)}, up to {formatOfflineDuration(MAX_OFFLINE_SECONDS)}</>
-              ) : null}. Absences of {formatOfflineDuration(OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS)}{' '}
+              ) : null}. Absences of {formatOfflineDuration(offlinePolicy.fullSpeedThresholdSeconds)}{' '}
               or less run at full speed; longer ones run at{' '}
-              {OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed and show a “Resumed from sleep” summary.
+              {offlinePolicy.speedMultiplier * 100}% speed and show a “Resumed from sleep” summary.
             </li>
             {normalSave && adsAvailable && <li>If the summary offers a rewarded video, finishing it gives you full-speed progress for that return. You still get normal progress without it.</li>}
             <li>Nap (4 h), Siesta (8 h), Sweet Dreams (16 h), and Hibernate (24 h) count one real absence, regardless of your Sleep mode cap.</li>

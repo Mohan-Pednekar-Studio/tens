@@ -16,7 +16,7 @@ import ICloudDeviceBackupSection from './ICloudDeviceBackupSection'
 import ManualSaveSection, { SandboxRestoreSection } from './ManualSaveSection'
 import LegalSection from './LegalSection'
 import SandboxSection from './SandboxSection'
-import PurchaseAction from './PurchaseAction'
+import PurchaseAction, { RemoveAdsOffer } from './PurchaseAction'
 import AboutSection from './AboutSection'
 import AppIconSettings, { useAppIcon } from './AppIconSettings'
 import { AllThemesOffer, ThemeShopPanel, useThemePrices } from './ThemeShop'
@@ -1034,6 +1034,7 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
         {storeAvailable && (
           <Item>
             <PurchaseRowBody>
+              <RemoveAdsOffer />
               <PurchaseAction kind="restore" onRestored={() => setPurchaseRevision(previous => previous + 1)} />
             </PurchaseRowBody>
           </Item>
