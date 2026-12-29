@@ -1,6 +1,6 @@
 {
   "profile": "beta",
-  "sourceSha": "1c790d84c2410ca874830f581c81c56bfa57e45b",
+  "sourceSha": "f6495619c483a18b251294e7085e8ef0b7f82d36",
   "features": {
     "DEV_MODE_ENABLED": false,
     "IS_NATIVE_BUILD": false,
@@ -13,6 +13,7 @@
     "ERROR_REPORTING_ENABLED": true,
     "ICLOUD_ENABLED": false,
     "SPRINTS_ENABLED": true,
+    "NAV_ACCESSORY_ENABLED": false,
     "MIN_IT_ENABLED": false,
     "DARK_WEB_ENABLED": false,
     "SANDBOX_ENABLED": false,
