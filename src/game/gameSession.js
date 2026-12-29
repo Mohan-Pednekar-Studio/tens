@@ -1,7 +1,6 @@
 import { getAvailableFactoryChallengeIds } from './challengeUi.js'
-import { createInitialGameState, getMaxOfflineSeconds, getOfflineEffectiveSeconds, applyOfflineProgress, recordSleepAbsence, applyLoginAutoBoost, AUTOBUYER_UNIT_BATCH, latchComputeFlopsPageUnlocked } from './engine.js'
+import { createInitialGameState, getOfflineProgressPlan, applyOfflineProgress, recordSleepAbsence, applyLoginAutoBoost, AUTOBUYER_UNIT_BATCH, latchComputeFlopsPageUnlocked } from './engine.js'
 import { isAnyTrialAutoPauseOn, syncDailyViewing } from './dailyChallenges'
-import { OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS } from './layers'
 import { discardIncompatibleActiveSaveIfNeeded, loadBuyUnitPreference, loadGameState, loadLastSaveTimestamp, loadSavesMeta, takeSleepBegan } from './storage'
 
 // React-free session logic (initial load, offline catch-up, Sandbox catch-up) used by useIncrementalGame.
@@ -43,14 +42,15 @@ export const catchUpTrials = (nowMs, viewedFormatId = null) => state => {
 export const prepareLoadedTrialClock = state => isAnyTrialAutoPauseOn(state) ? catchUpTrials(Date.now())(state) : state
 
 export const computeOfflineCatchUp = (elapsedRealSeconds, state, autobuyerBatch = BUY_QUANTITY) => {
-  const effectiveSeconds = elapsedRealSeconds > 0 ? getOfflineEffectiveSeconds(elapsedRealSeconds, getMaxOfflineSeconds(state)) : 0
-  if (effectiveSeconds <= 0) return null
+  if (!(elapsedRealSeconds > 0)) return null
+  const plan = getOfflineProgressPlan(elapsedRealSeconds, state)
+  if (plan.effectiveSeconds <= 0) return null
 
   return {
     // Refresh the Trial streak/Checkpoint snapshot first so the away time runs at the current speed bonus, not the saved one.
-    state: applyOfflineProgress(elapsedRealSeconds, autobuyerBatch)(catchUpTrials(Date.now())(state)),
-    offlineProgress: elapsedRealSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS
-      ? { elapsedRealSeconds, effectiveSeconds, capSeconds: getMaxOfflineSeconds(state) }
+    state: applyOfflineProgress(elapsedRealSeconds, autobuyerBatch, plan)(catchUpTrials(Date.now())(state)),
+    offlineProgress: elapsedRealSeconds > plan.fullSpeedThresholdSeconds
+      ? plan
       : null,
   }
 }

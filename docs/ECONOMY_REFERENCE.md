@@ -1388,13 +1388,19 @@ permanent, survives Purge/Reboot), never above `MAX_OFFLINE_SECONDS` (24 h). Lev
 `buySleepModeCapUpgrade` for `SLEEP_MODE_CAP_UPGRADE_COSTS` (4, 40, 400, 4,000, 40,000 PP;
 `getSleepModeCapUpgradeCost(level)` → null at max) on Firmware → Prestige. `getOfflineEffectiveSeconds`/
 `getOfflineRewardBonusSeconds` take the cap as an optional second argument (default 24 h); the hook
-passes it and stores it on the `offlineProgress` summary (`capSeconds`); the rewarded-video top-up passes that
-same cap to `applyOfflineRewardBonus(elapsed, batch, capSeconds)` so an upgrade bought in between can't enlarge it. A short absence — at or below
+captures its cap, earned Sleep mode policy and exact credited seconds in an immutable `getOfflineProgressPlan` receipt.
+A rewarded top-up is full capped seconds minus the actual credited seconds from that receipt, so
+an upgrade or achievement earned in between can't enlarge or reduce the payout. Claims are bound
+to the exact issued summary and original save generation and can be used only once. A short absence — at or below
 `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS` (10 minutes) — is simulated at **100% speed**, as if
 the screen had been on the whole time, and never surfaces the "Resumed from sleep" notice (there's nothing
 notable to report). Only once the (capped) elapsed duration exceeds that threshold does the entire
-duration get scaled down to **50% speed** (`OFFLINE_PROGRESS_SPEED_MULTIPLIER = 0.5`) and the notice
-appear — see `getOfflineEffectiveSeconds` in `engine.js`. `getOfflineEffectiveSeconds`/
+duration get scaled down to **50% base speed** (`OFFLINE_PROGRESS_SPEED_MULTIPLIER = 0.5`) and the notice
+appear. Just Googol it raises the reduced rate to 60%; Hibernate raises the full-speed/no-notice window to one hour.
+The starting save's earned effects are captured before simulation, so an achievement earned during
+the absence affects only later absences. Trials ignore these effects. The canonical wire choice 50
+continues to mean the unrewarded base-policy claim; only the authorized 100 choice adds the exact remainder.
+See `getOfflineProgressPlan` in `engine.js`. `getOfflineEffectiveSeconds`/
 `applyOfflineProgress` (`engine.js`) replay `tickGame(1, autobuyerBatchSize)` once per *simulated*
 second — not one lump-sum call — so autobuyers get the same one-purchase-attempt-per-tick cadence
 they'd have had live, at whichever speed applies. Since `tickGame` unconditionally drives
@@ -1457,8 +1463,8 @@ replays `getOfflineRewardBonusSeconds(elapsedRealSeconds)` more simulated second
 (`applyOfflineRewardBonus` — the capped elapsed time minus what `getOfflineEffectiveSeconds` granted),
 so the absence ends up simulated at 100% speed. One claim per summary object (tracked in a `WeakSet`,
 and the summary is replaced with `rewardClaimed: true`); it still pays out if the notice was dismissed
-during the video. Owning remove-ads grants it without a video. No change to the 50% default or to
-web builds.
+during the video. Owning remove-ads grants it without a video. A free Continue action is always
+visible, and the notice never opens or advertises purchases.
 
 ### PP Compute (Flops)
 

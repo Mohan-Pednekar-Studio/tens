@@ -1,11 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createInitialGameState } from 'game/engine'
 import { ThemeProvider } from 'theme'
 import { createNoopMonetizationService } from 'services/monetization/noop'
 import SettingsPage from '.'
 
-const { storefront } = vi.hoisted(() => ({ storefront: { iapAvailable: false, restore: vi.fn(), purchase: vi.fn() } }))
+const { storefront } = vi.hoisted(() => ({ storefront: { iapAvailable: false, restore: vi.fn(), purchase: vi.fn(), getRemoveAdsOffer: vi.fn(), getPrices: vi.fn() } }))
 vi.mock('services/monetization', () => ({
   getMonetizationService: () => ({ ...createNoopMonetizationService(), ...storefront }),
 }))
@@ -19,6 +19,8 @@ const renderSettings = (props = {}) => render(
 beforeEach(() => {
   storefront.iapAvailable = false
   vi.clearAllMocks()
+  storefront.getRemoveAdsOffer.mockResolvedValue('unavailable')
+  storefront.getPrices.mockResolvedValue({})
 })
 
 it('shows web Supporter redemption but omits Restore Purchases when no storefront is available', () => {
@@ -77,4 +79,19 @@ it('omits empty feedback and purchase groups in unsupported Sandbox settings', (
   }
   expect(screen.getByRole('button', { name: /^Reset Sandbox/ })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Erase all game progress' })).not.toBeInTheDocument()
+})
+
+it('only offers a priced remove-ads purchase in passive Purchases settings', async () => {
+  storefront.iapAvailable = true
+  storefront.getRemoveAdsOffer.mockResolvedValue('available')
+  storefront.getPrices.mockResolvedValue({ removeAds: '₹199' })
+  storefront.purchase.mockResolvedValueOnce({ ok: true, entitlements: { removeAds: true } })
+  renderSettings()
+  const purchases = screen.getByRole('region', { name: 'Purchases' })
+  const action = await within(purchases).findByRole('button', { name: /Remove ads.*₹199/ })
+  expect(within(purchases).getByText('Claim optional rewarded bonuses without watching videos.')).toBeVisible()
+  expect(storefront.purchase).not.toHaveBeenCalled()
+  fireEvent.click(action)
+  await waitFor(() => expect(storefront.purchase).toHaveBeenCalledWith('removeAds'))
+  expect(await within(purchases).findByText('Ad-free rewards unlocked.')).toBeVisible()
 })

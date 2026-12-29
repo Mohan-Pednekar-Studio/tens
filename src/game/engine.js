@@ -2636,29 +2636,49 @@ export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAuto
   return { ...next, purge: { ...next.purge, cycleSeconds: clampNonNegative(next.purge.cycleSeconds ?? 0) + elapsedSeconds } }
 }
 
-// Real elapsed seconds away, capped at capSeconds (the save's getMaxOfflineSeconds; MAX_OFFLINE_SECONDS,
-// the 24h hard ceiling, when omitted). At or below
-// OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, simulated at 100% speed (no reduction); beyond
-// it, the entire (capped) duration is scaled down by OFFLINE_PROGRESS_SPEED_MULTIPLIER instead —
-// then floored either way to give the number of 1-second ticks applyOfflineProgress will simulate.
-export const getOfflineEffectiveSeconds = (elapsedRealSeconds, capSeconds = MAX_OFFLINE_SECONDS) => {
+// Capture the policy before a real absence is simulated. It cannot change halfway through
+// replay, even if that very absence earns Googol or Hibernate. Trials keep the base policy.
+export const getOfflineProgressPolicy = (state = {}) => ({
+  speedMultiplier: getAchievementEffect(state ?? {}, 'sleepSpeed'),
+  fullSpeedThresholdSeconds: getAchievementEffect(state ?? {}, 'sleepFullSpeed'),
+})
+const defaultOfflinePolicy = {
+  speedMultiplier: OFFLINE_PROGRESS_SPEED_MULTIPLIER,
+  fullSpeedThresholdSeconds: OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS,
+}
+const fullOfflineSeconds = (elapsedRealSeconds, capSeconds) =>
+  Math.floor(Math.min(clampNonNegative(elapsedRealSeconds), capSeconds, MAX_OFFLINE_SECONDS))
+
+export const getOfflineEffectiveSeconds = (elapsedRealSeconds, capSeconds = MAX_OFFLINE_SECONDS, policy = defaultOfflinePolicy) => {
   const cappedSeconds = Math.min(clampNonNegative(elapsedRealSeconds), capSeconds, MAX_OFFLINE_SECONDS)
-  const speedMultiplier = cappedSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS
-    ? OFFLINE_PROGRESS_SPEED_MULTIPLIER
-    : 1
+  const speedMultiplier = cappedSeconds > policy.fullSpeedThresholdSeconds ? policy.speedMultiplier : 1
   return Math.floor(cappedSeconds * speedMultiplier)
+}
+
+// A session-local receipt of the exact credited time, cap and policy. This same
+// value drives the simulation and the offered top-up, not the player's later save.
+export const getOfflineProgressPlan = (elapsedRealSeconds, state) => {
+  const capSeconds = getMaxOfflineSeconds(state)
+  const policy = getOfflineProgressPolicy(state)
+  return Object.freeze({
+    elapsedRealSeconds,
+    capSeconds,
+    effectiveSeconds: getOfflineEffectiveSeconds(elapsedRealSeconds, capSeconds, policy),
+    fullSpeedThresholdSeconds: policy.fullSpeedThresholdSeconds,
+    speedMultiplier: policy.speedMultiplier,
+  })
 }
 
 // Catches a save up on the time it was closed/backgrounded by replaying tickGame one simulated
 // second at a time (rather than a single call with a large elapsedSeconds) so autobuyers get the
 // same one-purchase-attempt-per-second cadence they'd have had if the game had stayed open — at
-// full speed for a short absence, 50% speed beyond OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS
+// full speed for a short absence, the captured earned speed beyond its full-speed threshold
 // (see getOfflineEffectiveSeconds above), and capped to the save's own Sleep mode cap
 // (getMaxOfflineSeconds) of real time either way. tickGame unconditionally drives both the main-game tiers and the Byte Foundry
 // (tickIntroProduction/tickIntroAutoInvest/tickStorage*), so this same speed and cadence apply to
 // the entire game, not just tiers.
-export const applyOfflineProgress = (elapsedRealSeconds, autobuyerBatchSize = 1) => state => {
-  const effectiveSeconds = getOfflineEffectiveSeconds(elapsedRealSeconds, getMaxOfflineSeconds(state))
+export const applyOfflineProgress = (elapsedRealSeconds, autobuyerBatchSize = 1, capturedPlan) => state => {
+  const effectiveSeconds = (capturedPlan ?? getOfflineProgressPlan(elapsedRealSeconds, state)).effectiveSeconds
   let result = state
   for (let i = 0; i < effectiveSeconds; i++) {
     result = tickGame(1, autobuyerBatchSize, { isActivePlay: false })(result)
@@ -2673,19 +2693,21 @@ export const recordSleepAbsence = elapsedRealSeconds => state => {
 }
 
 // Rewarded-video top-up for a reduced-speed offline catch-up: the simulated seconds still owed to
-// bring an absence from OFFLINE_PROGRESS_SPEED_MULTIPLIER up to 100% speed (the capped real elapsed
+// bring an absence from its captured granted speed up to 100% (the capped real elapsed
 // time minus what getOfflineEffectiveSeconds already granted). 0 for a short absence that already
 // ran at full speed.
-export const getOfflineRewardBonusSeconds = (elapsedRealSeconds, capSeconds = MAX_OFFLINE_SECONDS) =>
-  Math.floor(Math.min(clampNonNegative(elapsedRealSeconds), capSeconds, MAX_OFFLINE_SECONDS))
-    - getOfflineEffectiveSeconds(elapsedRealSeconds, capSeconds)
+export const getOfflineRewardBonusSeconds = (elapsedRealSeconds, capSeconds = MAX_OFFLINE_SECONDS, grantedSeconds) => {
+  const full = fullOfflineSeconds(elapsedRealSeconds, capSeconds)
+  const granted = grantedSeconds ?? getOfflineEffectiveSeconds(elapsedRealSeconds, capSeconds)
+  // A malformed or mismatched receipt must not turn into extra free progress.
+  if (!Number.isSafeInteger(full) || full < 0 || !Number.isSafeInteger(granted) || granted < 0 || granted > full) return 0
+  return full - granted
+}
 
-// Replays the bonus seconds above with the same one-tick-per-simulated-second cadence as
-// applyOfflineProgress, so 50% catch-up + this bonus = the full absence simulated at 100% speed.
-// `capSeconds` is the cap the catch-up itself used (the notice summary's), so a Sleep mode upgrade bought
-// between catch-up and claim can't enlarge the bonus; defaults to the state's current cap.
-export const applyOfflineRewardBonus = (elapsedRealSeconds, autobuyerBatchSize = 1, capSeconds) => state => {
-  const bonusSeconds = getOfflineRewardBonusSeconds(elapsedRealSeconds, capSeconds ?? getMaxOfflineSeconds(state))
+// Replay only the difference from the exact captured receipt. The saved cap or
+// an achievement earned during catch-up or while an ad is playing cannot alter it.
+export const applyOfflineRewardBonus = (elapsedRealSeconds, autobuyerBatchSize = 1, capSeconds, grantedSeconds) => state => {
+  const bonusSeconds = getOfflineRewardBonusSeconds(elapsedRealSeconds, capSeconds ?? getMaxOfflineSeconds(state), grantedSeconds)
   let result = state
   for (let i = 0; i < bonusSeconds; i++) {
     result = tickGame(1, autobuyerBatchSize, { isActivePlay: false })(result)

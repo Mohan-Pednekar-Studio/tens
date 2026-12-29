@@ -133,7 +133,7 @@ export const MECHANIC_VISUALS = {
     guide(path(node('✦', `${COMPUTE_FLOPS_REVEAL_PP} PP opens Compute`), node('▤', 'Compute tiers', 'Make Flops', 0.8), node('📈', 'Factory boost'))),
   ],
   sleep: [
-    guide(path(node('💤', 'Away'), node('◷', 'Catch up on return', `${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% for longer absences`, OFFLINE_PROGRESS_SPEED_MULTIPLIER), node('🔧', 'Sleep mode cap', 'Firmware → More time'))),
+    guide(path(node('💤', 'Away'), node('◷', 'Catch up on return', `Initially ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% for longer absences`, OFFLINE_PROGRESS_SPEED_MULTIPLIER), node('🔧', 'Sleep mode cap', 'Firmware → More time'))),
   ],
   achievements: [
     guide(path(node('◎', 'Reach a goal', undefined, 0.85), node('⭐', 'Earn stars'), node('🎁', 'Some give bonuses', 'More groups unlock'))),
@@ -145,7 +145,7 @@ export const MECHANIC_VISUALS = {
     guide(choices(
       node('▶', 'Watch if offered', '100% Sleep progress', 1),
       node('☑', 'Ad-free: tap', '100% Sleep progress', 1),
-      node('→', 'Leave as-is', `${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% Sleep progress`, OFFLINE_PROGRESS_SPEED_MULTIPLIER),
+      node('→', 'Leave as-is', `Normal Sleep progress`, OFFLINE_PROGRESS_SPEED_MULTIPLIER),
     )),
   ],
   store: [
