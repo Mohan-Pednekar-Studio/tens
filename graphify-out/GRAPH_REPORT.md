@@ -1,7 +1,7 @@
 # Graph Report - tens-cdn-rebased  (2026-12-30)
 
 ## Corpus Check
-- 660 files · ~1,312,317 words
+- 660 files · ~1,312,383 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 39 file(s) not represented in the graph (top: (none) 14, .xml 9, .xcscheme 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `af6753ac`
+- Built from commit: `cf315bd6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -396,16 +396,16 @@
 10. `JS_IsUndefined()` - 154 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Stage approved iOS screenshots (draft only)` --references--> `sha256()`  [INFERRED]
-  docs/STORE_RELEASE.md → scripts/store-assets/production-draft.mjs
+- `Fixed` --references--> `buyBooster()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
+- `Hierarchical Data Lake disks + direct pool disk fills (2026-11, #1087)` --references--> `getDataLakeReachableUnits()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Changed` --references--> `isDataLakePoolReady()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
+- `Compute Cores / Nodes (Power)` --references--> `tickDataLakeTransfers()`  [INFERRED]
+  docs/ECONOMY_REFERENCE.md → src/game/engine.js
 - `Build the signed AAB` --references--> `versionCode()`  [INFERRED]
   docs/RELEASE_ANDROID.md → scripts/store-release-notes.mjs
-- `Scheduled maintenance (`autonomous-maintenance.yml`)` --references--> `gh()`  [INFERRED]
-  docs/AUTOMATION.md → scripts/verify-maintainer-checklist.mjs
-- `Storage auto-redeem toggle button removed for now, default flipped to always-on` --references--> `createInitialGameState()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
-- `Last tier's XP-funded tickspeed: from additive to multiplicative` --references--> `getLastTierXpTickspeedMultiplier()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
 
 ## Import Cycles
 - None detected.
@@ -1700,7 +1700,7 @@ Cohesion: 0.67
 Nodes (3): price, default, description
 
 ## Knowledge Gaps
-- **194 isolated node(s):** `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden`, `.childForHomeIndicatorAutoHidden`, `CoreHaptics` (+189 more)
+- **194 isolated node(s):** `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js`, `file:src/game/storagePrefix.test.js`, `file:src/pages/SettingsPage/ManualSaveSection.jsx` (+189 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2743 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **70 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1708,15 +1708,15 @@ Nodes (3): price, default, description
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `2024-05-24 - Content Security Policy (CSP) unsafe-eval` connect `sentinel.md` to `JSMinuteEngine`?**
-  _High betweenness centrality (0.365) - this node is a cross-community bridge._
+  _High betweenness centrality (0.389) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `JS_FreeValue()` (e.g. with `describe_exception()` and `tens_js_eval()`) actually correct?**
   _`JS_FreeValue()` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden` to the rest of the system?**
+- **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
   _194 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `MinuteEngineError` connect `JSMinuteEngine` to `.watchAccount`, `ManualAssistantPlugin`?**
-  _High betweenness centrality (0.341) - this node is a cross-community bridge._
+  _High betweenness centrality (0.360) - this node is a cross-community bridge._
 - **Are the 401 inferred relationships involving `JS_IsException()` (e.g. with `build_arg_list()` and `build_backtrace()`) actually correct?**
   _`JS_IsException()` has 401 INFERRED edges - model-reasoned connections that need verification._
 - **Should `DataLakePanel/index.jsx` be split into smaller, more focused modules?**

@@ -90,6 +90,8 @@ export const syncLanding = async ({ sourcePublic, output, revision }) => {
     if (hasLocalHero && value === './' + localHero) return `${name}="/${localHero}"`
     if (value === '/favicon.svg') return `${name}="/favicon.ico"`
     if (value === '/' || value.startsWith('/#')) return `${name}="${portfolio}${value}"`
+    // The project catalogue and community live on the portfolio, never on the TENS origin.
+    if (value.startsWith('/projects/') || (name === 'href' && /^\/(?:games|community)(?:\/|[?#]|$)/.test(value))) return `${name}="${portfolio}${value}"`
     const path = value.split('?')[0]
     const file = path.replace(/^(\.\/|\/)/, '')
     if (assets.has(file)) {

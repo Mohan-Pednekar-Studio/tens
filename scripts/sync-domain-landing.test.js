@@ -114,3 +114,15 @@ test('copies the real Factory hero and rewrites the dedicated-domain trailer med
   expect(page).toContain('https://media.mohanpednekar.com/tens/trailer-2.mp4')
   expect(page).toContain('https://www.mohanpednekar.com/projects/tens/premiere-trailers.html')
 })
+
+
+test('preserves portfolio-local project, games and community link destinations on the TENS domain', async () => {
+  const options = await source('<a href="/projects/sutark/">Explore SuTark</a><a href="/games/#player-promise">Games</a><a href="/community/">Community</a><a href="/web/">Play</a>')
+  await syncLanding(options)
+  const page = await readFile(resolve(options.output, 'index.html'), 'utf8')
+  expect(page).toContain('href="https://www.mohanpednekar.com/projects/sutark/"')
+  expect(page).toContain('href="https://www.mohanpednekar.com/games/#player-promise"')
+  expect(page).toContain('href="https://www.mohanpednekar.com/community/"')
+  expect(page).not.toContain('href="/projects/sutark/"')
+  expect(page).toContain('href="/web/"')
+})
