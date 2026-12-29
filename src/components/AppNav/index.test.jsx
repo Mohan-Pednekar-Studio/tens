@@ -317,3 +317,35 @@ test('an in-flight game snapshot cannot navigate or conceal the Classic utility 
   await waitFor(() => expect(queryByRole('button', { name: 'open arena' })).toBeNull())
   expect(nativeRender.mock.calls).toHaveLength(2)
 })
+
+test('one classic accessory is reachable, uses the actual direct action, and vanishes when blocked', async () => {
+  const action = vi.fn()
+  const accessory = { id: 'epoch:sprint:10m:1', page: 'arena', label: 'Daily Sprint', detail: '3m 40s left', icon: '◷', symbol: 'timer', progress: 0.3 }
+  const view = cue => <ThemeProvider mode="dark"><AppNav groups={NAV_GROUPS} currentPage="game" onNavigate={vi.fn()} accessory={cue} onAccessoryNavigate={action} /></ThemeProvider>
+  const { rerender, getByRole, queryByRole } = render(view(accessory))
+  fireEvent.click(getByRole('button', { name: 'Daily Sprint, 3m 40s left, open Sprint' }))
+  expect(action).toHaveBeenCalledWith(accessory.id)
+  const modal = document.createElement('div')
+  modal.setAttribute('role', 'dialog')
+  document.body.appendChild(modal)
+  await waitFor(() => expect(queryByRole('button', { name: /Daily Sprint/ })).toBeNull())
+  modal.remove()
+  await waitFor(() => expect(getByRole('button', { name: /Daily Sprint/ })).toBeVisible())
+  rerender(view(null))
+  expect(queryByRole('button', { name: /Daily Sprint/ })).toBeNull()
+})
+
+test('native accessory snapshot contains only the current cue and rejects stale tap events', async () => {
+  const action = vi.fn()
+  const accessory = { id: 'epoch:boost:sustain:1', page: 'boosters', label: 'Power Boost', detail: '1h 2m left', icon: '⚡', symbol: 'bolt.fill', progress: 0.2 }
+  const view = cue => <ThemeProvider mode="dark"><AppNav navigationStyle="liquidGlass" groups={NAV_GROUPS} currentPage="progress" onNavigate={vi.fn()} accessory={cue} onAccessoryNavigate={action} /></ThemeProvider>
+  const { rerender } = render(view(accessory))
+  await waitFor(() => expect(JSON.parse(nativeRender.mock.lastCall[0].snapshot).accessory).toEqual(accessory))
+  const select = id => window.dispatchEvent(Object.assign(new Event('tensNativeNavSelect'), { id: `accessory:${id}` }))
+  act(() => { select('old:boost'); select(accessory.id) })
+  expect(action.mock.calls).toEqual([[accessory.id]])
+  rerender(view(null))
+  await waitFor(() => expect(JSON.parse(nativeRender.mock.lastCall[0].snapshot).accessory).toBeNull())
+  act(() => select(accessory.id))
+  expect(action).toHaveBeenCalledTimes(1)
+})

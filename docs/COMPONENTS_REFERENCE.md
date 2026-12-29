@@ -19,6 +19,8 @@ showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, showDev, a
 
 Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, and the rail does not pin pages via gestures. Split panes keep saved pairings and a non-interactive visual seam. Older per-page Close choices are ignored on iPad, not overwritten; use Settings to choose Single instead. Settings layout modes are unchanged; on iPad, Settings opens as its own single screen instead of the utility sheet (see `SidePanel` below). iPad detection controls presentation only; responsive breakpoints remain size-based.
 
+Internal Alpha only: one contextual action accessory from `game/navAccessory.js`, above the compact Classic bar or at the bottom of the wide rail. It prefers active Factory challenge/Sprint (directly resumes the existing run), active Power Boost, near manual Purge/Overclock, then a ready pool flush. It omits visible/locked destinations, blocked overlays, and competitive rounds. Existing automatic Sprint rewards are not manually claimable. No gameplay mutation, purchases, or save fields; route and save epoch revalidate taps. The ordinary layout measures the full bar; supported iOS 26 Liquid Glass uses the native `UITabAccessory` and measured native content frame, not a faux HTML surface. No access on public Beta or production until explicitly promoted.
+
 ## `SidePanel/index.jsx`
 
 Main/side layout for single-screen iPad pages (iPad single-screen rollout, Phase 3). `SidePanelLayout({ enabled,

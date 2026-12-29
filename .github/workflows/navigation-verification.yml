@@ -19,6 +19,7 @@ on:
       - 'src/components/SwipeViews/**'
       - 'src/components/DataLakePanel/**'
       - 'src/game/navAttention*'
+      - 'src/game/navAccessory*'
       - 'src/pages/ByteFoundryPage/**'
       - 'src/pages/ComputePage/**'
       - 'src/pages/PerksPage/**'
@@ -28,6 +29,7 @@ on:
       - 'e2e/split-layout.e2e.js'
       - 'e2e/inline-foundry-power.e2e.js'
       - 'e2e/nav-attention.e2e.js'
+      - 'e2e/nav-accessory.e2e.js'
       - 'e2e/swipe-views.e2e.js'
       - 'e2e/shell-accessibility.e2e.js'
       - 'e2e/minute-tournament.e2e.js'
@@ -70,7 +72,7 @@ jobs:
           rc=0
           PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/navigation yarn test:e2e \
             e2e/split-layout.e2e.js e2e/inline-foundry-power.e2e.js \
-            e2e/nav-attention.e2e.js e2e/swipe-views.e2e.js \
+            e2e/nav-attention.e2e.js e2e/nav-accessory.e2e.js e2e/swipe-views.e2e.js \
             e2e/shell-accessibility.e2e.js \
             --workers=2 --retries=0 --reporter=list,html --output=test-results/navigation \
             --trace=retain-on-failure || rc=1

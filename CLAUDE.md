@@ -81,6 +81,8 @@ disk arrays live under Foundry as continuous Data Stream + Storage sections on t
 second-level tabs). Progress (Achievements, the default subtab, then Milestones, then Dark web once a secret is earned), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
 The **Dev Mode** destination (`DevModePage`) appears in dev builds (`import.meta.env.DEV`) outside Sandbox — see "Dev Mode".
 
+Internal navigation includes one context-dependent, read-only action accessory; see `docs/COMPONENTS_REFERENCE.md` for priority, route and release gates. No change to gameplay state or competitive eligibility.
+
 ## Tech stack
 
 | Tool | Version | Notes |
