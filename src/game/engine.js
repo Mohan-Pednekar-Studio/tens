@@ -1,5 +1,5 @@
-import { getAchievementEffect } from './engine/achievementEffects.js'
-export { getAchievementEffect } from './engine/achievementEffects.js'
+import { getAchievementEffect, getTierAchievementOutputMultiplier } from './engine/achievementEffects.js'
+export { getAchievementEffect, getTierAchievementOutputMultiplier } from './engine/achievementEffects.js'
 import { getFactoryTuningCost, getFactoryTuningLevel, normalizeFactoryTuning, normalizeFactoryTuningLevel } from './factoryTuning.js'
 import { ACHIEVEMENT_BY_ID, STORAGE_POOLS_ACHIEVEMENT_ID } from './layers.js'
 import { recordPrestige, validRunSeconds } from './prestigeHistory.js'
@@ -2404,7 +2404,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     const flopsBoostMultiplier = getComputeFlopsTierProductionMultiplier(stateAfterAutobuyers, tier.id)
     const scaleUpMultiplier = getTierScaleUpMultiplier(stateAfterAutobuyers, tier.id)
     const firstRunMultiplier = getFirstRunMultiplier(stateAfterAutobuyers, tier.id)
-    const baseProduction = (stateAfterAutobuyers.owned[tier.id] ?? 0) * ticksElapsed * multiplier * scaleUpMultiplier * firstRunMultiplier * tierMultiplier * challengeProductionMultiplier * computeBoostMultiplier * flopsBoostMultiplier
+    const baseProduction = (stateAfterAutobuyers.owned[tier.id] ?? 0) * ticksElapsed * multiplier * scaleUpMultiplier * firstRunMultiplier * tierMultiplier * challengeProductionMultiplier * computeBoostMultiplier * flopsBoostMultiplier * getTierAchievementOutputMultiplier(stateAfterAutobuyers, tier.id)
     // Apply the additive bonus before flooring. Multiplying an integer batch by 1.4
     // directly can produce 62.999… for an exact 63 (45 × 1.4).
     const bonusNumerator = baseProduction * purgeBonusCount
