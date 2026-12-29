@@ -94,10 +94,12 @@ html.reel-open, html.reel-open body { overflow: hidden; overscroll-behavior: non
   border: 0;
   padding: 0;
   overflow: hidden;
+  overscroll-behavior: contain;
   background: #090b12;
   color: #fff;
 }
-.reel-player::backdrop { background: #090b12; }
+.reel-player:modal { overscroll-behavior: contain; }
+.reel-player::backdrop { background: #090b12; overflow: hidden; overscroll-behavior: contain; }
 .reel-stage { position: absolute; inset: 0; }
 .reel-desktop-info, .reel-playlist { display: none; }
 .reel-feed {
@@ -239,7 +241,7 @@ html.reel-open, html.reel-open body { overflow: hidden; overscroll-behavior: non
     grid-template-columns: 2ch minmax(0, 1fr);
     gap: .65rem;
     width: 100%;
-    min-height: 35px;
+    min-height: 44px;
     border-color: transparent;
     border-radius: .5rem;
     text-align: start;
@@ -271,7 +273,7 @@ html.reel-open, html.reel-open body { overflow: hidden; overscroll-behavior: non
   .reel-desktop-info, .reel-playlist { padding: clamp(.55rem, 1.75vw, 1.25rem); }
   .reel-kicker { margin-bottom: .55rem; }
   .reel-summary { margin-top: .55rem; line-height: 1.35; }
-  .reel-playlist button { min-height: 36px; font-size: .75rem; padding-inline: .3rem; }
+  .reel-playlist button { min-height: 40px; font-size: .75rem; padding-inline: .3rem; }
   .reel-controls { gap: .25rem; }
   .reel-controls button { min-width: 36px; padding-inline: .45rem; }
 }

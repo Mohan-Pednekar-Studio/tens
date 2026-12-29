@@ -54,7 +54,7 @@ export const assembleWebSite = async ({ root, outDir }) => {
 
   const redirects = path.join(output, '_redirects')
   const legacyRedirects = await readFile(redirects, 'utf8')
-  await writeFile(redirects, legacyRedirects.replace(/^(\/tens(?:\/index\.html|\/)?) \/ 302$/gm, `$1 ${WEB_GAME_BASE} 302`) + `/web ${WEB_GAME_BASE} 302\n`)
+  await writeFile(redirects, legacyRedirects.replace(/^(\/tens(?:\/index\.html|\/)?) \/ 302$/gm, `$1 ${WEB_GAME_BASE} 302`) + `/web ${WEB_GAME_BASE} 302\n/trailer-2.mp4 https://media.mohanpednekar.com/tens/trailer-2.mp4 302\n`)
 
   // Standalone public documents keep their root URLs; update only their existing game CTAs on
   // the custom domain. The source HTML remains usable in the legacy GitHub Pages/native builds.
