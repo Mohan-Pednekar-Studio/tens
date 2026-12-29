@@ -7,11 +7,11 @@
 
 ## Summary
 - 10390 nodes · 38034 edges · 386 communities (321 shown, 65 thin omitted)
-- Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 4155 edges (avg confidence: 0.91)
+- Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 4166 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b7f686f1`
+- Built from commit: `743d2a73`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -386,12 +386,12 @@
 2. `JSValue` - 751 edges
 3. `JS_FreeValue()` - 424 edges
 4. `JS_IsException()` - 403 edges
-5. `js_dup()` - 218 edges
-6. `JSRuntime` - 197 edges
-7. `useIncrementalGame()` - 193 edges
-8. `createInitialGameState()` - 186 edges
-9. `JS_IsUndefined()` - 154 edges
-10. `MainPage()` - 140 edges
+5. `Key engine functions (`src/game/engine.js`)` - 282 edges
+6. `js_dup()` - 218 edges
+7. `JSRuntime` - 197 edges
+8. `useIncrementalGame()` - 193 edges
+9. `createInitialGameState()` - 186 edges
+10. `JS_IsUndefined()` - 154 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Stage approved iOS screenshots (draft only)` --references--> `sha256()`  [INFERRED]
@@ -1696,7 +1696,7 @@ Nodes (65): dbuf_free(), dbuf_put_u16(), dbuf_set_error(), get_u16(), get_u32(),
 
 ## Knowledge Gaps
 - **194 isolated node(s):** `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden`, `.childForHomeIndicatorAutoHidden`, `CoreHaptics` (+189 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2737 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2738 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **65 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
@@ -1710,7 +1710,7 @@ _Questions this graph is uniquely positioned to answer:_
   _194 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
-- **Why does `MinuteEngineError` connect `JSMinuteEngine` to `CanonicalMinuteWatchRelay`, `.watchAccount`?**
+- **Why does `MinuteEngineError` connect `JSMinuteEngine` to `.watchAccount`, `CanonicalMinuteWatchRelay`?**
   _High betweenness centrality (0.338) - this node is a cross-community bridge._
 - **Are the 401 inferred relationships involving `JS_IsException()` (e.g. with `build_arg_list()` and `build_backtrace()`) actually correct?**
   _`JS_IsException()` has 401 INFERRED edges - model-reasoned connections that need verification._
