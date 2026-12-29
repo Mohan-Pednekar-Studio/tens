@@ -10,8 +10,8 @@ import AchievementsPage from '.'
 
 const renderWithTheme = ui => render(<ThemeProvider theme={buildTheme('dark')}>{ui}</ThemeProvider>)
 // Groups in progress start open, the rest collapsed; most tests open every group first (`renderOpen`).
-const groupButton = name => new RegExp(`^${name}( · .+)? · \\d+/\\d+.* group$`)
-const openAll = () => screen.queryAllByRole('button', { expanded: false, name: / group$/ }).forEach(button => fireEvent.click(button))
+const groupButton = name => new RegExp(`^${name}( .+ ·)? \\d+/\\d+(?: · \\+?\\d+ stars?)?$`)
+const openAll = () => screen.queryAllByRole('button', { expanded: false, name: /\d+\/\d+(?: · \+?\d+ stars?)?$/ }).forEach(button => fireEvent.click(button))
 const renderOpen = ui => { const result = renderWithTheme(ui); openAll(); return result }
 // A series (merged or not) opens its levels from its name.
 const openSeries = name => fireEvent.click(screen.getByLabelText(new RegExp(`, ${name} details$`)))
@@ -42,7 +42,7 @@ describe('AchievementsPage', () => {
     fireEvent.click(heading('Level power'))
     expect(screen.getByLabelText('Level power achievement level 0 of 10')).toBeTruthy()
     // The heading's accessible name carries its visible text.
-    expect(heading('Foundry').getAttribute('aria-label')).toBe('Foundry · Flush with success · 1/5 group')
+    expect(heading('Foundry')).toHaveAccessibleName('Foundry Flush with success · 1/5')
     fireEvent.click(heading('Foundry'))
     expect(screen.queryByLabelText('Reclamation achievement level 1 of 5')).toBeNull()
     // Finished rows carry a ✓ announced as "done".
@@ -56,15 +56,15 @@ describe('AchievementsPage', () => {
     const heading = name => screen.getByRole('button', { name: groupButton(name) })
     // Finished and collapsed: the heading keeps only its count.
     expect(heading('First session').getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByLabelText(/^First session latest /)).toBeNull()
-    expect(heading('First session').getAttribute('aria-label')).toMatch(/^First session · \d+\/\d+/)
+    expect(heading('First session')).toHaveAccessibleName(/^First session \d+\/\d+/)
+    expect(heading('First session')).toHaveAccessibleName(/^First session \d+\/\d+/)
     // Opened, the latest name comes back.
     fireEvent.click(heading('First session'))
-    expect(screen.getByLabelText(/^First session latest /)).toBeTruthy()
+    expect(heading('First session')).toHaveAccessibleName(/^First session .+ · \d+\/\d+/)
     // An in-progress group still shows it, open or collapsed.
     fireEvent.click(heading('Foundry'))
     expect(heading('Foundry').getAttribute('aria-expanded')).toBe('false')
-    expect(screen.getByLabelText('Foundry latest Flush with success')).toBeTruthy()
+    expect(screen.getByRole('button', { name: groupButton('Foundry') })).toHaveAccessibleName(/Flush with success/)
   })
 
   it('keeps each group default open state when an achievement is earned while the page is shown', () => {
@@ -90,7 +90,7 @@ describe('AchievementsPage', () => {
 
   it('lists groups with earned counts and marks earned vs unearned', () => {
     renderOpen(<AchievementsPage game={gameWith({ helloWorld: true })} />)
-    expect(screen.getByLabelText('First session 1 of 8 earned')).toBeTruthy()
+    expect(screen.getByRole('button', { name: groupButton('First session') })).toHaveAccessibleName(/1\/8/)
     expect(screen.queryByLabelText('Hello, World achievement earned')).toBeNull()
     expect(screen.getByLabelText('Ping achievement level 1 of 3')).toBeTruthy()
     fireEvent.click(screen.getByLabelText(/Ping details$/))
@@ -123,7 +123,7 @@ describe('AchievementsPage', () => {
     expect(within(screen.getByLabelText('Level power achievement group')).getAllByLabelText(/achievement level/)).toHaveLength(1)
     expect(screen.getByLabelText('Level power achievement level 2 of 10')).toBeTruthy()
     // The heading names the group's latest earned witty name.
-    expect(screen.getByLabelText('Level power latest Five alive').textContent).toBe('Five alive')
+    expect(screen.getByRole('button', { name: groupButton('Level power') })).toHaveAccessibleName(/Five alive/)
     expect(screen.getByLabelText('Overclock step achievement level 1 of 3')).toBeTruthy()
   })
 
@@ -222,7 +222,7 @@ describe('Progress achievements subtab', () => {
     expect(screen.getByLabelText('Reclamation level 5 not yet revealed').textContent).toBe('🔒5. The Great Flushening')
     expect(screen.getByLabelText('Reclamation achievement level 1 of 5')).toBeTruthy()
     // The heading shows the latest earned level's witty name.
-    expect(screen.getByLabelText('Foundry latest Flush with success')).toBeTruthy()
+    expect(screen.getByRole('button', { name: groupButton('Foundry') })).toHaveAccessibleName(/Flush with success/)
     // Expanded: one full-width segment per level.
     expect(screen.getByLabelText('Reclamation levels 1 of 5').children).toHaveLength(5)
     // Tapping a level shows its full requirement and reward.
@@ -251,7 +251,7 @@ describe('Progress achievements subtab', () => {
     const all = Object.fromEntries(ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'foundry').map(def => [def.id, true]))
     renderOpen(<AchievementsPage game={gameWith(all)} />)
     expect(screen.getByLabelText('Reclamation achievement level 5 of 5')).toBeTruthy()
-    expect(screen.getByLabelText('Foundry latest The Great Flushening')).toBeTruthy()
+    expect(screen.getByRole('button', { name: groupButton('Foundry') })).toHaveAccessibleName(/The Great Flushening/)
     // A finished merged series has no Next step, so its toggle reads the level count.
     expect(screen.getByLabelText('All 5 levels, Reclamation details')).toBeTruthy()
     expect(within(screen.getByLabelText('Foundry achievement group')).queryByText(/^Next:/)).toBeNull()
@@ -286,10 +286,10 @@ describe('Progress achievements subtab', () => {
   it('Up next lists the closest unfinished achievements, most complete first, and only revealed ones', () => {
     const { unmount } = renderOpen(<AchievementsPage game={gameInMain({ helloWorld: true }, { achievements: { earned: { helloWorld: true }, counters: { pings: 200, maxRapidClicks: 6 } } })} />)
     const card = screen.getByLabelText('up next')
-    expect(within(card).getAllByLabelText(/up next \d+ of \d+$/).map(item => item.getAttribute('aria-label'))).toEqual([
-      'Ping of Death up next 200 of 256',
-      'Click fast, buy max up next 6 of 10',
-    ])
+    const shortcuts = within(card).getAllByRole('button')
+    expect(shortcuts).toHaveLength(2)
+    expect(shortcuts[0]).toHaveAccessibleName(/Ping of Death.*200\/256/)
+    expect(shortcuts[1]).toHaveAccessibleName(/Click fast, buy max.*Best: 6\/10/)
     expect(within(card).getByLabelText('Click fast, buy max up next details').textContent).toBe('◎Click ×10 in 1 s')
     // A labelled progress keeps its label (Best) in Up next too.
     expect(within(card).getByText('Best: 6/10')).toBeTruthy()
@@ -309,7 +309,7 @@ describe('Progress achievements subtab', () => {
     renderWithTheme(<AchievementsPage game={{ ...game, actions: { recordTitleDescriptionOpened } }} />)
     const entry = 'Click fast, buy max details'
     expect(screen.queryByRole('button', { name: entry, exact: true })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Click fast, buy max up next 6 of 10' }))
+    fireEvent.click(screen.getByRole('button', { name: /Click fast, buy max.*Best: 6\/10/ }))
     const details = screen.getByRole('button', { name: entry, exact: true })
     expect(details).toHaveFocus()
     expect(details).toHaveAttribute('aria-expanded', 'true')
@@ -321,7 +321,7 @@ describe('Progress achievements subtab', () => {
     const counters = { pings: 200 }
     renderWithTheme(<AchievementsPage game={gameInMain({ helloWorld: true }, { achievements: { earned: { helloWorld: true }, counters } })} />)
     expect(screen.queryByRole('button', { name: 'Ping of Death details', exact: true })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Ping of Death up next 200 of 256' }))
+    fireEvent.click(screen.getByRole('button', { name: /Ping of Death.*200\/256/ }))
     const details = screen.getByRole('button', { name: 'Ping of Death details', exact: true })
     expect(details).toHaveFocus()
     expect(details).toHaveAttribute('aria-expanded', 'true')
@@ -332,9 +332,9 @@ describe('Progress achievements subtab', () => {
     // Ping of Death has progress, but its previous step (Hello, World) is unearned, so it stays hidden.
     const counters = { pings: 200, maxRapidClicks: 6 }
     const { unmount } = renderOpen(<AchievementsPage game={gameInMain({}, { achievements: { earned: {}, counters } })} />)
-    expect(within(screen.getByLabelText('up next')).getAllByLabelText(/up next \d+ of \d+$/).map(item => item.getAttribute('aria-label'))).toEqual([
-      'Click fast, buy max up next 6 of 10',
-    ])
+    const shortcuts = within(screen.getByLabelText('up next')).getAllByRole('button')
+    expect(shortcuts).toHaveLength(1)
+    expect(shortcuts[0]).toHaveAccessibleName(/Click fast, buy max.*Best: 6\/10/)
     unmount()
     const clickFast = ACHIEVEMENT_DEFINITIONS.find(def => def.name === 'Click fast, buy max')
     clickFast.secret = true

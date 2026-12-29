@@ -132,7 +132,7 @@ test('a Factory description qualifies through keyboard activation; its badge and
 test('opening an achievement series title qualifies, but its group heading does not', async ({ page }) => {
   await openDisclosureGame(page)
   await page.getByRole('button', { name: 'open progress', exact: true }).click()
-  const group = page.getByRole('button', { name: /^First session.*group$/i })
+  const group = page.getByRole('button', { name: /^First session .*\d+\/\d+/i })
   if (await group.getAttribute('aria-expanded') === 'true') await group.click()
   await group.click()
   expect(await openingCounters(page)).toEqual([0, 0])
