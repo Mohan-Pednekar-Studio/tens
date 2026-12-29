@@ -5,6 +5,8 @@ Auto-loaded when a session reads files under `src/`; the root `CLAUDE.md` points
 condensed copy) in the same commit as any code change it describes. Sessions outside `src/` that need a game rule
 (designer specs, economy-touching issues, docs sync) must read this file explicitly.
 
+Internal navigation includes one context-dependent, read-only action accessory; see `docs/COMPONENTS_REFERENCE.md` for priority, route and release gates. No change to gameplay state or competitive eligibility.
+
 ## Architecture — page renderers
 
 Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `useIncrementalGame.js`).

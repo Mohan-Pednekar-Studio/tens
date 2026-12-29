@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Internal preview: contextual navigation accessory for an active challenge, boost or actionable progression milestone.
 
 ### Changed
 

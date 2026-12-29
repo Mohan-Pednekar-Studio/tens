@@ -48,6 +48,7 @@ export const resolveFeatureFlags = ({ capacitor = false, localDev = false, env =
     ERROR_REPORTING_ENABLED: permits('errorReporting') && sentryIngestOrigin(env.VITE_SENTRY_DSN) !== null,
     ICLOUD_ENABLED: permits('iCloud'),
     SPRINTS_ENABLED: permits('sprints'),
+    NAV_ACCESSORY_ENABLED: profile ? permits('navAccessory') : (localDev || (capacitor && env.TENS_IOS_INTERNAL_DEV_MODE === '1')),
     MIN_IT_ENABLED: permits('minIt'),
     DARK_WEB_ENABLED: permits('darkWeb'),
     SANDBOX_ENABLED: permits('sandbox'),

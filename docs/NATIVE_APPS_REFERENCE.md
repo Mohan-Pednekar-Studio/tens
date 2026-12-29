@@ -264,3 +264,7 @@ The owner-reviewed **TENS private Game Center queues** manual workflow can use t
 No classic matchmaking bundle is linked. The Apple references are
 [private party codes](https://developer.apple.com/documentation/gamekit/letting-players-join-matches-using-party-codes)
 and [ruleset and queue setup](https://developer.apple.com/documentation/gamekit/finding-players-using-matchmaking-rules).
+
+### Contextual navigation accessory (internal Alpha)
+
+The same read-only navigation snapshot carries at most one accessory. On iOS 26+ Liquid Glass, UIKit owns its `UITabAccessory(contentView:)` placement and touch area. The bridge reports the topmost actual tab/accessory frame to the WebView, keeping gameplay controls reachable. Classic/wide use a compact game-owned button instead. The overlay refuses navigation while a dialog is open, and React rejects stale cue IDs before navigating directly. Device-local Classic remains default; public Beta/production do not include the feature. Native device rendering and touch behavior are verified separately from Linux source/browser tests.

@@ -881,11 +881,12 @@ const MarkOpened = ({ formatId, period, onOpened }) => {
   return null
 }
 
-const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onlineTimeMs }) => {
+const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onlineTimeMs, initialRunFormat = null }) => {
   const [localNow, setNow] = useState(() => Date.now())
   const now = onlineTimeMs ?? localNow
   const currentTime = () => onlineTimeMs ?? Date.now()
-  const [openFormat, setOpenFormat] = useState(null)
+  // A navigation accessory selects an existing run, never starts/replays one.
+  const [openFormat, setOpenFormat] = useState(() => state.daily.runs[initialRunFormat] ? initialRunFormat : null)
   const teasers = useSprintTeasers(getPeriodId('10m', now), getPeriodId('1h', now), getPeriodId('10h', now))
   const [details, setDetails] = useState(null)
   useEffect(() => {
