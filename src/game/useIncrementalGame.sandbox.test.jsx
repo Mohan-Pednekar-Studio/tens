@@ -47,6 +47,32 @@ describe('web Sandbox', () => {
     second.unmount()
   })
 
+  it('rebaselines on fork, exit and resume without leaking Sandbox achievement progress', async () => {
+    const initial = createInitialGameState()
+    const mainAchievements = {
+      earned: { helloWorld: true, pingOfDeath: true },
+      counters: { ...initial.achievements.counters, pings: 30 },
+    }
+    saveGameState({ ...initial, achievements: mainAchievements })
+    const hook = renderHook(useIncrementalGame)
+    try {
+      expect(hook.result.current.achievementBaseline.epoch).toBe(0)
+      expect(await switchMode(hook, 'fork')).toEqual({ ok: true })
+      expect(hook.result.current.achievementBaseline).toEqual({ epoch: 1, earned: mainAchievements.earned, challengeIds: [] })
+      act(() => hook.result.current.resetGame())
+      expect(hook.result.current.achievementBaseline).toEqual({ epoch: 2, earned: {}, challengeIds: [] })
+      expect(hook.result.current.state.achievements.earned).toEqual({})
+      expect(loadGameState().achievements).toEqual(mainAchievements)
+      expect(await switchMode(hook, 'exit')).toEqual({ ok: true })
+      expect(hook.result.current.achievementBaseline).toEqual({ epoch: 3, earned: mainAchievements.earned, challengeIds: [] })
+      expect(hook.result.current.state.achievements).toEqual(mainAchievements)
+      expect(await switchMode(hook, 'resume')).toEqual({ ok: true })
+      expect(hook.result.current.achievementBaseline).toEqual({ epoch: 4, earned: {}, challengeIds: [] })
+      expect(hook.result.current.state.achievements.earned).toEqual({})
+      expect(loadGameState().achievements).toEqual(mainAchievements)
+    } finally { hook.unmount() }
+  })
+
   it('rejects portable restore outside Sandbox or without the web unlock', async () => {
     const hook = renderHook(useIncrementalGame)
     const backup = serializeSaveForExport(createInitialGameState())

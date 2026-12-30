@@ -19,7 +19,7 @@ import {
   buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade,
   getAutobuyerIntervalSeconds, getPurchasedAutobuyerIntervalSeconds, getAutobuyerIntervalMaxLevel, getAutobuyerBulkLevels, getAutomationIntervalSeconds, getPurchasedAutomationIntervalSeconds, getTierTickspeedIntervalSeconds, isOverflowModeUnlocked,
   buyTickspeedMultiplier, createInitialGameState, detectAchievements, eraGame, getCompletedAchievementGroups,
-  getLevelMultiplierBase, getScaleUpRequirement, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
+  getLevelMultiplierBase, getScaleUpRequirement, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getPurchaseBlockSize, getTierCost, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
   activateComputeBoost, canActivateComputeBoost, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeBoostPoolMultiplier, getComputeBoostMultiplier, getFactoryTierBoostMultiplier, getComputeBoostMaxStacks, tickComputeBoost, reclaimComputeBoost, normalizePausedFactory, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
@@ -403,6 +403,60 @@ describe('persistence across resets', () => {
     expect(exited.challenges.active).toBeNull()
     assertLifetimePreserved(entered, exited)
   })
+})
+
+describe('earnability through ordinary Factory actions', () => {
+  test.each(TIER_DEFINITIONS.map((tier, index) => [tier.id, tier, index + 1]))(
+    '%s earns its first purchase and Level power only through actual paid unit purchases',
+    (id, tier, tierNumber) => {
+      const initial = createInitialGameState()
+      const target = getLevelPowerAchievementLevel(tierNumber)
+      const first = `${id}Bought`
+      const power = `levelPower${tierNumber}`
+      // Late-run fixture: the previous cycle revealed the tier. Never fake the target's
+      // purchased count, completed levels, achievement counters, or balance during play.
+      const previous = TIER_DEFINITIONS[tierNumber - 2]
+      const maxPerUnit = getTierCost(tier, target)
+      let state = {
+        ...initial,
+        resources: { ...initial.resources, [MONEY_ID]: maxPerUnit * 10000 },
+        intro: { ...initial.intro, byteCreated: true, mainGameUnlocked: true, capacity: 8192 },
+        purge: { ...initial.purge, unboundedUnlocked: true },
+        everUnlockedTierIds: { ...initial.everUnlockedTierIds, [id]: true },
+        purchaseLevels: { ...initial.purchaseLevels, ...(previous ? { [previous.id]: 3 } : {}) },
+      }
+      state = tickGame(0.1)(state)
+      expect(isAchievementEarned(state, first)).toBe(false)
+      expect(isAchievementEarned(state, power)).toBe(false)
+      const buy = count => {
+        const before = state
+        state = buyTierQuantity(id, count)(state)
+        expect(state).not.toBe(before)
+        expect(state.purchased[id]).toBe((before.purchased[id] ?? 0) + count)
+        // The highest fixture balances have a floating-point ULP bigger than early
+        // unit prices; the purchase still must go through the real affordability gate.
+        state = tickGame(0.1)(state)
+      }
+      buy(1)
+      expect(isAchievementEarned(state, first)).toBe(true)
+      expect(isAchievementEarned(state, power)).toBe(false)
+      for (let level = 1; level <= target; level++) {
+        expect(state.purchaseLevels[id]).toBe(level)
+        const remaining = getPurchaseBlockSize(state) - (state.purchaseLevelProgress[id] ?? 0)
+        if (level === target) {
+          if (remaining > 1) buy(remaining - 1)
+          expect(isAchievementEarned(state, power)).toBe(false)
+          buy(1)
+        } else {
+          buy(remaining)
+          expect(isAchievementEarned(state, power)).toBe(false)
+        }
+      }
+      expect(state.purchaseLevels[id]).toBe(target + 1)
+      expect(isAchievementEarned(state, power)).toBe(true)
+      expect(detectAchievements(state)).toBe(state)
+    },
+  )
 })
 
 describe('Level power achievements', () => {
@@ -1037,32 +1091,36 @@ describe('achievement reward effects (getAchievementEffect)', () => {
       if (lowerIsBetter.has(kind)) expect(full).toBeLessThan(spec.base)
       else expect(full).toBeGreaterThan(spec.base)
     }
+    // Compute immutable full-career bounds once. Use direct invariants inside
+    // this 200-case inner loop to avoid thousands of matcher allocations in CI.
+    const bounds = kinds.map(([kind, spec]) => {
+      const full = getAchievementEffect(all, kind)
+      return { kind, spec, low: Math.min(spec.base, full) - 1e-10, high: Math.max(spec.base, full) + 1e-10 }
+    })
     fc.assert(fc.property(fc.subarray(ids), fc.constantFrom(...ids), (subset, extraId) => {
       const before = withEarned(subset)
-      const after = withEarned([...new Set([...subset, extraId])])
+      const alreadyEarned = subset.includes(extraId)
+      const after = withEarned(alreadyEarned ? subset : [...subset, extraId])
+      const trial = { ...after, runLevers: {} }
       Object.freeze(before.achievements.earned)
       Object.freeze(after.achievements.earned)
-      for (const [kind, spec] of kinds) {
+      for (const { kind, spec, low, high } of bounds) {
         const a = getAchievementEffect(before, kind)
         const b = getAchievementEffect(after, kind)
-        const full = getAchievementEffect(all, kind)
-        expect(Number.isFinite(a) && Number.isFinite(b)).toBe(true)
-        expect(a).toBeGreaterThanOrEqual(Math.min(spec.base, full) - 1e-10)
-        expect(a).toBeLessThanOrEqual(Math.max(spec.base, full) + 1e-10)
-        expect(b).toBeGreaterThanOrEqual(Math.min(spec.base, full) - 1e-10)
-        expect(b).toBeLessThanOrEqual(Math.max(spec.base, full) + 1e-10)
-        if (lowerIsBetter.has(kind)) expect(b).toBeLessThanOrEqual(a + 1e-10)
-        else expect(b).toBeGreaterThanOrEqual(a - 1e-10)
-        // Unrelated, secret and already-earned flags must not alter this effect.
-        if (subset.includes(extraId) || byId[extraId].effect?.kind !== kind) {
-          expect(b).toBe(a)
+        const finiteBounded = Number.isFinite(a) && Number.isFinite(b) &&
+          a >= low && a <= high && b >= low && b <= high
+        const monotone = lowerIsBetter.has(kind) ? b <= a + 1e-10 : b >= a - 1e-10
+        const isolated = !(alreadyEarned || byId[extraId].effect?.kind !== kind) || b === a
+        const trialNeutral = getAchievementEffect(trial, kind) === spec.base
+        if (!finiteBounded || !monotone || !isolated || !trialNeutral) {
+          throw new Error(`Effect ${kind} + ${extraId}: ${a} → ${b}, bounds [${low}, ${high}], finite/bounded=${finiteBounded}, monotone=${monotone}, isolated=${isolated}, trial=${trialNeutral}`)
         }
-        expect(getAchievementEffect({ ...after, runLevers: {} }, kind)).toBe(spec.base)
       }
-      expect(getAchievementStars(after)).toBeGreaterThanOrEqual(getAchievementStars(before))
-      expect(getAchievementProductionMultiplier(after)).toBeGreaterThanOrEqual(getAchievementProductionMultiplier(before))
-      if (byId[extraId].secret || byId[extraId].platformDependent) {
-        expect(getAchievementStars(after)).toBe(getAchievementStars(before))
+      const starsBefore = getAchievementStars(before)
+      const starsAfter = getAchievementStars(after)
+      if (!(starsAfter >= starsBefore && getAchievementProductionMultiplier(after) >= getAchievementProductionMultiplier(before)) ||
+          ((byId[extraId].secret || byId[extraId].platformDependent) && starsAfter !== starsBefore)) {
+        throw new Error(`Stars/production changed incorrectly for ${extraId}: ${starsBefore} → ${starsAfter}`)
       }
     }), { numRuns: 200, seed: 1349 })
   })

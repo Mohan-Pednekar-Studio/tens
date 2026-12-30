@@ -38,6 +38,44 @@ describe('useIncrementalGame achievementBaseline', () => {
     unmount()
   })
 
+  it('round-trips earned achievements and all lifetime counters through the public backup/restore methods', () => {
+    const fresh = createInitialGameState()
+    const achievements = {
+      earned: { helloWorld: true, pingOfDeath: true, rtfm: true },
+      counters: { ...fresh.achievements.counters, pings: 37, purges: 9, reformats: 3, longestSleepHours: 8 },
+    }
+    saveGameState({ ...fresh, achievements })
+    const { result, unmount } = renderHook(useIncrementalGame)
+    try {
+      const exported = result.current.exportSaveJson()
+      expect(JSON.parse(exported).achievements).toEqual(achievements)
+      act(() => { result.current.resetGame() })
+      expect(result.current.state.achievements.earned).toEqual({})
+      expect(result.current.state.achievements.counters.pings).toBe(0)
+      act(() => { expect(result.current.applyCloudSave(exported).ok).toBe(true) })
+      expect(result.current.state.achievements).toEqual(achievements)
+      expect(loadGameState().achievements).toEqual(achievements)
+      expect(result.current.achievementBaseline).toEqual({ epoch: 2, earned: achievements.earned, challengeIds: [] })
+      expect(JSON.parse(result.current.exportSaveJson()).achievements).toEqual(achievements)
+    } finally { unmount() }
+  })
+
+  it('rebaselines both Dev Mode transitions to the correct save without replaying existing unlocks', () => {
+    saveGameState(withEarned({ helloWorld: true }))
+    const { result, unmount } = renderHook(useIncrementalGame)
+    try {
+      act(() => { result.current.toggleDevMode() })
+      expect(result.current.achievementBaseline).toEqual({ epoch: 1, earned: {}, challengeIds: [] })
+      act(() => { result.current.applyDevStateJson(serializeSaveForExport(withEarned({ pingOfDeath: true }))) })
+      expect(result.current.achievementBaseline).toEqual({ epoch: 2, earned: { pingOfDeath: true }, challengeIds: [] })
+      act(() => { result.current.toggleDevMode() })
+      expect(result.current.achievementBaseline).toEqual({ epoch: 3, earned: { helloWorld: true }, challengeIds: [] })
+      act(() => { result.current.toggleDevMode() })
+      expect(result.current.achievementBaseline).toEqual({ epoch: 4, earned: { pingOfDeath: true }, challengeIds: [] })
+      expect(result.current.state.achievements.earned).toEqual({ pingOfDeath: true })
+    } finally { unmount() }
+  })
+
   it('keeps Dev Mode out of cloud backup and invalidates an in-flight restore after returning', () => {
     saveGameState(withEarned({ helloWorld: true }))
     const { result } = renderHook(useIncrementalGame)
