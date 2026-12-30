@@ -4,6 +4,7 @@ import * as legacyCurve from './foundryFillCurve.js'
 import * as legacyTuning from './factoryTuning.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './engine.js'
 import vectors from '../../packages/tens-engine/test/baseline-vectors.json'
+import { matchesGoldenCurve } from '../../packages/tens-engine/test/curve-golden-tolerance.mjs'
 
 describe('standalone TENS engine first-slice compatibility', () => {
   it('retains existing app imports and exact export identities', () => {
@@ -13,10 +14,11 @@ describe('standalone TENS engine first-slice compatibility', () => {
     expect(getFillMultiplierPercent).toBe(standalone.getFillMultiplierPercent)
   })
   it('replays the pre-extraction golden fill/tuning vectors through the app exports', () => {
+    const check = (actual, expected, speed) => expect(matchesGoldenCurve(actual, expected, speed), `speed ${speed}: ${actual} vs ${expected}`).toBe(true)
     for (const v of vectors.rows) {
-      expect(getFillCurveSeconds(v.start,v.end,v.capacity,v.rate,v.speed)).toBe(v.seconds)
-      expect(getFillCurveDelta(v.start,v.capacity,v.rate,v.elapsed,v.speed)).toBe(v.delta)
-      expect(getFillMultiplierPercent(v.from,v.speed)).toBe(v.multiplier)
+      check(getFillCurveSeconds(v.start,v.end,v.capacity,v.rate,v.speed),v.seconds,v.speed)
+      check(getFillCurveDelta(v.start,v.capacity,v.rate,v.elapsed,v.speed),v.delta,v.speed)
+      check(getFillMultiplierPercent(v.from,v.speed),v.multiplier,v.speed)
     }
     for (const v of vectors.tuning) {
       expect(legacyTuning.normalizeFactoryTuning(v.state)).toEqual(v.normalized)

@@ -21,7 +21,11 @@ new public visibility or external dependency is implied by this local package.
 Engine package versions and on-disk save schema versions are independent.
 The current package exports the same functions and numeric operations used by
 the old app imports. Preserve operation order, finite-number guards and result
-semantics; changes to formulas, state shapes or seed/rule versions require
+semantics. Golden vectors allow only eight relative machine-epsilon units
+for composed transcendental results, since JS runtimes can round the last
+bits of pow/log/expm1/log1p differently; ordinary speed-1 arithmetic, zeros,
+nulls, discrete tuning and actual app/package export identities stay exact.
+Changes to formulas, state shapes or seed/rule versions require
 explicit versioning and review. The package never reads a clock, storage or
 network. Future state transitions take elapsed time/timestamps/seeds explicitly.
 

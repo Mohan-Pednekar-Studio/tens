@@ -2,14 +2,26 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { getFillMultiplierPercent, getFillCurveSeconds, getFillCurveDelta, getFactoryTuningCost, normalizeFactoryTuning, normalizeFactoryTuningLevel } from '../src/index.js'
+import { matchesGoldenCurve } from './curve-golden-tolerance.mjs'
 const fixtures = JSON.parse(readFileSync(new URL('./baseline-vectors.json', import.meta.url), 'utf8'))
 
-test('all golden curve results exactly match the approved app source', () => {
+test('all golden curve results match the approved app source within the cross-runtime ULP bound', () => {
+  const check = (actual, expected, speed) => assert.ok(matchesGoldenCurve(actual, expected, speed), `speed ${speed}: ${actual} vs ${expected}`)
   for (const v of fixtures.rows) {
-    assert.equal(getFillMultiplierPercent(v.from,v.speed),v.multiplier)
-    assert.equal(getFillCurveSeconds(v.start,v.end,v.capacity,v.rate,v.speed),v.seconds)
-    assert.equal(getFillCurveDelta(v.start,v.capacity,v.rate,v.elapsed,v.speed),v.delta)
+    check(getFillMultiplierPercent(v.from,v.speed),v.multiplier,v.speed)
+    check(getFillCurveSeconds(v.start,v.end,v.capacity,v.rate,v.speed),v.seconds,v.speed)
+    check(getFillCurveDelta(v.start,v.capacity,v.rate,v.elapsed,v.speed),v.delta,v.speed)
   }
+})
+test('golden tolerance admits the observed runtime rounding only within a tight relative bound', () => {
+  const expected = 168.1792830507429
+  const adjacent = 168.17928305074292 // observed on Node 20/22 vs the Node 24 fixture
+  assert.equal(matchesGoldenCurve(adjacent, expected, 2),true)
+  assert.equal(matchesGoldenCurve(adjacent, expected, 1),false)
+  assert.equal(matchesGoldenCurve(expected * (1 + 32 * Number.EPSILON), expected, 2),false)
+  assert.equal(matchesGoldenCurve(Number.MIN_VALUE, 0, 2),false)
+  assert.equal(matchesGoldenCurve(0, null, 2),false)
+  assert.equal(matchesGoldenCurve(NaN, expected, 2),false)
 })
 test('all tuning costs and normalizations exactly match old saves', () => {
   for (const v of fixtures.tuning) {
