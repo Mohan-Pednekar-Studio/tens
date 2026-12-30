@@ -961,7 +961,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
                       ...(formatRate(baseTickSpeed) !== formatRate(effectiveTickSpeed) ? [`Base ${formatRate(baseTickSpeed)}s`] : []),
                       ...(tickspeedMultiplier > 1 ? [`Tier speed ×${formatRate(tickspeedMultiplier)}`] : []),
                       ...(globalTickspeedMultiplier > 1 ? [`Global speed ×${formatRate(globalTickspeedMultiplier)}`] : []),
-                      ...(isBoosted ? [getComputeBoostDescription(state.intro, tierIndex)] : []),
+                      ...(isBoosted ? [getComputeBoostDescription(state.intro, tierIndex, state)] : []),
                     ].join(' · ')}
                   />
                 </TierDetailsContent>

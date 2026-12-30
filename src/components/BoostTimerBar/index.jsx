@@ -1,6 +1,6 @@
 import Button, { ButtonContent } from 'components/Button'
-import { canForfeitComputeBoost, canReclaimComputeBoost, formatOfflineDuration, getComputeBoostLanes, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, isStackComputeBoostTurnAvailable } from 'game/engine'
-import { COMPUTE_BOOST_MAX_STACKS, TIER_DEFINITIONS } from 'game/layers'
+import { canForfeitComputeBoost, canReclaimComputeBoost, formatOfflineDuration, getComputeBoostLanes, getComputeBoostMaxStacks, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, isStackComputeBoostTurnAvailable } from 'game/engine'
+import { TIER_DEFINITIONS } from 'game/layers'
 import styled from 'styled-components'
 
 // The active Compute Boost timer bars, shared by the Power screen and the Byte Factory header: one lane per
@@ -133,8 +133,8 @@ const groupQueue = queue => {
 const BoostLaneRow = ({ lane, state, actions }) => {
   const { type, queue, remainingSeconds } = lane
   const display = COMPUTE_BOOST_DISPLAY[type] ?? { icon: '⚡', label: type }
-  const duration = getComputeBoostTierDurationSeconds(type, queue[0])
-  const multiplier = getComputeBoostTierMultiplier(type, queue[0])
+  const duration = getComputeBoostTierDurationSeconds(type, queue[0], state)
+  const multiplier = getComputeBoostTierMultiplier(type, queue[0], state)
   const groups = groupQueue(queue)
   const lastIndex = groups.length - 1
   return (
@@ -192,7 +192,7 @@ const BoostLaneRow = ({ lane, state, actions }) => {
                   aria-label={`stack the ${display.label} compute boost`}
                   disabled={!isStackComputeBoostTurnAvailable(state, type)}
                   onClick={() => actions.stackComputeBoost(type)}
-                  title={`Queue another ${formatPresetDuration(duration)} ${display.label} boost — up to ${COMPUTE_BOOST_MAX_STACKS}x`}
+                  title={`Queue another ${formatPresetDuration(duration)} ${display.label} boost — up to ${getComputeBoostMaxStacks(state)}x`}
                   type="button"
                   variant="prestige"
                 >

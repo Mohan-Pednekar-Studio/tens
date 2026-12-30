@@ -1,6 +1,5 @@
 import styled, { css, keyframes } from 'styled-components'
-import { formatOfflineDuration, getComputeBoostCoveredTierCount, getComputeBoostLanes, getFactoryTierBoostMultiplier } from 'game/engine'
-import { COMPUTE_BOOST_PRESETS } from 'game/layers'
+import { formatOfflineDuration, getComputeBoostCoveredTierCount, getComputeBoostLanes, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getFactoryTierBoostMultiplier } from 'game/engine'
 
 // Shared "this element is boosted" treatment for everything an active Compute Boost multiplies —
 // the Data Stream (tickIntroProduction) and the first getComputeBoostCoveredTierCount Factory tiers
@@ -22,15 +21,15 @@ export const isPoolBoosted = (intro, poolIndex) => poolIndex <= getComputeBoostC
 // Full sentence describing the boosts covering Factory tier `tierIndex` (0-based ladder index), or null when
 // none does. Multiplier = that tier's own summed multiplier; each lane shows its whole remaining time and
 // how many boosts wait behind the running one.
-export const getComputeBoostDescription = (intro, tierIndex = 0) => {
+export const getComputeBoostDescription = (intro, tierIndex = 0, state) => {
   const lanes = getComputeBoostLanes(intro).filter(lane => lane.queue[0] > tierIndex)
   if (lanes.length === 0) return null
   const parts = lanes.map(lane => {
     const waiting = lane.queue.length - 1
-    const total = lane.remainingSeconds + waiting * COMPUTE_BOOST_PRESETS[lane.type].durationSeconds
-    return `${COMPUTE_BOOST_LABELS[lane.type] ?? lane.type} ×${COMPUTE_BOOST_PRESETS[lane.type].multiplier} (${formatOfflineDuration(total)} left${waiting > 0 ? `, ${waiting} queued` : ''})`
+    const total = lane.remainingSeconds + waiting * getComputeBoostTierDurationSeconds(lane.type, lane.queue[0], state)
+    return `${COMPUTE_BOOST_LABELS[lane.type] ?? lane.type} ×${getComputeBoostTierMultiplier(lane.type, lane.queue[0], state)} (${formatOfflineDuration(total)} left${waiting > 0 ? `, ${waiting} queued` : ''})`
   })
-  return `Boosted ×${getFactoryTierBoostMultiplier(intro, tierIndex + 1)} production by Compute Boosts — ${parts.join(' + ')}`
+  return `Boosted ×${getFactoryTierBoostMultiplier(intro, tierIndex + 1, state)} production by Compute Boosts — ${parts.join(' + ')}`
 }
 
 const boostPulse = keyframes`

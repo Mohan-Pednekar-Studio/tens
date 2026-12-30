@@ -2318,6 +2318,23 @@ test('Power pre-selects the highest automated tier on arrival', () => {
   expect(within(screen.getByLabelText(/^cells tier$/i)).queryByLabelText(/^compute boost$/i)).not.toBeInTheDocument()
 })
 
+test('Power shows earned production, duration and queue capacity using real controls', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({
+    intro: { mainGameUnlocked: true, byteCreated: true, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
+      computeCores: 25, computeCoresEverEarned: 25, computeBoosts: { burst: { queue: [1], remainingSeconds: 660 } } },
+    achievements: { earned: { powerUser: true, turboButton: true, stackOverflow: true, coldFusion: true }, counters: {} },
+  })
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /open power/i }))
+  const turbo = screen.getByRole('button', { name: /queue turbo compute boost/i })
+  expect(turbo).toHaveTextContent('×22')
+  expect(turbo).toHaveTextContent('11m')
+  expect(turbo).toHaveAttribute('title', expect.stringContaining('up to 20x'))
+  expect(screen.getByRole('button', { name: /activate balanced compute boost/i })).toHaveTextContent('×5.5')
+  expect(screen.getByRole('button', { name: /activate eco compute boost/i })).toHaveTextContent('×2.2')
+})
+
 test('Auto Boost needs no purchase: its preset preference appears on Firmware (not Power) once any charge is automated', async () => {
   seedMainGameState({
     intro: { mainGameUnlocked: true, byteCreated: true, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY },

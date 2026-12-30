@@ -13502,9 +13502,11 @@ describe('Compute Boost lanes', () => {
     const mid = tickComputeBoost(d + 10)(state)
     const [lane] = getComputeBoostLanes(mid.intro)
     expect(lane.queue).toEqual([2])
-    expect(lane.remainingSeconds).toBe(d - 10)
-    expect(getFactoryTierBoostMultiplier(mid.intro, 2)).toBe(P.burst.multiplier)
-    expect(getComputeBoostLanes(tickComputeBoost(d)(mid).intro)).toEqual([])
+    // First head already started at the base duration. Power user is earned
+    // during activation, so the second head starts at the earned duration.
+    expect(lane.remainingSeconds).toBe(d * 1.1 - 10)
+    expect(getFactoryTierBoostMultiplier(mid.intro, 2, mid)).toBe(22)
+    expect(getComputeBoostLanes(tickComputeBoost(d * 1.1)(mid).intro)).toEqual([])
   })
 
   it('lanes tick independently', () => {
@@ -13519,9 +13521,14 @@ describe('Compute Boost lanes', () => {
   })
 
   it('caps a lane at COMPUTE_BOOST_MAX_STACKS and no-ops without a token', () => {
-    let state = withIntro({ computeCores: COMPUTE_BOOST_MAX_STACKS + 2 })
-    for (let i = 0; i < COMPUTE_BOOST_MAX_STACKS + 2; i += 1) state = activateComputeBoost('standard', 1)(state)
-    expect(getComputeBoostLanes(state.intro)[0].queue).toHaveLength(COMPUTE_BOOST_MAX_STACKS)
+    let state = withIntro({ computeCores: 22 })
+    for (let i = 0; i < 9; i += 1) state = activateComputeBoost('standard', 1)(state)
+    expect(boostEngine.getComputeBoostMaxStacks(state)).toBe(COMPUTE_BOOST_MAX_STACKS)
+    state = activateComputeBoost('standard', 1)(state)
+    expect(boostEngine.isAchievementEarned(state, 'stackOverflow')).toBe(true)
+    expect(boostEngine.getComputeBoostMaxStacks(state)).toBe(20)
+    for (let i = 0; i < 12; i += 1) state = activateComputeBoost('standard', 1)(state)
+    expect(getComputeBoostLanes(state.intro)[0].queue).toHaveLength(20)
     expect(state.intro.computeCores).toBe(2)
     const empty = withIntro({ computeCores: 0 })
     expect(activateComputeBoost('burst', 1)(empty)).toBe(empty)

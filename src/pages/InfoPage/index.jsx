@@ -3,7 +3,7 @@ import FactoryFundingFlow from 'components/FactoryFundingFlow'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
-import { getAchievementEffect, getFoundrySpeedMaximum, getFlopsRatePerUnit, getOfflineProgressPolicy } from 'game/engine'
+import { getComputeBoostMaxStacks, getComputeBoostTierMultiplier, getComputeBoostTierDurationSeconds, getComputeBoostPoolBonusPercent, getAchievementEffect, getFoundrySpeedMaximum, getFlopsRatePerUnit, getOfflineProgressPolicy } from 'game/engine'
 import { Children, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   formatAmount,
@@ -18,8 +18,6 @@ import {
   TIER_UNLOCK_PREV_LEVEL_REQUIREMENT,
 } from 'game/engine'
 import {
-  COMPUTE_BOOST_MAX_STACKS,
-  COMPUTE_BOOST_PRESETS,
   COMPUTE_ENTITY_CAP,
   COMPUTE_ENTITY_AUTO_MERGE_CAP,
   COMPUTE_MERGE_RATIO,
@@ -966,24 +964,24 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               the first three, …).
             </li>
             <li>
-              Turbo ×{COMPUTE_BOOST_PRESETS.burst.multiplier} for{' '}
-              {formatOfflineDuration(COMPUTE_BOOST_PRESETS.burst.durationSeconds)}; Balanced ×
-              {COMPUTE_BOOST_PRESETS.standard.multiplier} for{' '}
-              {formatOfflineDuration(COMPUTE_BOOST_PRESETS.standard.durationSeconds)}; Eco ×
-              {COMPUTE_BOOST_PRESETS.sustain.multiplier} for{' '}
-              {formatOfflineDuration(COMPUTE_BOOST_PRESETS.sustain.durationSeconds)}.
+              Turbo ×{getComputeBoostTierMultiplier('burst', 1, state)} for{' '}
+              {formatOfflineDuration(getComputeBoostTierDurationSeconds('burst', 1, state))}; Balanced ×
+              {getComputeBoostTierMultiplier('standard', 1, state)} for{' '}
+              {formatOfflineDuration(getComputeBoostTierDurationSeconds('standard', 1, state))}; Eco ×
+              {getComputeBoostTierMultiplier('sustain', 1, state)} for{' '}
+              {formatOfflineDuration(getComputeBoostTierDurationSeconds('sustain', 1, state))}.
             </li>
             <li>
               A boost also multiplies the Byte generator’s production and speeds up the matching
               Storage pools’ Staging (pool N for Factory tier N) by +
-              {COMPUTE_BOOST_PRESETS.burst.poolBonusPercent}% / +
-              {COMPUTE_BOOST_PRESETS.standard.poolBonusPercent}% / +
-              {COMPUTE_BOOST_PRESETS.sustain.poolBonusPercent}% for Turbo / Balanced / Eco.
+              {getComputeBoostPoolBonusPercent('burst', state)}% / +
+              {getComputeBoostPoolBonusPercent('standard', state)}% / +
+              {getComputeBoostPoolBonusPercent('sustain', state)}% for Turbo / Balanced / Eco.
             </li>
             <li>
               Boosts of different multipliers (Turbo, Balanced, Eco) run <strong>in parallel</strong> and
               their multipliers add up. Boosts of the same multiplier <strong>queue</strong> (up to{' '}
-              {COMPUTE_BOOST_MAX_STACKS}): the running one is never interrupted, and the waiting ones
+              {getComputeBoostMaxStacks(state)}): the running one is never interrupted, and the waiting ones
               run afterwards, strongest (broadest tier) first.
             </li>
             <li>

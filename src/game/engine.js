@@ -2400,7 +2400,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     const challengeProductionMultiplier = getChallengeProductionMultiplier(stateAfterAutobuyers, tier.id)
     // Compute Boost lanes (see getFactoryTierBoostMultiplier) add up on the Factory tiers they cover —
     // Memory gets them too (see tickIntroProduction); a tier no lane covers stays at 1.
-    const computeBoostMultiplier = getFactoryTierBoostMultiplier(stateAfterAutobuyers.intro, TIER_INDEX_BY_ID[tier.id] + 1)
+    const computeBoostMultiplier = getFactoryTierBoostMultiplier(stateAfterAutobuyers.intro, TIER_INDEX_BY_ID[tier.id] + 1, stateAfterAutobuyers)
     const flopsBoostMultiplier = getComputeFlopsTierProductionMultiplier(stateAfterAutobuyers, tier.id)
     const scaleUpMultiplier = getTierScaleUpMultiplier(stateAfterAutobuyers, tier.id)
     const firstRunMultiplier = getFirstRunMultiplier(stateAfterAutobuyers, tier.id)
@@ -2742,7 +2742,7 @@ export const getMoneyPerSecond = state => {
     * getFirstRunMultiplier(state, tier.id)
     * (flatRate ? 1 : getPurchaseMilestoneMultiplier(state.purchaseLevels?.[tier.id] ?? 1, getLevelMultiplierBase(state)))
     * getChallengeProductionMultiplier(state, tier.id)
-    * getFactoryTierBoostMultiplier(state.intro, TIER_INDEX_BY_ID[tier.id] + 1)
+    * getFactoryTierBoostMultiplier(state.intro, TIER_INDEX_BY_ID[tier.id] + 1, state)
     * getComputeFlopsTierProductionMultiplier(state, tier.id))
   return perDelivery * BITS_PER_BYTE / getEffectiveTierTickSpeedSeconds(state, tier.id)
 }
@@ -3115,12 +3115,12 @@ export const getDataStreamTapMultiplier = intro =>
 
 export const getDataStreamEffectMultiplier = intro => getDataStreamMultiplierPercent(intro) / 100
 
-const getDataStreamUncurvedRate = intro =>
-  getIntroProductionRate(intro) * getComputeBoostMultiplier(intro) * getDataStreamTapMultiplier(intro)
+const getDataStreamUncurvedRate = (intro, state) =>
+  getIntroProductionRate(intro) * getComputeBoostMultiplier(intro, state) * getDataStreamTapMultiplier(intro)
 
 // Instantaneous delivery. Production integrates the same curve over elapsed time.
-export const getDataStreamDeliveredRate = intro =>
-  getDataStreamUncurvedRate(intro) * getDataStreamEffectMultiplier(intro)
+export const getDataStreamDeliveredRate = (intro, state) =>
+  getDataStreamUncurvedRate(intro, state) * getDataStreamEffectMultiplier(intro)
 
 export const isIntroUpgradePacingActive = intro =>
   intro?.byteCreated && !intro.mainGameUnlocked && intro.capacity < INTRO_DISK_UNLOCK_CAPACITY
@@ -3666,7 +3666,7 @@ export const getPoolTapMultiplier = (state, poolIndex) =>
   1 + getPoolTapBonusPercent(state, poolIndex) / 100
 
 const getPoolRefillMultiplier = (state, poolIndex) =>
-  getComputeBoostPoolMultiplier(state.intro, poolIndex) * getPoolTapMultiplier(state, poolIndex)
+  getComputeBoostPoolMultiplier(state.intro, poolIndex, state) * getPoolTapMultiplier(state, poolIndex)
 
 export const getPoolEffectMultiplier = (state, poolIndex) =>
   (getPoolMultiplierPercent(state, poolIndex) / 100) * getPoolRefillMultiplier(state, poolIndex)
@@ -4772,7 +4772,7 @@ export const tickIntroProduction = elapsedSeconds => state => {
   const remainderKey = quantum === 1 ? 'bitsRemainder' : 'byteCreditRemainder'
   const pending = intro[remainderKey] ?? 0
   if (bits >= capacity) return pending === 0 ? state : { ...state, intro: { ...intro, [remainderKey]: 0 } }
-  const rate = getDataStreamUncurvedRate(intro)
+  const rate = getDataStreamUncurvedRate(intro, state)
   if (!(rate > 0)) return state
   const speed = getFoundrySpeed(intro)
   const accrued = Math.min(capacity, bits + pending)
@@ -7439,17 +7439,23 @@ const isValidComputeBoostTier = tierIndex => Number.isInteger(tierIndex) && tier
 export const getComputeBoostTierField = tierIndex =>
   isValidComputeBoostTier(tierIndex) ? COMPUTE_BOOST_TIER_FIELDS[tierIndex - 1] : null
 
-export const getComputeBoostTierMultiplier = (boostType, tierIndex) => {
+export const getComputeBoostTierMultiplier = (boostType, tierIndex, state) => {
   const preset = COMPUTE_BOOST_PRESETS[boostType]
   if (!preset || !isValidComputeBoostTier(tierIndex)) return 0
-  return preset.multiplier
+  return preset.multiplier * getAchievementEffect(state, boostType === 'burst' ? 'boostTurboPower' : 'boostBalancedEcoPower')
 }
 
-export const getComputeBoostTierDurationSeconds = (boostType, tierIndex) => {
+export const getComputeBoostTierDurationSeconds = (boostType, tierIndex, state) => {
   const preset = COMPUTE_BOOST_PRESETS[boostType]
   if (!preset || !isValidComputeBoostTier(tierIndex)) return 0
-  return preset.durationSeconds
+  return Math.round(preset.durationSeconds * getAchievementEffect(state, 'boostDuration'))
 }
+
+export const getComputeBoostPoolBonusPercent = (boostType, state) =>
+  Math.round((COMPUTE_BOOST_PRESETS[boostType]?.poolBonusPercent ?? 0) * getAchievementEffect(state, 'boostPoolBonus'))
+
+export const getComputeBoostMaxStacks = state =>
+  COMPUTE_BOOST_MAX_STACKS * getAchievementEffect(state, 'boostStackCapacity')
 
 const getLegacyComputeBoostLane = intro => {
   const type = intro?.computeBoostType ?? null
@@ -7493,14 +7499,14 @@ const writeComputeBoostLanes = (state, lanes) => {
 }
 
 // Production multiplier for Memory / the Data Stream: every running lane's multiplier summed, 1 while none runs.
-export const getComputeBoostMultiplier = intro =>
-  getComputeBoostLanes(intro).reduce((sum, lane) => sum + COMPUTE_BOOST_PRESETS[lane.type].multiplier, 0) || 1
+export const getComputeBoostMultiplier = (intro, state) =>
+  getComputeBoostLanes(intro).reduce((sum, lane) => sum + getComputeBoostTierMultiplier(lane.type, lane.queue[0], state), 0) || 1
 
 // Production multiplier for Factory tier `tierNumber` (1-based): the multipliers of every running lane
 // whose head covers it, summed; 1 when none does.
-export const getFactoryTierBoostMultiplier = (intro, tierNumber) =>
+export const getFactoryTierBoostMultiplier = (intro, tierNumber, state) =>
   getComputeBoostLanes(intro).reduce(
-    (sum, lane) => sum + (lane.queue[0] >= tierNumber ? COMPUTE_BOOST_PRESETS[lane.type].multiplier : 0),
+    (sum, lane) => sum + (lane.queue[0] >= tierNumber ? getComputeBoostTierMultiplier(lane.type, lane.queue[0], state) : 0),
     0,
   ) || 1
 
@@ -7510,9 +7516,9 @@ export const getComputeBoostCoveredTierCount = intro =>
 
 // Fill-speed multiplier for one Storage pool's buffer (pool N ↔ Factory tier N): 1 + the summed
 // `poolBonusPercent` (+200% / +50% / +10%) of every running lane covering it.
-export const getComputeBoostPoolMultiplier = (intro, poolIndex) =>
+export const getComputeBoostPoolMultiplier = (intro, poolIndex, state) =>
   1 + getComputeBoostLanes(intro).reduce(
-    (sum, lane) => sum + (lane.queue[0] >= poolIndex ? (COMPUTE_BOOST_PRESETS[lane.type].poolBonusPercent ?? 0) : 0),
+    (sum, lane) => sum + (lane.queue[0] >= poolIndex ? getComputeBoostPoolBonusPercent(lane.type, state) : 0),
     0,
   ) / 100
 
@@ -7522,7 +7528,7 @@ export const canActivateComputeBoost = (state, boostType, tierIndex) => {
   if (!COMPUTE_BOOST_PRESETS[boostType]) return false
   const field = getComputeBoostTierField(tierIndex)
   if (!field) return false
-  if ((getComputeBoostLane(state.intro, boostType)?.queue.length ?? 0) >= COMPUTE_BOOST_MAX_STACKS) return false
+  if ((getComputeBoostLane(state.intro, boostType)?.queue.length ?? 0) >= getComputeBoostMaxStacks(state)) return false
   return (state.intro[field] ?? 0) >= 1
 }
 
@@ -7593,7 +7599,7 @@ const activateComputeBoostCore = (boostType, tierIndex) => state => {
     queue.splice(at, 0, tierIndex)
     nextLane = { ...lane, queue }
   } else {
-    nextLane = { type: boostType, queue: [tierIndex], remainingSeconds: getComputeBoostTierDurationSeconds(boostType, tierIndex) }
+    nextLane = { type: boostType, queue: [tierIndex], remainingSeconds: getComputeBoostTierDurationSeconds(boostType, tierIndex, state) }
   }
   const next = writeComputeBoostLanes(state, [...lanes.filter(l => l !== lane), nextLane])
   return { ...next, intro: { ...next.intro, [field]: (state.intro[field] ?? 0) - 1 } }
@@ -7617,7 +7623,7 @@ export const tickComputeBoost = elapsedSeconds => state => {
     while (remaining <= 0 && queue.length > 0) {
       queue = queue.slice(1)
       if (queue.length === 0) break
-      remaining += getComputeBoostTierDurationSeconds(lane.type, queue[0])
+      remaining += getComputeBoostTierDurationSeconds(lane.type, queue[0], state)
     }
     if (queue.length > 0) nextLanes.push({ type: lane.type, queue, remainingSeconds: remaining })
   }
@@ -8274,7 +8280,7 @@ const capturePausedFactory = (state, challengeId) => ({
   computeBoosts: snapshotComputeBoosts(state.intro),
 })
 
-export const normalizePausedFactory = (paused, challengeId) => {
+export const normalizePausedFactory = (paused, challengeId, state) => {
   const isRecord = value => value && typeof value === 'object' && !Array.isArray(value)
   const validNumber = value => Number.isFinite(value) && value >= 0
   if (!isChallengeLive(challengeId) || paused?.challengeId !== challengeId ||
@@ -8300,7 +8306,7 @@ export const normalizePausedFactory = (paused, challengeId) => {
     dividendCycleSeconds: readField(paused.dividendCycleSeconds, null),
     cumulativeBoost: readField(paused.cumulativeBoost, defaults.computeFlops.cumulativeBoost),
     computeBoosts: Object.fromEntries(getComputeBoostLanes({ computeBoosts: paused.computeBoosts })
-      .filter(({ queue, remainingSeconds }) => queue.length <= COMPUTE_BOOST_MAX_STACKS
+      .filter(({ queue, remainingSeconds }) => queue.length <= (state?.achievements?.earned?.stackOverflow ? COMPUTE_BOOST_MAX_STACKS * 2 : COMPUTE_BOOST_MAX_STACKS)
         && queue.every(isValidComputeBoostTier) && validNumber(remainingSeconds))
       .map(({ type, queue, remainingSeconds }) => [type, { queue, remainingSeconds }])),
   }
