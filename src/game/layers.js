@@ -344,11 +344,14 @@ export const GOOGOL_SLEEP_SPEED_MULTIPLIER = 0.6
 export const HIBERNATE_FULL_SPEED_THRESHOLD_SECONDS = 60 * 60
 // Each effect kind: its base value and how earned values combine ('min' / 'max' keep the best; replacing series
 // use 'min' or 'max' in the improving direction). Trial runs (state.runLevers) and the feature off read the base.
+export const ACHIEVEMENT_AUTOMATION_INTERVAL_FACTOR = 0.9
 export const ACHIEVEMENT_EFFECT_KINDS = {
   pingDecay: { base: FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, combine: 'min' },
   pingTap: { base: FILL_MULTIPLIER_TAP_BONUS_PERCENT, combine: 'max' },
   flopsRate: { base: 1, combine: 'add' },
   hyperscalerRate: { base: 1, combine: 'add' },
+  tierAutobuyerInterval: { base: 1, combine: 'multiply' },
+  globalAutomationInterval: { base: 1, combine: 'multiply' },
   sleepSpeed: { base: OFFLINE_PROGRESS_SPEED_MULTIPLIER, combine: 'max' },
   sleepFullSpeed: { base: OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, combine: 'max' },
   ...Object.fromEntries(TIER_DEFINITIONS.slice(1).map(tier => [`${tier.id}Output`, { base: 1, combine: 'max' }])),
@@ -458,7 +461,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'hibernate', name: 'Hibernate', group: 'firstPurge', trigger: 'Stay away for 24 hours in one go', short: '24 h away', shortBonus: 'Full-speed Sleep mode up to 1 h', bonus: 'Full speed and no notice for up to 1 h.', effect: { kind: 'sleepFullSpeed', value: HIBERNATE_FULL_SPEED_THRESHOLD_SECONDS }, progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 24 } },
   { id: 'startAllOver', name: 'Wait, do I start all over?', group: 'firstPurge', trigger: 'Purge for the first time', short: 'Purge', condition: { kind: 'lifetimePurges', min: 1 } },
   { id: 'tenTypes', name: 'There are 10 types of people', group: 'firstPurge', trigger: 'Purge at least 2 times', short: 'Purge ×2', condition: { kind: 'lifetimePurges', min: 2 } },
-  { id: 'scriptKiddie', name: 'Script kiddie', group: 'firstPurge', trigger: 'Unlock your first autobuyer', short: 'First autobuyer', condition: { kind: 'autobuyers', mode: 'any' } },
+  { id: 'scriptKiddie', name: 'Script kiddie', group: 'firstPurge', trigger: 'Unlock your first autobuyer', short: 'First autobuyer', shortBonus: 'Tier autobuyer interval ×0.9', bonus: 'Tier autobuyer intervals 10% shorter', effect: { kind: 'tierAutobuyerInterval', value: ACHIEVEMENT_AUTOMATION_INTERVAL_FACTOR }, condition: { kind: 'autobuyers', mode: 'any' } },
   {
     id: 'jumpTheQueue', name: 'Jump the Queue', group: 'firstPurge',
     reveal: { kind: 'autobuyers', mode: 'any' },
@@ -472,7 +475,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'hex10', name: '0x10', group: 'firstPurge', trigger: 'Purge at least 16 times', short: 'Purge ×16',
     shortBonus: 'Purge Dividend level 1, free', bonus: 'Unlocks a 10% Purge Dividend',
     condition: { kind: 'lifetimePurges', min: PURGE_DIVIDEND_UNLOCK_PURGES } },
-  { id: 'cronJob', name: 'Cron job', group: 'firstPurge', trigger: 'Unlock every tier autobuyer', short: 'All autobuyers', condition: { kind: 'autobuyers', mode: 'all' } },
+  { id: 'cronJob', name: 'Cron job', group: 'firstPurge', trigger: 'Unlock every tier autobuyer', short: 'All autobuyers', shortBonus: 'Tier autobuyer interval ×0.9', bonus: 'Tier autobuyer intervals 10% shorter', effect: { kind: 'tierAutobuyerInterval', value: ACHIEVEMENT_AUTOMATION_INTERVAL_FACTOR }, condition: { kind: 'autobuyers', mode: 'all' } },
   { id: 'noHands', name: 'Look ma, no hands', group: 'secrets', secret: true, trigger: 'Purge with no manual tier purchase', short: 'Hands-free Purge', shortBonus: "A round of applause. No hands involved.", condition: { kind: 'counter', key: 'handsFreePurges', min: 1 } },
   { id: 'stillClicker', name: "Oh, it's still a clicker game!", group: 'secrets', secret: true, trigger: 'Ping while every tier autobuyer is unlocked', short: 'Ping, all automated', shortBonus: "A mouse click, signed by the mouse", condition: { kind: 'counter', key: 'automatedPings', min: 1 } },
   // Late Purge layer (#1051).
@@ -488,10 +491,10 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'functionRow', name: 'Function row', group: 'factoryChallenges', trigger: 'Complete F1–F12', short: 'Complete F1–F12', shortBonus: 'No points. Still worth a star.', condition: { kind: 'challengeMilestone', check: 'completedRange', from: 1, to: 12 } },
   { id: 'f13Exists', name: 'F13 exists, apparently', group: 'factoryChallenges', trigger: 'Complete any challenge past F12', short: 'Complete F13+', shortBonus: 'No points. Still worth a star.', condition: { kind: 'challengeMilestone', check: 'completedAbove', number: 12 } },
   { id: 'brokenPencil', name: 'Broken Pencil', group: 'factoryChallenges', trigger: 'Win a Factory challenge you have already beaten', short: 'Win a repeated Factory challenge', shortBonus: 'No points. Still worth a star.', condition: { kind: 'counter', key: 'factoryChallengeRepeatWin', min: 1 } },
-  { id: 'whileTrue', name: 'while (true)', group: 'latePurge', trigger: 'Run Auto-Purge at a 1 second interval', short: 'Auto-Purge 1 s', condition: { kind: 'fastAutoPurge' } },
+  { id: 'whileTrue', name: 'while (true)', group: 'latePurge', trigger: 'Upgrade Auto-Purge to a 1 second interval', short: 'Upgrade Auto-Purge to 1 s', shortBonus: 'Global automation interval ×0.9', bonus: 'Global automation intervals 10% shorter', effect: { kind: 'globalAutomationInterval', value: ACHIEVEMENT_AUTOMATION_INTERVAL_FACTOR }, condition: { kind: 'fastAutoPurge' } },
   { id: 'notABug', name: "It's not a bug, it's a feature", group: 'latePurge', trigger: 'Pass 1 Googol Bytes in Overflow mode', short: 'Googol in Overflow', reveal: { kind: 'fastAutoPurge' }, condition: { kind: 'overflowPastGoogol' } },
   { id: 'bit64', name: '64-bit upgrade', group: 'latePurge', trigger: 'Purge at least 64 times', short: 'Purge ×64', condition: { kind: 'lifetimePurges', min: 64 } },
-  { id: 'devOps', name: 'DevOps', group: 'latePurge', trigger: 'Unlock every global automation', short: 'Unlock every automation', condition: { kind: 'allGlobalAutomations' } },
+  { id: 'devOps', name: 'DevOps', group: 'latePurge', trigger: 'Unlock every global automation', short: 'Unlock every automation', shortBonus: 'Global automation interval ×0.9', bonus: 'Global automation intervals 10% shorter', effect: { kind: 'globalAutomationInterval', value: ACHIEVEMENT_AUTOMATION_INTERVAL_FACTOR }, condition: { kind: 'allGlobalAutomations' } },
   { id: 'someoneElsesComputer', name: "The cloud is just someone else's computer", group: 'latePurge', trigger: 'Buy your first Supercloud', short: 'First Supercloud', reveal: { kind: 'computeFlopsPageUnlocked' }, shortBonus: 'Flops rate +10%', bonus: 'Owned Compute units accrue Flops 10% faster', effect: { kind: 'flopsRate', value: 0.1 }, condition: { kind: 'superCloudOwned' } },
   // Reboot (#1051).
   { id: 'offAndOn', name: 'Have you tried turning it off and on again?', group: 'reboot', trigger: 'Reboot for the first time', short: 'Reboot', shortBonus: 'Hyperscaler rate +10%', bonus: 'Hyperscalers accrue Flops 10% faster', effect: { kind: 'hyperscalerRate', value: 0.1 }, condition: { kind: 'eraCount', min: 1 } },

@@ -1305,7 +1305,7 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'doublePpLevel': return (state.prestigeDoublePpLevel ?? 0) >= condition.min
     case 'onePowerPerPp': return getPrestigePowersPerPp(state.prestigeDoublePpLevel ?? 0) <= 1
     case 'googolReached': return (state.resources?.[MONEY_ID] ?? 0) >= PURGE_THRESHOLD || getLifetimePurges(state) > 0 || (state.era?.count ?? 0) > 0
-    case 'fastAutoPurge': return (state.autoPurge ?? null) !== null && getAutomationIntervalSeconds(state, 'purge') <= OVERFLOW_MODE_MAX_INTERVAL_SECONDS
+    case 'fastAutoPurge': return (state.autoPurge ?? null) !== null && getPurchasedAutomationIntervalSeconds(state, 'purge') <= OVERFLOW_MODE_MAX_INTERVAL_SECONDS
     case 'overflowPastGoogol': return (state.achievements?.counters?.overflowPurges ?? 0) >= 1 || (isOverflowModeUnlocked(state) && (state.resources?.[MONEY_ID] ?? 0) >= PURGE_THRESHOLD)
     case 'superCloudOwned': return (state.computeFlops?.owned?.flop10 ?? 0) >= 1
     case 'computeFlopsPageUnlocked': return isComputeFlopsPageRevealed(state)
@@ -1713,7 +1713,7 @@ export const getAutoPurgeAttemptRate = state => 1 / getAutomationIntervalSeconds
 export const isOverflowModeUnlocked = state =>
   Boolean(state.purge?.unboundedUnlocked)
   || ((state.autoPurge ?? null) !== null
-    && getAutomationIntervalSeconds(state, 'purge') <= OVERFLOW_MODE_MAX_INTERVAL_SECONDS)
+    && getPurchasedAutomationIntervalSeconds(state, 'purge') <= OVERFLOW_MODE_MAX_INTERVAL_SECONDS)
 
 // F9 Bit Rot: corruption (Bits) of the current cycle — 0 through the grace period, then exponential, capped.
 export const getBitRotCorruption = state => {
@@ -7752,8 +7752,11 @@ export const getAutobuyerIntervalMaxLevel = tierId =>
 export const getAutobuyerIntervalSecondsAtLevel = (tierId, level) =>
   Math.max(AUTOBUYER_MIN_INTERVAL_SECONDS, getAutobuyerBaseIntervalSeconds(tierId) * AUTOBUYER_INTERVAL_MULTIPLIER ** level)
 
-export const getAutobuyerIntervalSeconds = (state, tierId) =>
+export const getPurchasedAutobuyerIntervalSeconds = (state, tierId) =>
   getAutobuyerIntervalSecondsAtLevel(tierId, state.autobuyerIntervalLevels?.[tierId] ?? 0)
+
+export const getAutobuyerIntervalSeconds = (state, tierId) =>
+  Math.max(AUTOBUYER_MIN_INTERVAL_SECONDS, getPurchasedAutobuyerIntervalSeconds(state, tierId) * getAchievementEffect(state, 'tierAutobuyerInterval'))
 
 // Speed upgrades continue past the interval floor (getAutobuyerIntervalMaxLevel): each extra level doubles
 // the whole levels one autobuyer attempt may buy — 1 at/below the floor, then 2, 4, 8, … (see
@@ -7813,7 +7816,7 @@ export const buyAutobuyerIntervalUpgrade = tierId => state => {
     purge: { ...latched.purge, points: latched.purge.points - cost },
     autobuyerIntervalLevels: { ...latched.autobuyerIntervalLevels, [tierId]: level + 1 },
   }
-  return markFastAutobuyerUpgrade(next, getAutobuyerIntervalSeconds(state, tierId), getAutobuyerIntervalSeconds(next, tierId))
+  return markFastAutobuyerUpgrade(next, getPurchasedAutobuyerIntervalSeconds(state, tierId), getPurchasedAutobuyerIntervalSeconds(next, tierId))
 }
 
 const getIntervalMaxLevelForBase = baseSeconds =>
@@ -7821,11 +7824,13 @@ const getIntervalMaxLevelForBase = baseSeconds =>
 
 // Global automation interval chains (speedUp / scaleUp / restage / overclock / purge): AUTOMATION_INTERVAL_CONFIG.
 export const getAutomationIntervalMaxLevel = key => getIntervalMaxLevelForBase(AUTOMATION_INTERVAL_CONFIG[key].baseSeconds)
-export const getAutomationIntervalSeconds = (state, key) =>
+export const getPurchasedAutomationIntervalSeconds = (state, key) =>
   Math.max(
     AUTOBUYER_MIN_INTERVAL_SECONDS,
     AUTOMATION_INTERVAL_CONFIG[key].baseSeconds * AUTOBUYER_INTERVAL_MULTIPLIER ** (state.automationIntervalLevels?.[key] ?? 0),
   )
+export const getAutomationIntervalSeconds = (state, key) =>
+  Math.max(AUTOBUYER_MIN_INTERVAL_SECONDS, getPurchasedAutomationIntervalSeconds(state, key) * getAchievementEffect(state, 'globalAutomationInterval'))
 export const getAutomationIntervalUpgradeCost = (key, level) =>
   siCleanSeriesCost(AUTOMATION_INTERVAL_CONFIG[key].baseCost, level)
 
@@ -7857,7 +7862,7 @@ export const buyAutomationIntervalUpgrade = key => state => {
     automationIntervalLevels: { ...latched.automationIntervalLevels, [key]: level + 1 },
   }
   if (key !== 'speedUp') return next // Reset automations are not autobuyers.
-  return markFastAutobuyerUpgrade(next, getAutomationIntervalSeconds(state, key), getAutomationIntervalSeconds(next, key))
+  return markFastAutobuyerUpgrade(next, getPurchasedAutomationIntervalSeconds(state, key), getPurchasedAutomationIntervalSeconds(next, key))
 }
 
 // Per-tier tickspeed autobuyer chain: TIER_TICKSPEED_INTERVAL_CONFIG.

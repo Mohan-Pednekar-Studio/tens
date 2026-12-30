@@ -15,6 +15,7 @@ export const getAchievementEffect = (state, kind) => {
   for (const def of definitionsByKind[kind] ?? []) {
     if (!state?.achievements?.earned?.[def.id]) continue
     if (combine === 'add') value += def.effect.value
+    else if (combine === 'multiply') value *= def.effect.value
     else value = combine === 'min' ? Math.min(value, def.effect.value) : Math.max(value, def.effect.value)
   }
   return value

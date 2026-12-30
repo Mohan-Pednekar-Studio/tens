@@ -2787,7 +2787,8 @@ test('Auto-Prestige is active from Purge 128 and its row carries the interval an
   render(<App />)
   await openPerksTab(user, /open upgrades/i)
 
-  expect(screen.getByLabelText(/^auto purge row$/i)).toHaveTextContent('1024s')
+  // Purge 128 unlocked every global automation, earning DevOps: 1024s × 0.9 → displayed 922s.
+  expect(screen.getByLabelText(/^auto purge row$/i)).toHaveTextContent('922s')
   expect(screen.getByRole('button', { name: /upgrade auto purge speed to level 1 for 64 purge points/i })).toBeInTheDocument()
 })
 

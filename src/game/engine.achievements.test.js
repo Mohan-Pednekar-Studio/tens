@@ -16,7 +16,7 @@ import {
   getAchievementShortRequirement,
   getAchievementShortReward,
   buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade,
-  getAutobuyerIntervalSeconds, getAutobuyerIntervalMaxLevel, getAutomationIntervalSeconds, getTierTickspeedIntervalSeconds,
+  getAutobuyerIntervalSeconds, getPurchasedAutobuyerIntervalSeconds, getAutobuyerIntervalMaxLevel, getAutobuyerBulkLevels, getAutomationIntervalSeconds, getPurchasedAutomationIntervalSeconds, getTierTickspeedIntervalSeconds, isOverflowModeUnlocked,
   buyTickspeedMultiplier, createInitialGameState, detectAchievements, eraGame, getCompletedAchievementGroups,
   getLevelMultiplierBase, getScaleUpRequirement, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
   activateComputeBoost, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
@@ -547,9 +547,9 @@ describe('secret achievements', () => {
     expect(isAchievementEarned(withEasterEggCounter(key)(base()), id)).toBe(true)
   })
   it.each([
-    ['Factory', 'tierAutobuyer', 'tier01', 'autobuyerIntervalLevels', 20, buyAutobuyerIntervalUpgrade, getAutobuyerIntervalSeconds],
+    ['Factory', 'tierAutobuyer', 'tier01', 'autobuyerIntervalLevels', 20, buyAutobuyerIntervalUpgrade, getPurchasedAutobuyerIntervalSeconds],
     ['tier Speed Up', 'tierTickspeed', 'tier01', 'tierTickspeedIntervalLevels', 47, buyTierTickspeedIntervalUpgrade, getTierTickspeedIntervalSeconds],
-    ['global Speed Up', 'global', 'speedUp', 'automationIntervalLevels', 20, buyAutomationIntervalUpgrade, getAutomationIntervalSeconds],
+    ['global Speed Up', 'global', 'speedUp', 'automationIntervalLevels', 20, buyAutomationIntervalUpgrade, getPurchasedAutomationIntervalSeconds],
   ])('Blink of an eye needs a successful %s autobuyer interval upgrade', (_name, kind, key, field, level, purchase, interval) => {
     const start = base()
     const gate = CHALLENGE_DEFINITIONS.find(def => def.automation?.kind === kind && def.automation.key === key)
@@ -706,6 +706,43 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     expect(rewarded.lowerTier).toBe(Math.floor(control.lowerTier * 1.1))
     expect(rewarded.money).toBe(control.money)
     expect(delivery('tier02Bought', {})).toEqual(delivery('tier03Bought', {}))
+  })
+  it('interval rewards multiply within their own families, preserve paid levels, and stop at 10 ms', () => {
+    const state = withEarned(['scriptKiddie', 'cronJob'])
+    const global = withEarned(['devOps', 'whileTrue'])
+    expect(getAutobuyerIntervalSeconds(state, 'tier02')).toBeCloseTo(2 * 0.81)
+    expect(getPurchasedAutobuyerIntervalSeconds(state, 'tier02')).toBe(2)
+    expect(getAutobuyerIntervalSeconds(global, 'tier02')).toBe(2)
+    expect(getAutomationIntervalSeconds(global, 'restage')).toBeCloseTo(128 * 0.81)
+    expect(getPurchasedAutomationIntervalSeconds(global, 'restage')).toBe(128)
+    expect(getAutomationIntervalSeconds(state, 'restage')).toBe(128)
+    expect(getTierTickspeedIntervalSeconds(state, 'tier02')).toBe(16)
+    const capped = { ...state, autobuyerIntervalLevels: { tier02: 100 } }
+    expect(getAutobuyerIntervalSeconds(capped, 'tier02')).toBe(0.01)
+    expect(getAutobuyerBulkLevels(capped, 'tier02')).toBe(getAutobuyerBulkLevels({ ...capped, achievements: { earned: {} } }, 'tier02'))
+    expect(getAutomationIntervalSeconds({ ...global, automationIntervalLevels: { restage: 1000 } }, 'restage')).toBe(0.01)
+    expect(getAutobuyerIntervalSeconds({ ...state, runLevers: {} }, 'tier02')).toBe(2)
+    expect(getAutomationIntervalSeconds({ ...global, runLevers: {} }, 'restage')).toBe(128)
+  })
+  it('reward speeds cannot unlock Overflow or earn the base Auto-Purge achievement early', () => {
+    const state = withEarned(['devOps'], { autoPurge: 1, automationIntervalLevels: { purge: 65 } })
+    const base = getPurchasedAutomationIntervalSeconds(state, 'purge')
+    expect(base).toBeGreaterThan(1)
+    expect(getAutomationIntervalSeconds(state, 'purge')).toBeLessThanOrEqual(1)
+    expect(isOverflowModeUnlocked(state)).toBe(false)
+    expect(isAchievementConditionMet(state, { kind: 'fastAutoPurge' })).toBe(false)
+  })
+  it('actual attempt budgets use rewarded intervals, not bought upgrade levels', () => {
+    const initial = createInitialGameState()
+    const common = { intro: { ...initial.intro, mainGameUnlocked: true, byteCreated: true }, autobuyers: { ...initial.autobuyers, tier01: 1 }, autoGlobalTickspeed: true }
+    const state = withEarned(['scriptKiddie', 'devOps'], common)
+    const control = withEarned([], common)
+    const after = tickGame(0.45)(state)
+    const before = tickGame(0.45)(control)
+    expect(after.autobuyerAttemptBudgets.tier01).toBeCloseTo(0.5)
+    expect(before.autobuyerAttemptBudgets.tier01).toBeCloseTo(0.45)
+    expect(after.automationAttemptBudgets.speedUp).toBeCloseTo(0.5)
+    expect(before.automationAttemptBudgets.speedUp).toBeCloseTo(0.45)
   })
   it('Trial runs (runLevers) ignore every reward', () => {
     const all = ACHIEVEMENT_DEFINITIONS.map(def => def.id)
