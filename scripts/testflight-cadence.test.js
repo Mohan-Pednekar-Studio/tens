@@ -576,7 +576,7 @@ describe('centrally admitted TestFlight', () => {
     const wf=name=>readFileSync(new URL('../.github/workflows/'+name+'.yml',import.meta.url),'utf8');
     const release=wf('store-release'), daily=wf('native-validation'), swift=wf('swift-review');
     for(const [w,job] of [[release,'exact-linux'],[daily,'pin'],[swift,'swift']]){
-      expect(w).toMatch(w===swift ? /actions\/mac-admission@main/ : /actions\/mac-admission@[0-9a-f]{40}/);
+      expect(w).toMatch(/actions\/mac-admission@[0-9a-f]{40}/);
       expect(w).toMatch(new RegExp(job+':\\n    needs: admission'));
       expect(w).toMatch(/needs\.admission\.outputs\.attempt == format\('\{0\}', github\.run_attempt\)/);
     expect(w).not.toMatch(/^  (pull_request|workflow_run|schedule):/m);

@@ -25,9 +25,10 @@ permissions:
 
 jobs:
   auto-merge:
-    uses: mohanpednekar/.github/.github/workflows/auto-merge.yml@main
+    uses: mohanpednekar/.github/.github/workflows/auto-merge.yml@e0c4fc35ceed086b4f6c1cb5ae137204a407df78
     with:
       ci-workflows: CI
+      authors: mohanpednekar
       merge-method: merge
       hold-label: hold,do-not-merge,wip
       exclude-branches: >-

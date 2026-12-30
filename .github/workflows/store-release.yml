@@ -239,7 +239,7 @@ jobs:
       attempt: ${{ steps.admit.outputs.attempt }}
     steps:
       - id: admit
-        uses: mohanpednekar/.github/actions/mac-admission@c0d77a668d6353e35ab4d1fc9d43cda1a06c0b56
+        uses: mohanpednekar/.github/actions/mac-admission@e0c4fc35ceed086b4f6c1cb5ae137204a407df78
         with:
           queue-id: ${{ inputs.queue_id }}
           expected-sha: ${{ inputs.expected_sha }}
@@ -261,7 +261,7 @@ jobs:
       actions: read
     steps:
       - name: Reuse exact successful Linux CI
-        uses: mohanpednekar/.github/actions/wait-for-workflows@c0d77a668d6353e35ab4d1fc9d43cda1a06c0b56
+        uses: mohanpednekar/.github/actions/wait-for-workflows@e0c4fc35ceed086b4f6c1cb5ae137204a407df78
         with:
           workflows: ci.yml
           sha: ${{ inputs.expected_sha }}
@@ -272,7 +272,7 @@ jobs:
       # GitHub's active default setup uses a dynamic event and a custom run name.
       # Resolve its workflow name (CodeQL), never an earlier or skipped scan.
       - name: Reuse exact successful default CodeQL scan
-        uses: mohanpednekar/.github/actions/wait-for-workflows@c0d77a668d6353e35ab4d1fc9d43cda1a06c0b56
+        uses: mohanpednekar/.github/actions/wait-for-workflows@e0c4fc35ceed086b4f6c1cb5ae137204a407df78
         with:
           workflows: CodeQL
           event: dynamic
@@ -355,7 +355,7 @@ jobs:
     steps:
       - name: Recheck automatic Dev grant before requesting the Mac
         id: latest
-        uses: mohanpednekar/.github/actions/mac-dev-preflight@c0d77a668d6353e35ab4d1fc9d43cda1a06c0b56
+        uses: mohanpednekar/.github/actions/mac-dev-preflight@e0c4fc35ceed086b4f6c1cb5ae137204a407df78
         with:
           queue-id: ${{ inputs.queue_id }}
           expected-sha: ${{ inputs.expected_sha }}
