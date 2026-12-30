@@ -750,7 +750,7 @@ const mergeState = rawSaved => {
       completed: { ...(saved.challenges?.completed ?? {}) },
       run: { ...fresh.challenges.run, ...(saved.challenges?.run ?? {}) },
       bestSeconds: { ...(saved.challenges?.bestSeconds ?? {}) },
-      pausedFactory: normalizePausedFactory(saved.challenges?.pausedFactory, saved.challenges?.active),
+      pausedFactory: normalizePausedFactory(saved.challenges?.pausedFactory, saved.challenges?.active, { achievements: { earned: earnedAchievements } }),
     },
     achievements: {
       earned: earnedAchievements,

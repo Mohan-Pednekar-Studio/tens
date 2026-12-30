@@ -15,6 +15,7 @@ export const getAchievementEffect = (state, kind) => {
   for (const def of definitionsByKind[kind] ?? []) {
     if (!state?.achievements?.earned?.[def.id]) continue
     if (combine === 'add') value += def.effect.value
+    else if (combine === 'multiply') value *= def.effect.value
     else value = combine === 'min' ? Math.min(value, def.effect.value) : Math.max(value, def.effect.value)
   }
   return value
@@ -25,4 +26,15 @@ export const getAchievementEffect = (state, kind) => {
 export const getTierAchievementOutputMultiplier = (state, tierId) => {
   const kind = `${tierId}Output`
   return Object.hasOwn(ACHIEVEMENT_EFFECT_KINDS, kind) ? getAchievementEffect(state, kind) : 1
+}
+
+// Challenge milestone rewards change only the cadence of their own tier.
+export const getTierAchievementDeliveryMultiplier = (state, tierId) => {
+  if (!ACHIEVEMENTS_FEATURE.enabled || state?.runLevers) return 1
+  switch (tierId) {
+    case 'tier01': return getAchievementEffect(state, 'tier01Delivery')
+    case 'tier05': return getAchievementEffect(state, 'tier05Delivery')
+    case 'tier08': return getAchievementEffect(state, 'tier08Delivery')
+    default: return 1
+  }
 }

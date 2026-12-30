@@ -965,7 +965,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
   const toggleSpeedDetails = key => setSpeedDetailsKey(current => (current === key ? null : key))
   const formatStreamRate = bits => `${formatSpeedText(formatBitrate(bits))}/s`
   const productionRate = getIntroProductionRate(intro)
-  const boostMultiplier = getComputeBoostMultiplier(intro)
+  const boostMultiplier = getComputeBoostMultiplier(intro, state)
   // Bottom-left-half figure (see "Speed/Bandwidth at bottom centre of left half" in CLAUDE.md) —
   // plain text, same convention a pool's own Bandwidth figure uses in its own footer row. Reuses
   // formatBitsInNearestUnit (the same binary B/KiB/MiB/… ladder the balance line above it already
@@ -975,7 +975,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
   // longer "bytes/sec" this used to spell out.
   // Shows what the stream actually delivers (getDataStreamDeliveredRate: base Speed × Compute Boost
   // × fill multiplier × Ping), not the theoretical base Speed.
-  const dataStreamRateText = !intro.byteCreated ? null : formatStreamRate(getDataStreamDeliveredRate(intro))
+  const dataStreamRateText = !intro.byteCreated ? null : formatStreamRate(getDataStreamDeliveredRate(intro, state))
   const dataStreamMultiplierPercent = getDataStreamMultiplierPercent(intro)
   const streamTapPercent = intro.dataStreamTapBonusPercent ?? 0
   // No estimate before the first Byte: nothing fills the stream on its own until then, only Ping does.
@@ -1071,8 +1071,8 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
   const capacityUpgradeProgress = clampPercent(((intro.capacityUpgradeProgress ?? 0) / capacityUpgradeCost) * 100)
   const speedUpgradeProgress = clampPercent(((intro.speedUpgradeProgress ?? 0) / speedUpgradeCost) * 100)
   const runningProgress = speedUpgradeQueued ? speedUpgradeProgress : capacityUpgradeProgress
-  // The bar draws at base Speed × the Data Stream tap bonus (getRunningUpgradeDraw), so the time left is linear.
-  const runningDraw = getRunningUpgradeDraw(intro)
+  // The maximum upgrade draw includes tap and earned reward multipliers; the estimate assumes available bits.
+  const runningDraw = getRunningUpgradeDraw(intro, state)
   const runningCost = runningDraw?.cost ?? 0
   const runningDone = runningDraw?.progress ?? 0
   const runningMultiplierPercent = runningDraw?.multiplierPercent ?? 100
@@ -1663,7 +1663,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
         const poolFoundrySpeed = getPoolFoundrySpeed(intro, poolIndex, visiblePoolCount)
         const poolSpeedOverride = getPoolFoundrySpeedOverride(intro, poolIndex)
         const poolSpeedId = `${foundrySpeedId}-pool-${poolIndex}`
-        const poolTimeLeftText = formatBufferTimeToFull(poolBufferBits, poolBufferCapacity, poolFillRate * getComputeBoostPoolMultiplier(intro, poolIndex) * getPoolTapMultiplier(state, poolIndex), poolFoundrySpeed)
+        const poolTimeLeftText = formatBufferTimeToFull(poolBufferBits, poolBufferCapacity, poolFillRate * getComputeBoostPoolMultiplier(intro, poolIndex, state) * getPoolTapMultiplier(state, poolIndex), poolFoundrySpeed)
         // tickDataLakePoolDrain (engine.js) feeds the lake straight from this pool's buffer whenever
         // isDataLakePoolDrainAvailable (listed in the speed details below).
         const lakeDraining = isDataLakePoolDrainAvailable(state, poolIndex)

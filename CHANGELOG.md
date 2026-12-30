@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - Open the player community from Settings → About to share feedback and find guides.
 - First-purchase achievements for Megabytes through Quettabytes permanently increase that tier’s own output by 10%.
+- Script kiddie, Cron job, DevOps and while (true) now shorten their automation intervals by 10% each.
+- rm -rf and Broadband each add 10% to Foundry upgrade draw speed.
+- Five Power achievements improve Boost duration, multipliers, pool benefits and queue capacity.
+- Tick tock and Warranty void each improve the Accelerate per-level speed step by 10%.
+- Seven Purge achievements improve the purchased Speed bonus or add 10% to the Purge Point award.
+- Moore’s Law adds 10% output to scaled tiers; Sleep milestones extend the full-speed window to 20/30/40 minutes; three challenge milestones improve KB/PB/YB delivery frequency by 10%.
 
 ### Changed
 

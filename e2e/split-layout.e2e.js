@@ -999,7 +999,8 @@ for (const width of [320, 430, 1024]) for (const theme of ['dark', 'light']) {
         return true
       })).toBe(true)
       await page.waitForFunction(() => document.fonts.status === 'loaded')
-      await dismissStartupAchievementToasts(page)
+      // Drain queued staggered notices through their actual visible controls.
+      await dismissStartupAchievementToasts(page, { quietMs: 1000 })
       await expect(page.getByRole('status', { name: 'achievement notifications' })
         .getByRole('button', { name: /^Dismiss / })).toHaveCount(0)
       await page.screenshot({ path: test.info().outputPath(file), animations: 'disabled' })

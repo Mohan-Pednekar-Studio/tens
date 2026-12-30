@@ -131,6 +131,13 @@ only shrink); every requirement/reward text fits one line (≤ 48 characters, te
 first purchases of tiers 02–10 permanently multiply only that tier’s delivered output by 1.1 (before
 flooring), using `getTierAchievementOutputMultiplier` in both tick and Factory preview; tier 01
 retains its existing separate global level-base reward. No change to costs or tick cadence;
+Script kiddie/Cron job stack ×0.9 Factory autobuyer intervals; DevOps/whileTrue stack ×0.9 global
+automation intervals. Effective attempt intervals keep the 10 ms floor; bought levels, cost, bulk,
+Blink-of-an-eye, Auto-Purge 1 s and Overflow eligibility read purchased values only; seeded runs read 1;
+rmRf/Broadband each add 0.1 to queued Foundry Capacity/Speed upgrade draw, not cost or production;
+funding stays buffer-limited and preserves the disk reservation. A round thousand still unlocks Storage Pools;
+Tick tock/Warranty void add +10% each to the Accelerate step before Overclock and challenge tuning, no cost/gate change;
+startAllOver/tenTypes/bit64 add 0.1 each to the purchased Speed bonus multiplier; lossless/middleOut/zipBomb/notABug add 10% each to the Purge Points award, floored once; seeded base and purchased gates unchanged;
 secret achievements show distinct fictional reward text with no gameplay effect (test-enforced) and may read the
 device clock; the hook's `achievementBaseline` epoch bumps on every wholesale state replacement (silent rebaseline,
 toasts dropped); saves lacking `intro.bitrateGainLevel` load at full level 3. **Achievement design rule:**
@@ -452,3 +459,5 @@ App.jsx                 ← root; owns the single `useIncrementalGame()` call, w
                           only on a save's very first cycle. Detail: MAINPAGE_REFERENCE "App.jsx routing and the Foundry gate"
 index.jsx, reportWebVitals.js ← ReactDOM entry; optional web-vitals reporter (no-op, no callback)
 ```
+
+Power achievement effects (#1349) use getComputeBoostTierMultiplier/DurationSeconds, getComputeBoostPoolBonusPercent and getComputeBoostMaxStacks with the full state for both live and displayed rates. Running remainingSeconds stays authoritative; future queued heads receive the earned duration. Base ten is still the achievement trigger.

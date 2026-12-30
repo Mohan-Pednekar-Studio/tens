@@ -3,7 +3,7 @@ import FactoryFundingFlow from 'components/FactoryFundingFlow'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
-import { getAchievementEffect, getFoundrySpeedMaximum, getFlopsRatePerUnit, getOfflineProgressPolicy } from 'game/engine'
+import { getComputeBoostMaxStacks, getComputeBoostTierMultiplier, getComputeBoostTierDurationSeconds, getComputeBoostPoolBonusPercent, getAchievementEffect, getFoundrySpeedMaximum, getFlopsRatePerUnit, getOfflineProgressPolicy } from 'game/engine'
 import { Children, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   formatAmount,
@@ -18,8 +18,6 @@ import {
   TIER_UNLOCK_PREV_LEVEL_REQUIREMENT,
 } from 'game/engine'
 import {
-  COMPUTE_BOOST_MAX_STACKS,
-  COMPUTE_BOOST_PRESETS,
   COMPUTE_ENTITY_CAP,
   COMPUTE_ENTITY_AUTO_MERGE_CAP,
   COMPUTE_MERGE_RATIO,
@@ -966,24 +964,24 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               the first three, …).
             </li>
             <li>
-              Turbo ×{COMPUTE_BOOST_PRESETS.burst.multiplier} for{' '}
-              {formatOfflineDuration(COMPUTE_BOOST_PRESETS.burst.durationSeconds)}; Balanced ×
-              {COMPUTE_BOOST_PRESETS.standard.multiplier} for{' '}
-              {formatOfflineDuration(COMPUTE_BOOST_PRESETS.standard.durationSeconds)}; Eco ×
-              {COMPUTE_BOOST_PRESETS.sustain.multiplier} for{' '}
-              {formatOfflineDuration(COMPUTE_BOOST_PRESETS.sustain.durationSeconds)}.
+              Turbo ×{getComputeBoostTierMultiplier('burst', 1, state)} for{' '}
+              {formatOfflineDuration(getComputeBoostTierDurationSeconds('burst', 1, state))}; Balanced ×
+              {getComputeBoostTierMultiplier('standard', 1, state)} for{' '}
+              {formatOfflineDuration(getComputeBoostTierDurationSeconds('standard', 1, state))}; Eco ×
+              {getComputeBoostTierMultiplier('sustain', 1, state)} for{' '}
+              {formatOfflineDuration(getComputeBoostTierDurationSeconds('sustain', 1, state))}.
             </li>
             <li>
               A boost also multiplies the Byte generator’s production and speeds up the matching
               Storage pools’ Staging (pool N for Factory tier N) by +
-              {COMPUTE_BOOST_PRESETS.burst.poolBonusPercent}% / +
-              {COMPUTE_BOOST_PRESETS.standard.poolBonusPercent}% / +
-              {COMPUTE_BOOST_PRESETS.sustain.poolBonusPercent}% for Turbo / Balanced / Eco.
+              {getComputeBoostPoolBonusPercent('burst', state)}% / +
+              {getComputeBoostPoolBonusPercent('standard', state)}% / +
+              {getComputeBoostPoolBonusPercent('sustain', state)}% for Turbo / Balanced / Eco.
             </li>
             <li>
               Boosts of different multipliers (Turbo, Balanced, Eco) run <strong>in parallel</strong> and
               their multipliers add up. Boosts of the same multiplier <strong>queue</strong> (up to{' '}
-              {COMPUTE_BOOST_MAX_STACKS}): the running one is never interrupted, and the waiting ones
+              {getComputeBoostMaxStacks(state)}): the running one is never interrupted, and the waiting ones
               run afterwards, strongest (broadest tier) first.
             </li>
             <li>
@@ -1031,11 +1029,11 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           <ManualSection {...section('accelerate section', 'Accelerate', '⏱️', 'speed latency')}>
           <ul>
             <li>
-              Spend Bytes to make every tier’s production ticks 1% faster per level, compounding — more
+              Spend Bytes to make every tier’s production ticks at least 1% faster per level, compounding — more
               frequent deliveries, not bigger ones.
             </li>
             <li>The Factory reveals Accelerate at 1,000 B. It starts at 1,000 B, then costs 10× more per level.</li>
-            <li>Megahertz myth (Accelerate level 10) permanently lowers the starting price to 10 B.</li>
+            <li>Megahertz myth (Accelerate level 10) permanently lowers the starting price to 10 B. Earned achievements may also improve the per-level speed step.</li>
             <li>
               Each tier row also has its own tickspeed upgrade, paid for with units of that tier
               itself — buying one lowers that tier’s owned count.
@@ -1205,8 +1203,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               Available at 1 Googol Bytes (8×10^100 Bits), where production freezes until you
-              Purge.{seeLatePurge && <> Getting Auto Purge’s interval down to {OVERFLOW_MODE_MAX_INTERVAL_SECONDS} s
-              or less unlocks <strong>Overflow mode</strong>: production keeps running past 1 Googol Bytes
+              Purge.{seeLatePurge && <> Upgrading Auto Purge’s purchased interval to {OVERFLOW_MODE_MAX_INTERVAL_SECONDS} s
+              or less (before achievement bonuses) unlocks <strong>Overflow mode</strong>: production keeps running past 1 Googol Bytes
               and Purge becomes optional.</>}
             </li>
             <li>
@@ -1232,7 +1230,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>}
             <li>
               Your first Purge Point buys the Purge speed bonus ({PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP on Firmware → Prestige):
-              each completed Purge adds 10% of base Factory production: ×1.1 after one Purge, ×2 after ten, and ×11 after 100.
+              each completed Purge adds 10% of base Factory production, before any earned Speed bonus rewards. Certain achievements add an extra +0.1 each to the purchased multiplier.
             </li>
             <li>
               <strong>Factory Tuning</strong> (Firmware → Prestige) strengthens Scale Up and Overclock with Purge Points.
@@ -1282,7 +1280,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               {offlinePolicy.speedMultiplier * 100}% speed and show a “Resumed from sleep” summary.
             </li>
             {normalSave && adsAvailable && <li>If the summary offers a rewarded video, finishing it gives you full-speed progress for that return. You still get normal progress without it.</li>}
-            <li>Nap (4 h), Siesta (8 h), Sweet Dreams (16 h), and Hibernate (24 h) count one real absence, regardless of your Sleep mode cap.</li>
+            <li>Nap (4 h), Siesta (8 h), Sweet Dreams (16 h), and Hibernate (24 h) count one real absence, regardless of your Sleep mode cap. They raise the full-speed window to 20, 30, 40 and 60 minutes respectively; only the longest earned window applies.</li>
           </ul>
         </ManualSection>
           <ManualSection {...section('reboot section', 'Reboot', '⏻', 'reboot reset kernels')}>

@@ -9,17 +9,17 @@ import {
   exitChallenge,
   withEasterEggCounter,
   isAchievementConditionMet,
-  getAchievementEffect, getTierAchievementOutputMultiplier, getEffectiveTierTickSpeedSeconds,
+  getAchievementEffect, getPrestigePointsAwarded, getPrestigeProductionMultiplier, getMoneyPerSecond, getChallengeClockSpeedStep, getChallengeClockSpeedMultiplier, getGlobalTickspeedMultiplierCost, getTierAchievementOutputMultiplier, getTierAchievementDeliveryMultiplier, getTierScaleUpMultiplier, getEffectiveTierTickSpeedSeconds, getRunningUpgradeDraw, tickCapacityUpgradeDrain, tickSpeedUpgradeDrain,
   tapPoolBuffer,
   tickFillMultiplierDecay,
   getAchievementLongRequirement,
   getAchievementShortRequirement,
   getAchievementShortReward,
   buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade,
-  getAutobuyerIntervalSeconds, getAutobuyerIntervalMaxLevel, getAutomationIntervalSeconds, getTierTickspeedIntervalSeconds,
+  getAutobuyerIntervalSeconds, getPurchasedAutobuyerIntervalSeconds, getAutobuyerIntervalMaxLevel, getAutobuyerBulkLevels, getAutomationIntervalSeconds, getPurchasedAutomationIntervalSeconds, getTierTickspeedIntervalSeconds, isOverflowModeUnlocked,
   buyTickspeedMultiplier, createInitialGameState, detectAchievements, eraGame, getCompletedAchievementGroups,
   getLevelMultiplierBase, getScaleUpRequirement, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
-  activateComputeBoost, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
+  activateComputeBoost, canActivateComputeBoost, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeBoostPoolMultiplier, getComputeBoostMultiplier, getFactoryTierBoostMultiplier, getComputeBoostMaxStacks, tickComputeBoost, reclaimComputeBoost, normalizePausedFactory, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
 import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_TEAR_ONE_LEAKS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, PING_OF_DEATH_DECAY_RATE, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
@@ -547,9 +547,9 @@ describe('secret achievements', () => {
     expect(isAchievementEarned(withEasterEggCounter(key)(base()), id)).toBe(true)
   })
   it.each([
-    ['Factory', 'tierAutobuyer', 'tier01', 'autobuyerIntervalLevels', 20, buyAutobuyerIntervalUpgrade, getAutobuyerIntervalSeconds],
+    ['Factory', 'tierAutobuyer', 'tier01', 'autobuyerIntervalLevels', 20, buyAutobuyerIntervalUpgrade, getPurchasedAutobuyerIntervalSeconds],
     ['tier Speed Up', 'tierTickspeed', 'tier01', 'tierTickspeedIntervalLevels', 47, buyTierTickspeedIntervalUpgrade, getTierTickspeedIntervalSeconds],
-    ['global Speed Up', 'global', 'speedUp', 'automationIntervalLevels', 20, buyAutomationIntervalUpgrade, getAutomationIntervalSeconds],
+    ['global Speed Up', 'global', 'speedUp', 'automationIntervalLevels', 20, buyAutomationIntervalUpgrade, getPurchasedAutomationIntervalSeconds],
   ])('Blink of an eye needs a successful %s autobuyer interval upgrade', (_name, kind, key, field, level, purchase, interval) => {
     const start = base()
     const gate = CHALLENGE_DEFINITIONS.find(def => def.automation?.kind === kind && def.automation.key === key)
@@ -706,6 +706,197 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     expect(rewarded.lowerTier).toBe(Math.floor(control.lowerTier * 1.1))
     expect(rewarded.money).toBe(control.money)
     expect(delivery('tier02Bought', {})).toEqual(delivery('tier03Bought', {}))
+  })
+  it('interval rewards multiply within their own families, preserve paid levels, and stop at 10 ms', () => {
+    const state = withEarned(['scriptKiddie', 'cronJob'])
+    const global = withEarned(['devOps', 'whileTrue'])
+    expect(getAutobuyerIntervalSeconds(state, 'tier02')).toBeCloseTo(2 * 0.81)
+    expect(getPurchasedAutobuyerIntervalSeconds(state, 'tier02')).toBe(2)
+    expect(getAutobuyerIntervalSeconds(global, 'tier02')).toBe(2)
+    expect(getAutomationIntervalSeconds(global, 'restage')).toBeCloseTo(128 * 0.81)
+    expect(getPurchasedAutomationIntervalSeconds(global, 'restage')).toBe(128)
+    expect(getAutomationIntervalSeconds(state, 'restage')).toBe(128)
+    expect(getTierTickspeedIntervalSeconds(state, 'tier02')).toBe(16)
+    const capped = { ...state, autobuyerIntervalLevels: { tier02: 100 } }
+    expect(getAutobuyerIntervalSeconds(capped, 'tier02')).toBe(0.01)
+    expect(getAutobuyerBulkLevels(capped, 'tier02')).toBe(getAutobuyerBulkLevels({ ...capped, achievements: { earned: {} } }, 'tier02'))
+    expect(getAutomationIntervalSeconds({ ...global, automationIntervalLevels: { restage: 1000 } }, 'restage')).toBe(0.01)
+    expect(getAutobuyerIntervalSeconds({ ...state, runLevers: {} }, 'tier02')).toBe(2)
+    expect(getAutomationIntervalSeconds({ ...global, runLevers: {} }, 'restage')).toBe(128)
+  })
+  it('reward speeds cannot unlock Overflow or earn the base Auto-Purge achievement early', () => {
+    const state = withEarned(['devOps'], { autoPurge: 1, automationIntervalLevels: { purge: 65 } })
+    const base = getPurchasedAutomationIntervalSeconds(state, 'purge')
+    expect(base).toBeGreaterThan(1)
+    expect(getAutomationIntervalSeconds(state, 'purge')).toBeLessThanOrEqual(1)
+    expect(isOverflowModeUnlocked(state)).toBe(false)
+    expect(isAchievementConditionMet(state, { kind: 'fastAutoPurge' })).toBe(false)
+  })
+  it('actual attempt budgets use rewarded intervals, not bought upgrade levels', () => {
+    const initial = createInitialGameState()
+    const common = { intro: { ...initial.intro, mainGameUnlocked: true, byteCreated: true }, autobuyers: { ...initial.autobuyers, tier01: 1 }, autoGlobalTickspeed: true }
+    const state = withEarned(['scriptKiddie', 'devOps'], common)
+    const control = withEarned([], common)
+    const after = tickGame(0.45)(state)
+    const before = tickGame(0.45)(control)
+    expect(after.autobuyerAttemptBudgets.tier01).toBeCloseTo(0.5)
+    expect(before.autobuyerAttemptBudgets.tier01).toBeCloseTo(0.45)
+    expect(after.automationAttemptBudgets.speedUp).toBeCloseTo(0.5)
+    expect(before.automationAttemptBudgets.speedUp).toBeCloseTo(0.45)
+  })
+  it('Foundry reformat rewards add to the real upgrade draw without reducing the bit cost', () => {
+    const initial = createInitialGameState()
+    const intro = { ...initial.intro, byteCreated: true, capacity: 32_000_000, speedCapacity: 1000, bits: 1_000_000, capacityUpgradeQueued: true, capacityUpgradeProgress: 16_000_000 }
+    const state = withEarned(['rmRf', 'broadband'], { intro })
+    const control = withEarned([], { intro })
+    const a = getRunningUpgradeDraw(state.intro, state), b = getRunningUpgradeDraw(control.intro, control)
+    expect(a.cost).toBe(b.cost)
+    expect(a.rate).toBeCloseTo(b.rate * 1.2)
+    expect(a.multiplierPercent).toBeCloseTo(120)
+    const after = tickCapacityUpgradeDrain(1)(state)
+    expect(after.intro.capacityUpgradeProgress - intro.capacityUpgradeProgress).toBeCloseTo(a.rate)
+    expect(intro.bits - after.intro.bits).toBeCloseTo(a.rate)
+    const limited = { ...state, intro: { ...intro, bits: 1 } }
+    const limitedAfter = tickCapacityUpgradeDrain(1)(limited)
+    expect(limitedAfter.intro.capacityUpgradeProgress - intro.capacityUpgradeProgress).toBe(1)
+    const speedIntro = { ...intro, capacityUpgradeQueued: false, speedUpgradeQueued: true, speedUpgradeProgress: 0 }
+    const speedy = { ...state, intro: speedIntro }
+    const speedDraw = getRunningUpgradeDraw(speedIntro, speedy)
+    const baseSpeedDraw = getRunningUpgradeDraw(speedIntro, { ...control, intro: speedIntro })
+    expect(speedDraw.cost).toBe(baseSpeedDraw.cost)
+    expect(speedDraw.rate).toBeCloseTo(baseSpeedDraw.rate * 1.2)
+    const elapsed = Math.min(0.25, speedDraw.cost / (2 * speedDraw.rate))
+    const speedAfter = tickSpeedUpgradeDrain(elapsed)(speedy)
+    expect(speedAfter.intro.speedUpgradeProgress).toBeCloseTo(speedDraw.rate * elapsed)
+    const seeded = { ...state, runLevers: {} }
+    expect(getRunningUpgradeDraw(seeded.intro, seeded).rate).toBe(b.rate)
+    ACHIEVEMENTS_FEATURE.enabled = false
+    expect(getRunningUpgradeDraw(state.intro, state).rate).toBe(b.rate)
+  })
+  it('Power reward effects reflect real duration, strength and coverage; seeded trials stay at base', () => {
+    const state = withEarned(['powerUser', 'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion'])
+    const initial = { ...state, intro: { ...state.intro, computeCores: 25, computeNodes: 25 } }
+    const turbo = activateComputeBoost('burst', 2)(initial)
+    expect(turbo.intro.computeNodes).toBe(24)
+    expect(turbo.intro.computeBoosts.burst.remainingSeconds).toBe(660)
+    expect(getComputeBoostMultiplier(turbo.intro, turbo)).toBe(22)
+    expect(getFactoryTierBoostMultiplier(turbo.intro, 2, turbo)).toBe(22)
+    expect(getFactoryTierBoostMultiplier(turbo.intro, 3, turbo)).toBe(1)
+    expect(getComputeBoostPoolMultiplier(turbo.intro, 2, turbo)).toBeCloseTo(3.2)
+    expect(getComputeBoostPoolMultiplier(turbo.intro, 3, turbo)).toBe(1)
+    const balanced = activateComputeBoost('standard', 1)(turbo)
+    expect(balanced.intro.computeBoosts.standard.remainingSeconds).toBe(3960)
+    expect(getComputeBoostMultiplier(balanced.intro, balanced)).toBeCloseTo(27.5)
+    expect(getComputeBoostTierMultiplier('sustain', 1, state)).toBeCloseTo(2.2)
+    expect(getComputeBoostMaxStacks(state)).toBe(20)
+    const seeded = { ...state, runLevers: {} }
+    expect(getComputeBoostTierDurationSeconds('burst', 1, seeded)).toBe(600)
+    expect(getComputeBoostTierMultiplier('burst', 1, seeded)).toBe(20)
+    expect(getComputeBoostTierMultiplier('standard', 1, seeded)).toBe(5)
+    expect(getComputeBoostPoolMultiplier(turbo.intro, 2, seeded)).toBe(3)
+    expect(getComputeBoostMaxStacks(seeded)).toBe(10)
+  })
+  it('extended Boost queue uses paid tokens, advances at earned duration and keeps the old record threshold', () => {
+    const state = withEarned(['powerUser', 'stackOverflow'])
+    let queued = { ...state, intro: { ...state.intro, computeCores: 25 } }
+    for (let i = 0; i < 20; i += 1) queued = activateComputeBoost('burst', 1)(queued)
+    expect(queued.intro.computeCores).toBe(5)
+    expect(queued.intro.computeBoosts.burst.queue).toHaveLength(20)
+    expect(queued.achievements.counters.maxBoostStack).toBe(1)
+    expect(canActivateComputeBoost(queued, 'burst', 1)).toBe(false)
+    expect(activateComputeBoost('burst', 1)(queued)).toBe(queued)
+    const restored = reclaimComputeBoost('burst')(queued)
+    expect(restored.intro.computeCores).toBe(6)
+    expect(restored.intro.computeBoosts.burst.queue).toHaveLength(19)
+    const advanced = tickComputeBoost(661)(queued)
+    expect(advanced.intro.computeBoosts.burst.queue).toHaveLength(19)
+    expect(advanced.intro.computeBoosts.burst.remainingSeconds).toBe(659)
+  })
+  it('Accelerate rewards improve only the compounding step, preserving cost and disabled/seeded clocks', () => {
+    const initial = createInitialGameState()
+    const control = withEarned([], { ...initial, globalTickspeedMultiplier: 5 })
+    const one = withEarned(['tickTock'], { ...initial, globalTickspeedMultiplier: 5 })
+    const both = withEarned(['tickTock', 'warrantyVoid'], { ...initial, globalTickspeedMultiplier: 5 })
+    expect(getChallengeClockSpeedStep(control)).toBeCloseTo(0.01)
+    expect(getChallengeClockSpeedStep(one)).toBeCloseTo(0.011)
+    expect(getChallengeClockSpeedStep(both)).toBeCloseTo(0.012)
+    expect(getChallengeClockSpeedMultiplier(both)).toBeCloseTo(1.012 ** 5)
+    expect(getEffectiveTierTickSpeedSeconds(both, 'tier02') / getEffectiveTierTickSpeedSeconds(control, 'tier02')).toBeCloseTo((1.01 / 1.012) ** 5)
+    expect(getGlobalTickspeedMultiplierCost(both)).toBe(getGlobalTickspeedMultiplierCost(control))
+    expect(getChallengeClockSpeedMultiplier({ ...both, globalTickspeedMultiplier: 0 })).toBe(1)
+    expect(getChallengeClockSpeedStep({ ...both, runLevers: {} })).toBeCloseTo(0.01)
+    const disabled = { ...both, challenges: { ...both.challenges, active: 'F21' } }
+    expect(getChallengeClockSpeedMultiplier(disabled)).toBe(1)
+    expect(getChallengeClockSpeedStep(disabled)).toBe(0)
+    ACHIEVEMENTS_FEATURE.enabled = false
+    expect(getChallengeClockSpeedStep(both)).toBeCloseTo(0.01)
+  })
+  it('Purge rewards add to the purchased Speed bonus only; actual tick and preview agree', () => {
+    const initial = createInitialGameState()
+    const ids = ['startAllOver', 'tenTypes', 'bit64']
+    const state = withEarned(ids, { ...initial, intro: { ...initial.intro, mainGameUnlocked: true }, purge: { ...initial.purge, count: 10 }, prestigeSpeedBonusUnlocked: true, owned: { ...initial.owned, tier01: 100 }, resources: { ...initial.resources, [MONEY_ID]: 0 } })
+    expect(getPrestigeProductionMultiplier(10, false, state)).toBe(1)
+    expect(getPrestigeProductionMultiplier(10, true, state)).toBeCloseTo(2.3)
+    expect(getPrestigeProductionMultiplier(10, true, { ...state, runLevers: {} })).toBe(2)
+    const period = getEffectiveTierTickSpeedSeconds(state, 'tier01')
+    expect(tickGame(period)(state).resources[MONEY_ID] - state.resources[MONEY_ID]).toBeCloseTo(getMoneyPerSecond(state) * period)
+  })
+  it('Purge Point rewards stack on the original award and floor once; preview matches credited PP', () => {
+    const initial = createInitialGameState()
+    const state = withEarned(['lossless', 'middleOut', 'zipBomb', 'notABug'], { ...initial, intro: { ...initial.intro, mainGameUnlocked: true }, resources: { ...initial.resources, [MONEY_ID]: PURGE_THRESHOLD }, prestigeDoublePpLevel: 5 })
+    expect(getPrestigePointsAwarded(PURGE_THRESHOLD - 1e90, 5, false, state)).toBe(0)
+    expect(getPrestigePointsAwarded(PURGE_THRESHOLD, 0, false, state)).toBe(1)
+    expect(getPrestigePointsAwarded(PURGE_THRESHOLD, 5, false)).toBe(50)
+    const award = getPrestigePointsAwarded(PURGE_THRESHOLD, 5, false, state)
+    expect(award).toBe(70)
+    const purged = purgeGame(state)
+    expect(purged.purge.points - state.purge.points).toBe(award)
+    expect(purged.purge.highestAward).toBe(award)
+    expect(purged.prestigeMuseum.history[0].pointsAwarded).toBe(award)
+    expect(getPrestigePointsAwarded(PURGE_THRESHOLD, 5, false, { ...state, runLevers: {} })).toBe(50)
+    ACHIEVEMENTS_FEATURE.enabled = false
+    expect(getPrestigePointsAwarded(PURGE_THRESHOLD, 5, false, state)).toBe(50)
+  })
+  it('Moore’s Law adds a single production factor to each scaled tier, not each claim', () => {
+    const counts = { tier01: 3, tier02: 2, tier07: 1, tier08: 0 }
+    const control = withEarned([], { scaleUpTierCounts: counts })
+    const reward = withEarned(['mooresLaw'], { scaleUpTierCounts: counts })
+    for (const [id, count] of Object.entries(counts)) {
+      expect(getTierScaleUpMultiplier(reward, id)).toBeCloseTo(getTierScaleUpMultiplier(control, id) * (count ? 1.1 : 1))
+      expect(getTierScaleUpMultiplier({ ...reward, runLevers: {} }, id)).toBe(getTierScaleUpMultiplier(control, id))
+    }
+    expect(getTierScaleUpMultiplier({ ...reward, scaleUpTierCounts: {} }, 'tier01')).toBe(1)
+    expect(getTierScaleUpMultiplier({ ...reward, challenges: { ...reward.challenges, active: 'F22' } }, 'tier01')).toBe(1)
+    expect(getTierScaleUpMultiplier({ ...reward, challenges: { ...reward.challenges, active: 'F7' } }, 'tier07')).toBe(1)
+    const initial = createInitialGameState()
+    const playable = { ...reward, intro: { ...initial.intro, mainGameUnlocked: true, byteCreated: true },
+      owned: { ...initial.owned, tier01: 100 }, resources: { ...initial.resources, tier01: 100 } }
+    const before = { ...playable, achievements: { earned: { howHardCanItBe: true }, counters: {} } }
+    const period = getEffectiveTierTickSpeedSeconds(playable, 'tier01')
+    const credit = state => tickGame(period)(state).resources[MONEY_ID] - state.resources[MONEY_ID]
+    // Whole Bytes are converted to Bits after flooring; at most one Byte of rounding.
+    expect(Math.abs(credit(playable) - credit(before) * 1.1)).toBeLessThan(8.8)
+    expect(credit(playable)).toBeCloseTo(getMoneyPerSecond(playable) * period)
+  })
+  test.each([['f1ForHelp', 'tier01'], ['f5f5f5', 'tier05'], ['outOfMemory', 'tier08']])('%s increases only %s frequency, not batch size', (achievement, id) => {
+    const initial = createInitialGameState()
+    const tier = TIER_DEFINITIONS.find(t => t.id === id)
+    const state = { ...initial, intro: { ...initial.intro, mainGameUnlocked: true, byteCreated: true },
+      owned: { ...initial.owned, [id]: 100 }, resources: { ...initial.resources, [id]: 100 },
+      purchased: { ...initial.purchased, [id]: 100 } }
+    const control = withEarned(['howHardCanItBe'], state), reward = withEarned([achievement], state)
+    for (const other of TIER_DEFINITIONS) {
+      const factor = other.id === id ? 1.1 : 1
+      expect(getTierAchievementDeliveryMultiplier(reward, other.id)).toBe(factor)
+      expect(getEffectiveTierTickSpeedSeconds(reward, other.id)).toBeCloseTo(getEffectiveTierTickSpeedSeconds(control, other.id) / factor)
+      expect(getEffectiveTierTickSpeedSeconds({ ...reward, runLevers: {} }, other.id)).toBe(getEffectiveTierTickSpeedSeconds(control, other.id))
+    }
+    const period = getEffectiveTierTickSpeedSeconds(reward, id)
+    const resource = id === 'tier01' ? MONEY_ID : tier.producesResourceId
+    const credit = (s, seconds) => tickGame(seconds)(s).resources[resource] - s.resources[resource]
+    expect(credit(control, period)).toBe(0)
+    expect(credit(reward, period)).toBeGreaterThan(0)
+    expect(credit(reward, period)).toBe(credit(control, getEffectiveTierTickSpeedSeconds(control, id)))
   })
   it('Trial runs (runLevers) ignore every reward', () => {
     const all = ACHIEVEMENT_DEFINITIONS.map(def => def.id)

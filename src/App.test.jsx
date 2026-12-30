@@ -1333,11 +1333,10 @@ test('a tier row\'s "Effective tickspeed" breakdown reflects Overclock\'s boost 
   const kilobytesLayer = screen.getByLabelText(/^kilobytes layer$/i)
   await user.click(within(kilobytesLayer).getByRole('button', { name: /kilobytes/i }))
 
-  // 1.011^9 ≈ 1.1035 — the global figure must reflect the BOOSTED step (1.1%), not the
-  // pre-Overclock baseline (1.01^9 ≈ 1.0937) — the effective period below (base 1s / 1.1035)
-  // only matches the boosted value.
-  expect(kilobytesLayer).toHaveTextContent(/every 0\.91s/i)
-  expect(kilobytesLayer).toHaveTextContent(/base 1s · global speed ×1\.1/i)
+  // Both earned steps make the base 1.2%; Overclock raises it to 1.32%.
+  // 1.0132^9 ≈ 1.1253; the effective period is 1s / that same multiplier.
+  expect(kilobytesLayer).toHaveTextContent(/every 0\.89s/i)
+  expect(kilobytesLayer).toHaveTextContent(/base 1s · global speed ×1\.13/i)
 })
 
 test('tier details show that tier\'s own boost total (only covering lanes), and no boost line without a boost', async () => {
@@ -2223,7 +2222,7 @@ test('clicking Overclock once eligible records the last tier\'s whole completed-
   // again).
   expect(screen.getByLabelText(/^overclock panel$/i)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /overclock \(requires 10 completed quettabytes levels/i })).toBeDisabled()
-  expect(screen.getByLabelText(/^overclock panel$/i)).toHaveTextContent(/speed bonus is now 1\.95% \(was 1%\)\./i)
+  expect(screen.getByLabelText(/^overclock panel$/i)).toHaveTextContent(/speed bonus is now 2\.14% \(was 1\.1%\)\./i)
   expect(screen.getByLabelText(/^scale up panel$/i)).toHaveTextContent('🏭 ×2')
 })
 
@@ -2316,6 +2315,23 @@ test('Power pre-selects the highest automated tier on arrival', () => {
   fireEvent.click(screen.getByRole('button', { name: /open power/i }))
   expect(within(screen.getByLabelText(/^batteries tier$/i)).getByLabelText(/^compute boost$/i)).toBeInTheDocument()
   expect(within(screen.getByLabelText(/^cells tier$/i)).queryByLabelText(/^compute boost$/i)).not.toBeInTheDocument()
+})
+
+test('Power shows earned production, duration and queue capacity using real controls', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({
+    intro: { mainGameUnlocked: true, byteCreated: true, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
+      computeCores: 25, computeCoresEverEarned: 25, computeBoosts: { burst: { queue: [1], remainingSeconds: 660 } } },
+    achievements: { earned: { powerUser: true, turboButton: true, stackOverflow: true, coldFusion: true }, counters: {} },
+  })
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /open power/i }))
+  const turbo = screen.getByRole('button', { name: /queue turbo compute boost/i })
+  expect(turbo).toHaveTextContent('×22')
+  expect(turbo).toHaveTextContent('11m')
+  expect(turbo).toHaveAttribute('title', expect.stringContaining('up to 20x'))
+  expect(screen.getByRole('button', { name: /activate balanced compute boost/i })).toHaveTextContent('×5.5')
+  expect(screen.getByRole('button', { name: /activate eco compute boost/i })).toHaveTextContent('×2.2')
 })
 
 test('Auto Boost needs no purchase: its preset preference appears on Firmware (not Power) once any charge is automated', async () => {
@@ -2787,7 +2803,8 @@ test('Auto-Prestige is active from Purge 128 and its row carries the interval an
   render(<App />)
   await openPerksTab(user, /open upgrades/i)
 
-  expect(screen.getByLabelText(/^auto purge row$/i)).toHaveTextContent('1024s')
+  // Purge 128 unlocked every global automation, earning DevOps: 1024s × 0.9 → displayed 922s.
+  expect(screen.getByLabelText(/^auto purge row$/i)).toHaveTextContent('922s')
   expect(screen.getByRole('button', { name: /upgrade auto purge speed to level 1 for 64 purge points/i })).toBeInTheDocument()
 })
 
@@ -2850,11 +2867,11 @@ test('Firmware introduces Purge Points, then the first 1 PP can buy the permanen
   await user.click(within(guide).getByRole('button', { name: /got it/i }))
   await user.click(screen.getByRole('tab', { name: /open prestige/i }))
 
-  expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent('Production ×1 → ×1.1')
+  expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent('Production ×1 → ×1.2')
   await user.click(screen.getByRole('button', { name: /unlock speed bonus for 1 purge points/i }))
 
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('0 PP')
-  expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent(/^Production ×1\.1$/)
+  expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent(/^Production ×1\.2$/)
 }, 15000)
 
 test('Firmware → Prestige upgrade names expand their description; values show now → after', async () => {
@@ -3426,7 +3443,7 @@ test('clicking the money balance expands a breakdown of every global production 
 
   expect(moneyDisplay).toHaveAttribute('aria-expanded', 'true')
   const breakdown = screen.getByLabelText(/^global production multipliers$/i)
-  expect(breakdown).toHaveTextContent(/prestige speed bonus: 11x production speed from 100 purges/i)
+  expect(breakdown).toHaveTextContent(/prestige speed bonus: 11\.3x production speed from 100 purges \+ rewards/i)
   expect(breakdown).toHaveTextContent(/scale up: 2 activations; multiplier varies by tier/i)
   expect(breakdown).toHaveTextContent(/accelerate: \+[\d.]+% faster ticks on every tier(?! \(lv)/i)
 
@@ -3486,7 +3503,7 @@ test('the money balance breakdown\'s Overclock line reports the boosted per-leve
 
   const breakdown = screen.getByLabelText(/^global production multipliers$/i)
   expect(breakdown).toHaveTextContent(
-    /overclock: the per-level speed bonus is now 1\.21% \(was 1%\)/i
+    /overclock: the per-level speed bonus is now 1\.33% \(was 1\.1%\)/i
   )
 })
 

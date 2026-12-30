@@ -7708,17 +7708,17 @@ describe('tickGame', () => {
     expect(after.purchaseLevelProgress[tensTier.id]).toBe(0)
   })
 
-  it('the tickspeed multiplier level has no effect on purchase-attempt frequency — every unlocked level buys exactly 1 level per tick', () => {
+  it('the tickspeed multiplier level has no effect on purchase-attempt frequency, including earned interval bonuses', () => {
     const runTicks = (level, ticks) => {
       let result = withAutobuyer(withMoney(createInitialGameState(), 1e60), tensTier.id, level)
       for (let i = 0; i < ticks; i++) result = tickGame(1)(result)
       return result
     }
-    // Purchase-attempt rate is now flat regardless of tickspeed level — level 1 and level 2 both
-    // fire exactly 1 attempt/tick, 10 levels (80 blocks) over 10 ticks (the level 2+ production
-    // bonus is covered separately, see the production-multiplier tests below).
-    expect(runTicks(1, 10).purchased[tensTier.id]).toBe(80)
-    expect(runTicks(2, 10).purchased[tensTier.id]).toBe(80)
+    // The first tick earns Script kiddie, so the remaining 9 seconds buy at the
+    // rewarded 0.9 s interval: 1 + 10 attempts, 88 blocks, independent of tickspeed level.
+    expect(runTicks(1, 1).purchased[tensTier.id]).toBe(8)
+    expect(runTicks(1, 10).purchased[tensTier.id]).toBe(88)
+    expect(runTicks(2, 10).purchased[tensTier.id]).toBe(88)
   })
 
   it('scales the autobuyer attempt budget by elapsedSeconds, so real-world purchase cadence is unaffected by tick granularity', () => {
@@ -8319,7 +8319,9 @@ describe('Autobuyer Jump Start', () => {
     expect(funded.purchased[id]).toBe(1)
     expect(funded.resources[MONEY_ID]).toBe(input.resources[MONEY_ID] - firstCost)
     expect(funded.autobuyerAttemptBudgets[id]).toBe(0)
-    const almost = update(0.99)(funded)
+    const interval = getAutobuyerIntervalSeconds(funded, id)
+    expect(interval).toBeCloseTo(0.9)
+    const almost = update(interval - 0.01)(funded)
     expect(almost.purchased[id]).toBe(1)
     expect(update(0.01)(almost).purchased[id]).toBe(2)
   })
@@ -8353,8 +8355,10 @@ describe('Autobuyer Jump Start', () => {
     const first = update(0.1)(revealed)
     expect(first.purchased[later.id]).toBe(1)
     expect(first.purchased[id]).toBe(1)
-    expect(update(1.9)(first).purchased[later.id]).toBe(1)
-    expect(update(2)(first).purchased[later.id]).toBe(2)
+    const interval = getAutobuyerIntervalSeconds(first, later.id)
+    expect(interval).toBeCloseTo(1.8)
+    expect(update(interval - 0.01)(first).purchased[later.id]).toBe(1)
+    expect(update(interval)(first).purchased[later.id]).toBe(2)
   })
 
   it('uses the same first-buy rule during offline progress', () => {
@@ -8519,13 +8523,10 @@ describe('applyOfflineProgress', () => {
   it('runs an active autobuyer across each simulated second, not just once', () => {
     const state = withAutobuyer(withMoney(createInitialGameState(), 1e95), tensTier.id, 2)
     const after = applyOfflineProgress(20)(state) // 20s real, below threshold → 20 simulated seconds/ticks
-    // The autobuyer attempt rate is flat (1/tick) regardless of tickspeed level (see tickGame) —
-    // Each tick buys at most one whole level (8 blocks); level prices escalate steeply, so the
-    // balance — not the 20 attempts — bounds the count. Many more than one level proves the
-    // per-second loop ran, and only whole levels are ever bought.
-    expect(after.purchased[tensTier.id]).toBeGreaterThan(8)
+    // First simulated second earns Script kiddie, then 19 seconds accrue at 0.9 s/attempt.
+    // This funded save buys exactly 1 + floor(19/0.9) whole levels, not just one per replay.
+    expect(after.purchased[tensTier.id]).toBe(176)
     expect(after.purchased[tensTier.id] % 8).toBe(0)
-    expect(after.purchased[tensTier.id]).toBeLessThanOrEqual(160)
   })
 })
 
@@ -13501,9 +13502,11 @@ describe('Compute Boost lanes', () => {
     const mid = tickComputeBoost(d + 10)(state)
     const [lane] = getComputeBoostLanes(mid.intro)
     expect(lane.queue).toEqual([2])
-    expect(lane.remainingSeconds).toBe(d - 10)
-    expect(getFactoryTierBoostMultiplier(mid.intro, 2)).toBe(P.burst.multiplier)
-    expect(getComputeBoostLanes(tickComputeBoost(d)(mid).intro)).toEqual([])
+    // First head already started at the base duration. Power user is earned
+    // during activation, so the second head starts at the earned duration.
+    expect(lane.remainingSeconds).toBe(d * 1.1 - 10)
+    expect(getFactoryTierBoostMultiplier(mid.intro, 2, mid)).toBe(22)
+    expect(getComputeBoostLanes(tickComputeBoost(d * 1.1)(mid).intro)).toEqual([])
   })
 
   it('lanes tick independently', () => {
@@ -13518,9 +13521,14 @@ describe('Compute Boost lanes', () => {
   })
 
   it('caps a lane at COMPUTE_BOOST_MAX_STACKS and no-ops without a token', () => {
-    let state = withIntro({ computeCores: COMPUTE_BOOST_MAX_STACKS + 2 })
-    for (let i = 0; i < COMPUTE_BOOST_MAX_STACKS + 2; i += 1) state = activateComputeBoost('standard', 1)(state)
-    expect(getComputeBoostLanes(state.intro)[0].queue).toHaveLength(COMPUTE_BOOST_MAX_STACKS)
+    let state = withIntro({ computeCores: 22 })
+    for (let i = 0; i < 9; i += 1) state = activateComputeBoost('standard', 1)(state)
+    expect(boostEngine.getComputeBoostMaxStacks(state)).toBe(COMPUTE_BOOST_MAX_STACKS)
+    state = activateComputeBoost('standard', 1)(state)
+    expect(boostEngine.isAchievementEarned(state, 'stackOverflow')).toBe(true)
+    expect(boostEngine.getComputeBoostMaxStacks(state)).toBe(20)
+    for (let i = 0; i < 12; i += 1) state = activateComputeBoost('standard', 1)(state)
+    expect(getComputeBoostLanes(state.intro)[0].queue).toHaveLength(20)
     expect(state.intro.computeCores).toBe(2)
     const empty = withIntro({ computeCores: 0 })
     expect(activateComputeBoost('burst', 1)(empty)).toBe(empty)

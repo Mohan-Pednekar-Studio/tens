@@ -103,6 +103,26 @@ it('persists and resumes the ordinary Factory after reloading during a Challenge
   expect(exitChallenge(cloud.state).intro.computeBoosts).toEqual(main.intro.computeBoosts)
 })
 
+it('keeps the earned 20-slot Power queue through a paused Factory save and import', () => {
+  const initial = createInitialGameState()
+  const queue = Array(20).fill(1)
+  const main = {
+    ...initial,
+    autoGlobalTickspeed: true,
+    purge: { ...initial.purge, count: 40, xp: 12 },
+    achievements: { ...initial.achievements, earned: { stackOverflow: true, powerUser: true } },
+    intro: { ...initial.intro, computeBoosts: { burst: { queue, remainingSeconds: 660 } } },
+  }
+  const active = enterChallenge('F21')(main)
+  expect(active.challenges.active).toBe('F21')
+  saveGameState(active)
+  const restored = exitChallenge(loadGameState())
+  expect(restored.intro.computeBoosts).toEqual(main.intro.computeBoosts)
+  const cloud = parseImportedGame(serializeSaveForExport(active))
+  expect(cloud.ok).toBe(true)
+  expect(exitChallenge(cloud.state).intro.computeBoosts).toEqual(main.intro.computeBoosts)
+})
+
 it('keeps a legacy unknown Dividend clock through Challenge entry, save, and exit', () => {
   const initial = createInitialGameState()
   const ordinary = {

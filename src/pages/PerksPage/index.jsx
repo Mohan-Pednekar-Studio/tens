@@ -872,7 +872,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   const canBuyDoublePp = !isFirstRun && points >= doublePpCost
 
   const canBuySpeedBonus = !state.prestigeSpeedBonusUnlocked && points >= PRESTIGE_SPEED_BONUS_UNLOCK_COST
-  const speedBonusMultiplier = getPrestigeProductionMultiplier(purgeCount, true)
+  const speedBonusMultiplier = getPrestigeProductionMultiplier(purgeCount, true, state)
   const canBuyPlaytimeBonus = !state.playtimeBonusUnlocked && points >= PLAYTIME_BONUS_UNLOCK_COST
   const sleepPolicy = getOfflineProgressPolicy(state)
   const sleepCapLevel = getSleepModeCapLevel(state)
@@ -1311,7 +1311,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="speed"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="speed bonus upgrade"
-              details={{ stats: [['Base production', '+10% per Purge'], ['Purchase', 'Permanent']] }}
+              details={{ stats: [['Base production', '+10% per Purge'], ...(getAchievementEffect(state, 'purgeSpeedBonus') > 0 ? [['Achievement rewards', `+${formatMultiplier(getAchievementEffect(state, 'purgeSpeedBonus'))}`]] : []), ['Purchase', 'Permanent']] }}
               icon="🚀"
               name="Speed bonus"
               value={state.prestigeSpeedBonusUnlocked ? `Production ×${formatMultiplier(speedBonusMultiplier)}` : `Production ×1 → ×${formatMultiplier(speedBonusMultiplier)}`}
@@ -1538,7 +1538,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="overflow mode unlock"
-          details={{ stats: [['Production', 'Continues past 1 Googol Bytes'], ['Unlock', `Auto Purge ≤ ${OVERFLOW_MODE_MAX_INTERVAL_SECONDS}s`]], note: 'Purge manually whenever you want to claim PP.' }}
+          details={{ stats: [['Production', 'Continues past 1 Googol Bytes'], ['Unlock', `Purchased Auto Purge ≤ ${OVERFLOW_MODE_MAX_INTERVAL_SECONDS}s`]], note: 'Purge manually whenever you want to claim PP.' }}
           icon="♾"
           name="Overflow mode"
           value={isOverflowModeUnlocked(state) ? null : 'Keep producing past 1 Googol Bytes'}
@@ -1546,7 +1546,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
           {isOverflowModeUnlocked(state) ? (
             <UnlockedBadge icon="♾" name="Overflow mode" />
           ) : (
-            <Badge $color={theme.color.disabled} $dimmed aria-label="Overflow mode locked" title="Unlocks when Auto Purge's interval reaches 1 s or less">
+            <Badge $color={theme.color.disabled} $dimmed aria-label="Overflow mode locked" title="Upgrade Auto Purge to 1 s before achievement bonuses">
               ♾ 🔒
             </Badge>
           )}

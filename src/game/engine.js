@@ -1,5 +1,5 @@
-import { getAchievementEffect, getTierAchievementOutputMultiplier } from './engine/achievementEffects.js'
-export { getAchievementEffect, getTierAchievementOutputMultiplier } from './engine/achievementEffects.js'
+import { getAchievementEffect, getTierAchievementOutputMultiplier, getTierAchievementDeliveryMultiplier } from './engine/achievementEffects.js'
+export { getAchievementEffect, getTierAchievementOutputMultiplier, getTierAchievementDeliveryMultiplier } from './engine/achievementEffects.js'
 import { getFactoryTuningCost, getFactoryTuningLevel, normalizeFactoryTuning, normalizeFactoryTuningLevel } from './factoryTuning.js'
 import { ACHIEVEMENT_BY_ID, STORAGE_POOLS_ACHIEVEMENT_ID } from './layers.js'
 import { recordPrestige, validRunSeconds } from './prestigeHistory.js'
@@ -852,11 +852,11 @@ export const latchAccelerateReveal = state =>
 
 // The speed multiplier every tier gets from Speed Up. Every level compounds the same base
 // production step, scaled by the permanent Overclock multiplier.
-export const getGlobalTickspeedProductionMultiplier = (level, overclockLevel = 0, tuning = 0) => {
-  const lvl = clampNonNegative(level ?? 0)
-  const step = GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(overclockLevel, tuning)
-  return (1 + step) ** lvl
-}
+const getGlobalTickspeedStep = (overclockLevel, tuning, state) =>
+  GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(overclockLevel, tuning) * getAchievementEffect(state, 'accelerateStep')
+
+export const getGlobalTickspeedProductionMultiplier = (level, overclockLevel = 0, tuning = 0, state) =>
+  (1 + getGlobalTickspeedStep(overclockLevel, tuning, state)) ** clampNonNegative(level ?? 0)
 
 // Whether the separate Restage upgrade for the last tier (shown beside Scale Up — see
 // getLastTierXpTickspeedMultiplier/consumeXpForLastTierTickspeed) is available — a live
@@ -890,8 +890,11 @@ export const getLastTierXpTickspeedMinConsumption = xpConsumed => Math.max(
 )
 
 // This permanent 1 PP purchase adds 10% of base Factory production per completed Purge.
-export const getPrestigeProductionMultiplier = (purgeCount, unlocked = true) =>
-  unlocked ? 1 + PRESTIGE_SPEED_BONUS_PER_PURGE * clampNonNegative(purgeCount) : 1
+const getPrestigeBonusTenths = (purgeCount, state) =>
+  clampNonNegative(purgeCount) + Math.round(getAchievementEffect(state, 'purgeSpeedBonus') * 10)
+
+export const getPrestigeProductionMultiplier = (purgeCount, unlocked = true, state) =>
+  unlocked ? 1 + PRESTIGE_SPEED_BONUS_PER_PURGE * getPrestigeBonusTenths(purgeCount, state) : 1
 
 export const isPrestigeSpeedBonusUnlocked = state => Boolean(state.prestigeSpeedBonusUnlocked)
 
@@ -1305,7 +1308,7 @@ export const isAchievementConditionMet = (state, condition) => {
     case 'doublePpLevel': return (state.prestigeDoublePpLevel ?? 0) >= condition.min
     case 'onePowerPerPp': return getPrestigePowersPerPp(state.prestigeDoublePpLevel ?? 0) <= 1
     case 'googolReached': return (state.resources?.[MONEY_ID] ?? 0) >= PURGE_THRESHOLD || getLifetimePurges(state) > 0 || (state.era?.count ?? 0) > 0
-    case 'fastAutoPurge': return (state.autoPurge ?? null) !== null && getAutomationIntervalSeconds(state, 'purge') <= OVERFLOW_MODE_MAX_INTERVAL_SECONDS
+    case 'fastAutoPurge': return (state.autoPurge ?? null) !== null && getPurchasedAutomationIntervalSeconds(state, 'purge') <= OVERFLOW_MODE_MAX_INTERVAL_SECONDS
     case 'overflowPastGoogol': return (state.achievements?.counters?.overflowPurges ?? 0) >= 1 || (isOverflowModeUnlocked(state) && (state.resources?.[MONEY_ID] ?? 0) >= PURGE_THRESHOLD)
     case 'superCloudOwned': return (state.computeFlops?.owned?.flop10 ?? 0) >= 1
     case 'computeFlopsPageUnlocked': return isComputeFlopsPageRevealed(state)
@@ -1599,10 +1602,12 @@ export const getPurchaseMilestoneMultiplier = (level, base = PURCHASE_MILESTONE_
 export const getScaleUpMultiplier = (scaleUpCount, tuning = 0) =>
   getScaleUpTunedBase(tuning) ** clampNonNegative(scaleUpCount)
 
-export const getTierScaleUpMultiplier = (state, tierId) =>
-  hasChallengeEffect(state, 'scaleUpNoDoubling') || getChallengeEffectTier(state, 'singleInstance') === tierId
-    ? 1
-    : getScaleUpMultiplier(state.scaleUpTierCounts?.[tierId] ?? state.scaleUpCount ?? 0, effectiveFactoryTuning(state, 'scaleUp')) ** getChallengeLever(state, 'scaleUpPower', 1)
+export const getTierScaleUpMultiplier = (state, tierId) => {
+  if (hasChallengeEffect(state, 'scaleUpNoDoubling') || getChallengeEffectTier(state, 'singleInstance') === tierId) return 1
+  const count = state.scaleUpTierCounts?.[tierId] ?? state.scaleUpCount ?? 0
+  const earnedBonus = count > 0 ? getAchievementEffect(state, 'scaledTierProduction') : 1
+  return getScaleUpMultiplier(count, effectiveFactoryTuning(state, 'scaleUp')) ** getChallengeLever(state, 'scaleUpPower', 1) * earnedBonus
+}
 
 // The index (see state.scaleUpTargetTierIndex) clamped into TIER_DEFINITIONS' actual bounds —
 // scaleUpTargetTierIndex itself is deliberately allowed to climb past the last tier (see its own
@@ -1681,7 +1686,7 @@ export const isAutoPurgeReady = state => {
   const settings = getAutoPurgeSettings(state)
   if (settings.minSeconds > 0 && clampNonNegative(state.purge?.cycleSeconds ?? 0) < settings.minSeconds - TICK_ACCUMULATION_EPSILON) return false
   if (!isOverflowModeUnlocked(state)) return true
-  const pending = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel ?? 0, true)
+  const pending = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel ?? 0, true, state)
   if (settings.targetPpExponent > 0 && pending < 10 ** settings.targetPpExponent) return false
   const best = clampNonNegative(state.purge?.highestAward ?? 0)
   if (settings.bestMultiplier > 0 && best > 0 && pending < settings.bestMultiplier * best) return false
@@ -1713,7 +1718,7 @@ export const getAutoPurgeAttemptRate = state => 1 / getAutomationIntervalSeconds
 export const isOverflowModeUnlocked = state =>
   Boolean(state.purge?.unboundedUnlocked)
   || ((state.autoPurge ?? null) !== null
-    && getAutomationIntervalSeconds(state, 'purge') <= OVERFLOW_MODE_MAX_INTERVAL_SECONDS)
+    && getPurchasedAutomationIntervalSeconds(state, 'purge') <= OVERFLOW_MODE_MAX_INTERVAL_SECONDS)
 
 // F9 Bit Rot: corruption (Bits) of the current cycle — 0 through the grace period, then exponential, capped.
 export const getBitRotCorruption = state => {
@@ -1967,13 +1972,13 @@ export const getCostScaledBytePowerFraction = (moneyBits, costBits) => {
 // `clockSpeedPower` lever: raised to that power). Shared by tier periods and MainPage's Accelerate card.
 export const getChallengeClockSpeedMultiplier = state => hasChallengeEffect(state, 'clockSpeedDisabled')
   ? 1
-  : getGlobalTickspeedProductionMultiplier(state.globalTickspeedMultiplier ?? null, getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock')) ** getChallengeLever(state, 'clockSpeedPower', 1)
+  : getGlobalTickspeedProductionMultiplier(state.globalTickspeedMultiplier ?? null, getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock'), state) ** getChallengeLever(state, 'clockSpeedPower', 1)
 
 // The Accelerate bonus one level currently adds, as a fraction (0.01 = +1%/level): the base step scaled by the Overclock
 // level, then the `clockSpeedPower` lever; 0 under F21 Base Clock. What MainPage's Accelerate card shows.
 export const getChallengeClockSpeedStep = state => hasChallengeEffect(state, 'clockSpeedDisabled')
   ? 0
-  : (1 + GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock'))) ** getChallengeLever(state, 'clockSpeedPower', 1) - 1
+  : (1 + getGlobalTickspeedStep(getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock'), state)) ** getChallengeLever(state, 'clockSpeedPower', 1) - 1
 
 // What one Scale Up claim multiplies a tier's production by right now (2 normally; `scaleUpPower` lever: 2^power;
 // F22 Scale Out: 1). Used by MainPage's Scale Up card and button; getTierScaleUpMultiplier applies the same power per claim.
@@ -1999,7 +2004,7 @@ export const getEffectiveTierTickSpeedSeconds = (state, tierId) => {
   const noisyTier = getChallengeEffectTier(state, 'noisyNeighbour')
   const challengePeriodFactor = (getChallengeEffectTier(state, 'clockSkew') === tierId ? CLOCK_SKEW_PERIOD_MULTIPLIER : 1)
     * (noisyTier && noisyTier !== tierId ? (1 + NOISY_NEIGHBOUR_PERIOD_STEP) ** Math.max(0, (state.tickspeedLevels?.[noisyTier] ?? 1) - 1) : 1)
-  const period = getTierBaseTickSpeedSeconds(tierId) * challengePeriodFactor / (tickspeedMultiplier * globalTickspeedMultiplier)
+  const period = getTierBaseTickSpeedSeconds(tierId) * challengePeriodFactor / (tickspeedMultiplier * globalTickspeedMultiplier * getTierAchievementDeliveryMultiplier(state, tierId))
   // See MIN_EFFECTIVE_TIER_TICK_SPEED_SECONDS above — guards against a multiplier large enough to
   // overflow this division to a non-finite/zero period.
   return Number.isFinite(period) && period > 0 ? period : MIN_EFFECTIVE_TIER_TICK_SPEED_SECONDS
@@ -2054,7 +2059,7 @@ export const getPrestigeDoublePpUpgradeCost = (currentLevel = 0) =>
 // PP follow the money's ACTUAL powers of ten (Bytes exponent: Bits ÷ 8), not the excess over Googol: floor(powers /
 // powers-per-PP) × PP-per-power — 100/64 = 1 PP at Googol, 100/32 = 3 after one Compression. `unbounded` (Overflow
 // mode / DeGoogol) lets the exponent keep growing; otherwise it is held at Googol's own 100.
-export const getPrestigePointsAwarded = (money, doublePpLevel = 0, unbounded = false) => {
+export const getPrestigePointsAwarded = (money, doublePpLevel = 0, unbounded = false, state) => {
   const safeMoney = clampNonNegative(money)
   if (safeMoney < PURGE_THRESHOLD) return 0
 
@@ -2062,7 +2067,11 @@ export const getPrestigePointsAwarded = (money, doublePpLevel = 0, unbounded = f
   const powers = unbounded ? Math.max(googolExponent, getMoneyExponent(safeMoney / BITS_PER_BYTE)) : googolExponent
   const powersPerPp = getPrestigePowersPerPp(doublePpLevel)
   const ppPerPower = getPrestigePpPerPower(doublePpLevel)
-  return Math.floor(powers / powersPerPp) * ppPerPower
+  const award = Math.floor(powers / powersPerPp) * ppPerPower
+  const rewardTenths = Math.round((getAchievementEffect(state, 'purgePointAward') - 1) * 10)
+  // Each achievement adds one tenth of the original award, not of another reward.
+  // Floor only the final award; avoid 1.1^n and floating-point boundary underpayment.
+  return rewardTenths === 0 ? award : Math.floor(award + award / 10 * rewardTenths)
 }
 
 const checkMilestones = (resources, purge) => {
@@ -2266,7 +2275,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   }
 
   // Passive Purge-count production-speed bonus (1 until the speed bonus is bought — see getPrestigeProductionMultiplier).
-  const purgeBonusCount = stateAfterFlops.prestigeSpeedBonusUnlocked ? clampNonNegative(stateAfterFlops.purge.count) : 0
+  const purgeBonusCount = stateAfterFlops.prestigeSpeedBonusUnlocked ? getPrestigeBonusTenths(stateAfterFlops.purge.count, stateAfterFlops) : 0
   const multiplier = getPlaytimeProductionMultiplier(stateAfterFlops) * getAchievementProductionMultiplier(stateAfterFlops) * getDailyStreakMultiplier(stateAfterFlops)
   // Scale Up's per-tier multipliers, unlike the Purge-count bonus above, need no unlock
   // threshold — each applies as soon as that tier has a positive scaleUpTierCounts entry
@@ -2400,7 +2409,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     const challengeProductionMultiplier = getChallengeProductionMultiplier(stateAfterAutobuyers, tier.id)
     // Compute Boost lanes (see getFactoryTierBoostMultiplier) add up on the Factory tiers they cover —
     // Memory gets them too (see tickIntroProduction); a tier no lane covers stays at 1.
-    const computeBoostMultiplier = getFactoryTierBoostMultiplier(stateAfterAutobuyers.intro, TIER_INDEX_BY_ID[tier.id] + 1)
+    const computeBoostMultiplier = getFactoryTierBoostMultiplier(stateAfterAutobuyers.intro, TIER_INDEX_BY_ID[tier.id] + 1, stateAfterAutobuyers)
     const flopsBoostMultiplier = getComputeFlopsTierProductionMultiplier(stateAfterAutobuyers, tier.id)
     const scaleUpMultiplier = getTierScaleUpMultiplier(stateAfterAutobuyers, tier.id)
     const firstRunMultiplier = getFirstRunMultiplier(stateAfterAutobuyers, tier.id)
@@ -2585,6 +2594,8 @@ const trackPurgeWait = (elapsedSeconds, before, after) => {
 
   const beforeMoney = clampNonNegative(before.resources?.[MONEY_ID])
   const overflow = isOverflowModeUnlocked(after)
+  // Achievement gates keep their pre-reward projection: earning an unrelated
+  // award modifier cannot reset the no-growth wait.
   const payout = overflow ? getPrestigePointsAwarded(afterMoney, after.prestigeDoublePpLevel, true) : null
   const existing = after.purge.remindMeLaterWait
   const uninterrupted = after.purge.count === before.purge.count && beforeMoney >= PURGE_THRESHOLD
@@ -2733,7 +2744,7 @@ export const formatOfflineDuration = totalSeconds => {
 // delivery. Money only comes from tier01, so this is what an unaffordable Buy is waiting on.
 export const getMoneyPerSecond = state => {
   const tier = TIER_DEFINITIONS[0]
-  const purgeBonusCount = state.prestigeSpeedBonusUnlocked ? clampNonNegative(state.purge?.count ?? 0) : 0
+  const purgeBonusCount = state.prestigeSpeedBonusUnlocked ? getPrestigeBonusTenths(state.purge?.count ?? 0, state) : 0
   const flatRate = getChallengeEffectTier(state, 'flatRate') === tier.id
   const perDelivery = Math.floor((state.owned?.[tier.id] ?? 0)
     * getPlaytimeProductionMultiplier(state) * getAchievementProductionMultiplier(state) * getDailyStreakMultiplier(state)
@@ -2742,7 +2753,7 @@ export const getMoneyPerSecond = state => {
     * getFirstRunMultiplier(state, tier.id)
     * (flatRate ? 1 : getPurchaseMilestoneMultiplier(state.purchaseLevels?.[tier.id] ?? 1, getLevelMultiplierBase(state)))
     * getChallengeProductionMultiplier(state, tier.id)
-    * getFactoryTierBoostMultiplier(state.intro, TIER_INDEX_BY_ID[tier.id] + 1)
+    * getFactoryTierBoostMultiplier(state.intro, TIER_INDEX_BY_ID[tier.id] + 1, state)
     * getComputeFlopsTierProductionMultiplier(state, tier.id))
   return perDelivery * BITS_PER_BYTE / getEffectiveTierTickSpeedSeconds(state, tier.id)
 }
@@ -3115,12 +3126,12 @@ export const getDataStreamTapMultiplier = intro =>
 
 export const getDataStreamEffectMultiplier = intro => getDataStreamMultiplierPercent(intro) / 100
 
-const getDataStreamUncurvedRate = intro =>
-  getIntroProductionRate(intro) * getComputeBoostMultiplier(intro) * getDataStreamTapMultiplier(intro)
+const getDataStreamUncurvedRate = (intro, state) =>
+  getIntroProductionRate(intro) * getComputeBoostMultiplier(intro, state) * getDataStreamTapMultiplier(intro)
 
 // Instantaneous delivery. Production integrates the same curve over elapsed time.
-export const getDataStreamDeliveredRate = intro =>
-  getDataStreamUncurvedRate(intro) * getDataStreamEffectMultiplier(intro)
+export const getDataStreamDeliveredRate = (intro, state) =>
+  getDataStreamUncurvedRate(intro, state) * getDataStreamEffectMultiplier(intro)
 
 export const isIntroUpgradePacingActive = intro =>
   intro?.byteCreated && !intro.mainGameUnlocked && intro.capacity < INTRO_DISK_UNLOCK_CAPACITY
@@ -3153,19 +3164,20 @@ export const getTimedBitrateUpgradeCostBits = intro => isIntroUpgradePacingActiv
   : getSpeedUpgradeCostBits(intro)
 
 // The running Upgrade Capacity / Upgrade Speed bar's draw (null when none runs), mirroring
-// tickCapacityUpgradeDrain/tickSpeedUpgradeDrain: base Speed × the Data Stream tap bonus (the fill
-// multiplier does not apply to upgrades). The drains run right after production, so the draw is never supply-limited.
+// tickCapacityUpgradeDrain/tickSpeedUpgradeDrain: base Speed × Data Stream tap bonus × earned Foundry upgrade rewards (not the fill multiplier).
+// Actual funding is capped by available Buffer bits, remaining cost and disk reservation.
 const UPGRADE_DRAW_MULTIPLIER_PERCENT = 100
 
-export const getRunningUpgradeDraw = intro => {
+export const getRunningUpgradeDraw = (intro, state) => {
   const speed = Boolean(intro?.speedUpgradeQueued)
   if (!speed && !intro?.capacityUpgradeQueued) return null
   const cost = speed ? getTimedBitrateUpgradeCostBits(intro) : getTimedCapacityUpgradeCostBits(intro)
   const stored = speed ? intro.speedUpgradeProgress : intro.capacityUpgradeProgress
   const progress = Number.isFinite(stored) && stored > 0 ? stored : 0
   const tapMultiplier = getDataStreamTapMultiplier(intro)
-  const multiplierPercent = UPGRADE_DRAW_MULTIPLIER_PERCENT * tapMultiplier
-  const rate = getIntroProductionRate(intro) * tapMultiplier
+  const rewardMultiplier = getAchievementEffect(state, 'foundryUpgradeRate')
+  const multiplierPercent = UPGRADE_DRAW_MULTIPLIER_PERCENT * tapMultiplier * rewardMultiplier
+  const rate = getIntroProductionRate(intro) * tapMultiplier * rewardMultiplier
   return { kind: speed ? 'speed' : 'capacity', cost, progress, multiplierPercent, rate }
 }
 
@@ -3665,7 +3677,7 @@ export const getPoolTapMultiplier = (state, poolIndex) =>
   1 + getPoolTapBonusPercent(state, poolIndex) / 100
 
 const getPoolRefillMultiplier = (state, poolIndex) =>
-  getComputeBoostPoolMultiplier(state.intro, poolIndex) * getPoolTapMultiplier(state, poolIndex)
+  getComputeBoostPoolMultiplier(state.intro, poolIndex, state) * getPoolTapMultiplier(state, poolIndex)
 
 export const getPoolEffectMultiplier = (state, poolIndex) =>
   (getPoolMultiplierPercent(state, poolIndex) / 100) * getPoolRefillMultiplier(state, poolIndex)
@@ -4404,17 +4416,19 @@ const advanceTimedIntroUpgrade = (state, draw, fundedBits, bufferBitsSpent) => {
 // Bits held back from an upgrade bar this tick for a disk build the player armed, so Upgrade Capacity /
 // Bitrate can't stall it: only in the KB-pool phase, only while the build can actually draw, and never
 // more than half of what arrives, so the upgrade keeps moving too.
-const getArmedDiskReservationBits = (state, draw, elapsedSeconds) => {
+const getArmedDiskReservationBits = (state, elapsedSeconds) => {
   const { intro } = state
   if (!intro.diskBuildQueued || intro.diskBuildQueuedByReplay || getVisibleStoragePoolCount(state) !== 1) return 0
   if (!isProvisionDiskTurnAvailable(state)) return 0
   const room = Math.max(0, getPoolBufferCapacity(state, 1) - getPoolBufferBits(state, 1))
   const poolRate = getPoolAvailableFillRate(state, 1) * getPoolRefillMultiplier(state, 1)
-  return Math.min(room, Math.min(poolRate, draw.rate / 2) * elapsedSeconds)
+  // Rewarding the upgrade bar does not change the separately armed disk reservation.
+  const baseDrawRate = getIntroProductionRate(intro) * getDataStreamTapMultiplier(intro)
+  return Math.min(room, Math.min(poolRate, baseDrawRate / 2) * elapsedSeconds)
 }
 
 const pullBitsIntoTimedIntroUpgrade = (state, draw, elapsedSeconds) => {
-  const spendable = state.intro.bits - getArmedDiskReservationBits(state, draw, elapsedSeconds)
+  const spendable = state.intro.bits - getArmedDiskReservationBits(state, elapsedSeconds)
   const pull = Math.max(0, Math.min(spendable, draw.rate * elapsedSeconds, draw.cost - draw.progress))
   return advanceTimedIntroUpgrade(state, draw, pull, pull)
 }
@@ -4424,7 +4438,7 @@ const pullBitsIntoTimedIntroUpgrade = (state, draw, elapsedSeconds) => {
 // upgrades are unchanged.
 const pourStoredBitsIntoUpgrade = state => {
   if (!isIntroUpgradePacingActive(state.intro)) return state
-  const draw = getRunningUpgradeDraw(state.intro)
+  const draw = getRunningUpgradeDraw(state.intro, state)
   const pour = Math.max(0, Math.min(state.intro.bits, draw.cost - draw.progress))
   return pour > 0 ? advanceTimedIntroUpgrade(state, draw, pour, pour) : state
 }
@@ -4432,7 +4446,7 @@ const pourStoredBitsIntoUpgrade = state => {
 export const tickSpeedUpgradeDrain = elapsedSeconds => state => {
   if (!state.intro?.speedUpgradeQueued) return state
   if (isBitrateSyncedToCapacity(state.intro)) return settleObsoleteSpeedUpgrade(state)
-  return pullBitsIntoTimedIntroUpgrade(state, getRunningUpgradeDraw(state.intro), elapsedSeconds)
+  return pullBitsIntoTimedIntroUpgrade(state, getRunningUpgradeDraw(state.intro, state), elapsedSeconds)
 }
 
 // Upgrade Data Stream click: starts the upgrade. From then on tickCapacityUpgradeDrain pulls from the
@@ -4449,7 +4463,7 @@ export const queueIntroCapacityUpgrade = state => {
 export const tickCapacityUpgradeDrain = elapsedSeconds => state => {
   if (!state.intro?.capacityUpgradeQueued) return state
   if (isMemoryCapacityAtCap(state)) return clearIntroCapacityUpgradeQueue(state)
-  return pullBitsIntoTimedIntroUpgrade(state, getRunningUpgradeDraw(state.intro), elapsedSeconds)
+  return pullBitsIntoTimedIntroUpgrade(state, getRunningUpgradeDraw(state.intro, state), elapsedSeconds)
 }
 
 // Cancelling returns the bits already put into the bar to the Buffer (clamped to Capacity).
@@ -4769,7 +4783,7 @@ export const tickIntroProduction = elapsedSeconds => state => {
   const remainderKey = quantum === 1 ? 'bitsRemainder' : 'byteCreditRemainder'
   const pending = intro[remainderKey] ?? 0
   if (bits >= capacity) return pending === 0 ? state : { ...state, intro: { ...intro, [remainderKey]: 0 } }
-  const rate = getDataStreamUncurvedRate(intro)
+  const rate = getDataStreamUncurvedRate(intro, state)
   if (!(rate > 0)) return state
   const speed = getFoundrySpeed(intro)
   const accrued = Math.min(capacity, bits + pending)
@@ -7436,17 +7450,23 @@ const isValidComputeBoostTier = tierIndex => Number.isInteger(tierIndex) && tier
 export const getComputeBoostTierField = tierIndex =>
   isValidComputeBoostTier(tierIndex) ? COMPUTE_BOOST_TIER_FIELDS[tierIndex - 1] : null
 
-export const getComputeBoostTierMultiplier = (boostType, tierIndex) => {
+export const getComputeBoostTierMultiplier = (boostType, tierIndex, state) => {
   const preset = COMPUTE_BOOST_PRESETS[boostType]
   if (!preset || !isValidComputeBoostTier(tierIndex)) return 0
-  return preset.multiplier
+  return preset.multiplier * getAchievementEffect(state, boostType === 'burst' ? 'boostTurboPower' : 'boostBalancedEcoPower')
 }
 
-export const getComputeBoostTierDurationSeconds = (boostType, tierIndex) => {
+export const getComputeBoostTierDurationSeconds = (boostType, tierIndex, state) => {
   const preset = COMPUTE_BOOST_PRESETS[boostType]
   if (!preset || !isValidComputeBoostTier(tierIndex)) return 0
-  return preset.durationSeconds
+  return Math.round(preset.durationSeconds * getAchievementEffect(state, 'boostDuration'))
 }
+
+export const getComputeBoostPoolBonusPercent = (boostType, state) =>
+  Math.round((COMPUTE_BOOST_PRESETS[boostType]?.poolBonusPercent ?? 0) * getAchievementEffect(state, 'boostPoolBonus'))
+
+export const getComputeBoostMaxStacks = state =>
+  COMPUTE_BOOST_MAX_STACKS * getAchievementEffect(state, 'boostStackCapacity')
 
 const getLegacyComputeBoostLane = intro => {
   const type = intro?.computeBoostType ?? null
@@ -7490,14 +7510,14 @@ const writeComputeBoostLanes = (state, lanes) => {
 }
 
 // Production multiplier for Memory / the Data Stream: every running lane's multiplier summed, 1 while none runs.
-export const getComputeBoostMultiplier = intro =>
-  getComputeBoostLanes(intro).reduce((sum, lane) => sum + COMPUTE_BOOST_PRESETS[lane.type].multiplier, 0) || 1
+export const getComputeBoostMultiplier = (intro, state) =>
+  getComputeBoostLanes(intro).reduce((sum, lane) => sum + getComputeBoostTierMultiplier(lane.type, lane.queue[0], state), 0) || 1
 
 // Production multiplier for Factory tier `tierNumber` (1-based): the multipliers of every running lane
 // whose head covers it, summed; 1 when none does.
-export const getFactoryTierBoostMultiplier = (intro, tierNumber) =>
+export const getFactoryTierBoostMultiplier = (intro, tierNumber, state) =>
   getComputeBoostLanes(intro).reduce(
-    (sum, lane) => sum + (lane.queue[0] >= tierNumber ? COMPUTE_BOOST_PRESETS[lane.type].multiplier : 0),
+    (sum, lane) => sum + (lane.queue[0] >= tierNumber ? getComputeBoostTierMultiplier(lane.type, lane.queue[0], state) : 0),
     0,
   ) || 1
 
@@ -7507,9 +7527,9 @@ export const getComputeBoostCoveredTierCount = intro =>
 
 // Fill-speed multiplier for one Storage pool's buffer (pool N ↔ Factory tier N): 1 + the summed
 // `poolBonusPercent` (+200% / +50% / +10%) of every running lane covering it.
-export const getComputeBoostPoolMultiplier = (intro, poolIndex) =>
+export const getComputeBoostPoolMultiplier = (intro, poolIndex, state) =>
   1 + getComputeBoostLanes(intro).reduce(
-    (sum, lane) => sum + (lane.queue[0] >= poolIndex ? (COMPUTE_BOOST_PRESETS[lane.type].poolBonusPercent ?? 0) : 0),
+    (sum, lane) => sum + (lane.queue[0] >= poolIndex ? getComputeBoostPoolBonusPercent(lane.type, state) : 0),
     0,
   ) / 100
 
@@ -7519,7 +7539,7 @@ export const canActivateComputeBoost = (state, boostType, tierIndex) => {
   if (!COMPUTE_BOOST_PRESETS[boostType]) return false
   const field = getComputeBoostTierField(tierIndex)
   if (!field) return false
-  if ((getComputeBoostLane(state.intro, boostType)?.queue.length ?? 0) >= COMPUTE_BOOST_MAX_STACKS) return false
+  if ((getComputeBoostLane(state.intro, boostType)?.queue.length ?? 0) >= getComputeBoostMaxStacks(state)) return false
   return (state.intro[field] ?? 0) >= 1
 }
 
@@ -7590,7 +7610,7 @@ const activateComputeBoostCore = (boostType, tierIndex) => state => {
     queue.splice(at, 0, tierIndex)
     nextLane = { ...lane, queue }
   } else {
-    nextLane = { type: boostType, queue: [tierIndex], remainingSeconds: getComputeBoostTierDurationSeconds(boostType, tierIndex) }
+    nextLane = { type: boostType, queue: [tierIndex], remainingSeconds: getComputeBoostTierDurationSeconds(boostType, tierIndex, state) }
   }
   const next = writeComputeBoostLanes(state, [...lanes.filter(l => l !== lane), nextLane])
   return { ...next, intro: { ...next.intro, [field]: (state.intro[field] ?? 0) - 1 } }
@@ -7614,7 +7634,7 @@ export const tickComputeBoost = elapsedSeconds => state => {
     while (remaining <= 0 && queue.length > 0) {
       queue = queue.slice(1)
       if (queue.length === 0) break
-      remaining += getComputeBoostTierDurationSeconds(lane.type, queue[0])
+      remaining += getComputeBoostTierDurationSeconds(lane.type, queue[0], state)
     }
     if (queue.length > 0) nextLanes.push({ type: lane.type, queue, remainingSeconds: remaining })
   }
@@ -7752,8 +7772,11 @@ export const getAutobuyerIntervalMaxLevel = tierId =>
 export const getAutobuyerIntervalSecondsAtLevel = (tierId, level) =>
   Math.max(AUTOBUYER_MIN_INTERVAL_SECONDS, getAutobuyerBaseIntervalSeconds(tierId) * AUTOBUYER_INTERVAL_MULTIPLIER ** level)
 
-export const getAutobuyerIntervalSeconds = (state, tierId) =>
+export const getPurchasedAutobuyerIntervalSeconds = (state, tierId) =>
   getAutobuyerIntervalSecondsAtLevel(tierId, state.autobuyerIntervalLevels?.[tierId] ?? 0)
+
+export const getAutobuyerIntervalSeconds = (state, tierId) =>
+  Math.max(AUTOBUYER_MIN_INTERVAL_SECONDS, getPurchasedAutobuyerIntervalSeconds(state, tierId) * getAchievementEffect(state, 'tierAutobuyerInterval'))
 
 // Speed upgrades continue past the interval floor (getAutobuyerIntervalMaxLevel): each extra level doubles
 // the whole levels one autobuyer attempt may buy — 1 at/below the floor, then 2, 4, 8, … (see
@@ -7813,7 +7836,7 @@ export const buyAutobuyerIntervalUpgrade = tierId => state => {
     purge: { ...latched.purge, points: latched.purge.points - cost },
     autobuyerIntervalLevels: { ...latched.autobuyerIntervalLevels, [tierId]: level + 1 },
   }
-  return markFastAutobuyerUpgrade(next, getAutobuyerIntervalSeconds(state, tierId), getAutobuyerIntervalSeconds(next, tierId))
+  return markFastAutobuyerUpgrade(next, getPurchasedAutobuyerIntervalSeconds(state, tierId), getPurchasedAutobuyerIntervalSeconds(next, tierId))
 }
 
 const getIntervalMaxLevelForBase = baseSeconds =>
@@ -7821,11 +7844,13 @@ const getIntervalMaxLevelForBase = baseSeconds =>
 
 // Global automation interval chains (speedUp / scaleUp / restage / overclock / purge): AUTOMATION_INTERVAL_CONFIG.
 export const getAutomationIntervalMaxLevel = key => getIntervalMaxLevelForBase(AUTOMATION_INTERVAL_CONFIG[key].baseSeconds)
-export const getAutomationIntervalSeconds = (state, key) =>
+export const getPurchasedAutomationIntervalSeconds = (state, key) =>
   Math.max(
     AUTOBUYER_MIN_INTERVAL_SECONDS,
     AUTOMATION_INTERVAL_CONFIG[key].baseSeconds * AUTOBUYER_INTERVAL_MULTIPLIER ** (state.automationIntervalLevels?.[key] ?? 0),
   )
+export const getAutomationIntervalSeconds = (state, key) =>
+  Math.max(AUTOBUYER_MIN_INTERVAL_SECONDS, getPurchasedAutomationIntervalSeconds(state, key) * getAchievementEffect(state, 'globalAutomationInterval'))
 export const getAutomationIntervalUpgradeCost = (key, level) =>
   siCleanSeriesCost(AUTOMATION_INTERVAL_CONFIG[key].baseCost, level)
 
@@ -7857,7 +7882,7 @@ export const buyAutomationIntervalUpgrade = key => state => {
     automationIntervalLevels: { ...latched.automationIntervalLevels, [key]: level + 1 },
   }
   if (key !== 'speedUp') return next // Reset automations are not autobuyers.
-  return markFastAutobuyerUpgrade(next, getAutomationIntervalSeconds(state, key), getAutomationIntervalSeconds(next, key))
+  return markFastAutobuyerUpgrade(next, getPurchasedAutomationIntervalSeconds(state, key), getPurchasedAutomationIntervalSeconds(next, key))
 }
 
 // Per-tier tickspeed autobuyer chain: TIER_TICKSPEED_INTERVAL_CONFIG.
@@ -8266,7 +8291,7 @@ const capturePausedFactory = (state, challengeId) => ({
   computeBoosts: snapshotComputeBoosts(state.intro),
 })
 
-export const normalizePausedFactory = (paused, challengeId) => {
+export const normalizePausedFactory = (paused, challengeId, state) => {
   const isRecord = value => value && typeof value === 'object' && !Array.isArray(value)
   const validNumber = value => Number.isFinite(value) && value >= 0
   if (!isChallengeLive(challengeId) || paused?.challengeId !== challengeId ||
@@ -8292,7 +8317,7 @@ export const normalizePausedFactory = (paused, challengeId) => {
     dividendCycleSeconds: readField(paused.dividendCycleSeconds, null),
     cumulativeBoost: readField(paused.cumulativeBoost, defaults.computeFlops.cumulativeBoost),
     computeBoosts: Object.fromEntries(getComputeBoostLanes({ computeBoosts: paused.computeBoosts })
-      .filter(({ queue, remainingSeconds }) => queue.length <= COMPUTE_BOOST_MAX_STACKS
+      .filter(({ queue, remainingSeconds }) => queue.length <= (state?.achievements?.earned?.stackOverflow ? COMPUTE_BOOST_MAX_STACKS * 2 : COMPUTE_BOOST_MAX_STACKS)
         && queue.every(isValidComputeBoostTier) && validNumber(remainingSeconds))
       .map(({ type, queue, remainingSeconds }) => [type, { queue, remainingSeconds }])),
   }
@@ -8381,7 +8406,7 @@ export const restartPurge = state => {
 const resetFactoryCycle = (state, awardPurge) => {
   const doublePpLevel = state.prestigeDoublePpLevel ?? 0
   const unboundedUnlocked = isOverflowModeUnlocked(state)
-  const pointsAwarded = awardPurge ? getPrestigePointsAwarded(state.resources[MONEY_ID], doublePpLevel, unboundedUnlocked) : 0
+  const pointsAwarded = awardPurge ? getPrestigePointsAwarded(state.resources[MONEY_ID], doublePpLevel, unboundedUnlocked, state) : 0
   const initial = createInitialGameState()
   const nextPurgeNumber = state.purge.count + (awardPurge ? 1 : 0)
   const museumEntry = {
@@ -9109,7 +9134,7 @@ export const purgeGame = (state, finalTickSeconds = 0) => {
   }
   if (next !== state && next.purge.count > state.purge.count && !isIsolatedFactoryRun(state)) {
     const seconds = state.purge.dividend?.cycleSeconds
-    const award = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel, isOverflowModeUnlocked(state))
+    const award = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel, isOverflowModeUnlocked(state), state)
     next = {
       ...next,
       purge: { ...next.purge, dividend: recordPurgeDividendRun(next.purge.dividend, award, seconds) },
