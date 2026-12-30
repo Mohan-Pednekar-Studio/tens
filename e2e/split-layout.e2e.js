@@ -999,22 +999,10 @@ for (const width of [320, 430, 1024]) for (const theme of ['dark', 'light']) {
         return true
       })).toBe(true)
       await page.waitForFunction(() => document.fonts.status === 'loaded')
-      // Notices are intentionally staggered by 250 ms. A real dismissal can
-      // leave a momentarily empty stack while the next notice is queued. Keep
-      // using only the visible Dismiss controls until the stack stays quiet.
-      const dismiss = page.getByRole('status', { name: 'achievement notifications' })
-        .getByRole('button', { name: /^Dismiss / })
-      for (let count = 0; count < 30; count++) {
-        const next = dismiss.first()
-        try {
-          await next.waitFor({ state: 'visible', timeout: 1000 })
-        } catch (error) {
-          if (error.name !== 'TimeoutError') throw error
-          break
-        }
-        await next.click()
-      }
-      await expect(dismiss).toHaveCount(0)
+      // Drain queued staggered notices through their actual visible controls.
+      await dismissStartupAchievementToasts(page, { quietMs: 1000 })
+      await expect(page.getByRole('status', { name: 'achievement notifications' })
+        .getByRole('button', { name: /^Dismiss / })).toHaveCount(0)
       await page.screenshot({ path: test.info().outputPath(file), animations: 'disabled' })
     }
     const factory = page.getByRole('heading', { name: 'Byte Factory', level: 1, exact: true })
