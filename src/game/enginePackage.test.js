@@ -27,3 +27,10 @@ describe('standalone TENS engine first-slice compatibility', () => {
     }
   })
 })
+
+import * as legacyHistory from './prestigeHistory.js'
+import * as legacyTrends from './resetTrends.js'
+
+it('retains exact history and reset-trend export identities with the app', () => {
+  for (const [name,value] of Object.entries({...legacyHistory,...legacyTrends})) expect(standalone[name]).toBe(value)
+})

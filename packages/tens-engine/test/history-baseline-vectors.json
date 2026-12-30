@@ -1,0 +1,4476 @@
+{
+  "historyCases": [
+    {
+      "state": {},
+      "recent": [],
+      "recorded": [
+        {
+          "kind": "purge",
+          "number": 23,
+          "seconds": 10.5
+        }
+      ]
+    },
+    {
+      "state": {
+        "prestigeMuseum": {
+          "history": [
+            {
+              "purgeNumber": 3
+            },
+            {
+              "purgeNumber": 2,
+              "at": 1
+            }
+          ]
+        }
+      },
+      "recent": [
+        {
+          "kind": "purge",
+          "number": 3,
+          "seconds": null
+        },
+        {
+          "kind": "purge",
+          "number": 2,
+          "seconds": null
+        }
+      ],
+      "recorded": [
+        {
+          "kind": "purge",
+          "number": 23,
+          "seconds": 10.5
+        },
+        {
+          "kind": "purge",
+          "number": 3,
+          "seconds": null
+        },
+        {
+          "kind": "purge",
+          "number": 2,
+          "seconds": null
+        }
+      ]
+    },
+    {
+      "state": {
+        "era": {
+          "recentPrestiges": [
+            {
+              "kind": "purge",
+              "number": 0,
+              "seconds": 0.5
+            },
+            {
+              "kind": "purge",
+              "number": 1,
+              "seconds": 1.5
+            },
+            {
+              "kind": "purge",
+              "number": 2,
+              "seconds": 2.5
+            },
+            {
+              "kind": "purge",
+              "number": 3,
+              "seconds": 3.5
+            },
+            {
+              "kind": "purge",
+              "number": 4,
+              "seconds": 4.5
+            },
+            {
+              "kind": "purge",
+              "number": 5,
+              "seconds": 5.5
+            },
+            {
+              "kind": "purge",
+              "number": 6,
+              "seconds": 6.5
+            },
+            {
+              "kind": "purge",
+              "number": 7,
+              "seconds": 7.5
+            },
+            {
+              "kind": "purge",
+              "number": 8,
+              "seconds": 8.5
+            },
+            {
+              "kind": "purge",
+              "number": 9,
+              "seconds": 9.5
+            },
+            {
+              "kind": "purge",
+              "number": 10,
+              "seconds": 10.5
+            },
+            {
+              "kind": "purge",
+              "number": 11,
+              "seconds": 11.5
+            },
+            {
+              "kind": "purge",
+              "number": 12,
+              "seconds": 12.5
+            }
+          ]
+        }
+      },
+      "recent": [
+        {
+          "kind": "purge",
+          "number": 0,
+          "seconds": 0.5
+        },
+        {
+          "kind": "purge",
+          "number": 1,
+          "seconds": 1.5
+        },
+        {
+          "kind": "purge",
+          "number": 2,
+          "seconds": 2.5
+        },
+        {
+          "kind": "purge",
+          "number": 3,
+          "seconds": 3.5
+        },
+        {
+          "kind": "purge",
+          "number": 4,
+          "seconds": 4.5
+        },
+        {
+          "kind": "purge",
+          "number": 5,
+          "seconds": 5.5
+        },
+        {
+          "kind": "purge",
+          "number": 6,
+          "seconds": 6.5
+        },
+        {
+          "kind": "purge",
+          "number": 7,
+          "seconds": 7.5
+        },
+        {
+          "kind": "purge",
+          "number": 8,
+          "seconds": 8.5
+        },
+        {
+          "kind": "purge",
+          "number": 9,
+          "seconds": 9.5
+        }
+      ],
+      "recorded": [
+        {
+          "kind": "purge",
+          "number": 23,
+          "seconds": 10.5
+        },
+        {
+          "kind": "purge",
+          "number": 0,
+          "seconds": 0.5
+        },
+        {
+          "kind": "purge",
+          "number": 1,
+          "seconds": 1.5
+        },
+        {
+          "kind": "purge",
+          "number": 2,
+          "seconds": 2.5
+        },
+        {
+          "kind": "purge",
+          "number": 3,
+          "seconds": 3.5
+        },
+        {
+          "kind": "purge",
+          "number": 4,
+          "seconds": 4.5
+        },
+        {
+          "kind": "purge",
+          "number": 5,
+          "seconds": 5.5
+        },
+        {
+          "kind": "purge",
+          "number": 6,
+          "seconds": 6.5
+        },
+        {
+          "kind": "purge",
+          "number": 7,
+          "seconds": 7.5
+        },
+        {
+          "kind": "purge",
+          "number": 8,
+          "seconds": 8.5
+        }
+      ]
+    }
+  ],
+  "normalized": [
+    {
+      "raw": null,
+      "value": {
+        "purge": null,
+        "overclocks": null,
+        "restages": null,
+        "since": {
+          "restage": null,
+          "scaleUp": null,
+          "overclock": null
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": false,
+          "overclock": false
+        },
+        "groups": {
+          "restage": [],
+          "scaleUp": [],
+          "overclock": []
+        }
+      }
+    },
+    {
+      "raw": false,
+      "value": {
+        "purge": null,
+        "overclocks": null,
+        "restages": null,
+        "since": {
+          "restage": null,
+          "scaleUp": null,
+          "overclock": null
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": false,
+          "overclock": false
+        },
+        "groups": {
+          "restage": [],
+          "scaleUp": [],
+          "overclock": []
+        }
+      }
+    },
+    {
+      "raw": {},
+      "value": {
+        "purge": null,
+        "overclocks": null,
+        "restages": null,
+        "since": {
+          "restage": null,
+          "scaleUp": null,
+          "overclock": null
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": false,
+          "overclock": false
+        },
+        "groups": {
+          "restage": [],
+          "scaleUp": [],
+          "overclock": []
+        }
+      }
+    },
+    {
+      "raw": {
+        "purge": 5,
+        "since": {
+          "scaleUp": 2
+        },
+        "open": {
+          "scaleUp": true
+        },
+        "groups": {
+          "scaleUp": [
+            {
+              "runs": "bad"
+            },
+            {
+              "number": 3,
+              "within": 5,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  5.24
+                ],
+                [
+                  2,
+                  8
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "value": {
+        "purge": 5,
+        "overclocks": null,
+        "restages": null,
+        "since": {
+          "restage": null,
+          "scaleUp": 2,
+          "overclock": null
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": false,
+          "overclock": false
+        },
+        "groups": {
+          "restage": [],
+          "scaleUp": [
+            {
+              "number": 3,
+              "within": 5,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  5.24
+                ],
+                [
+                  2,
+                  8
+                ]
+              ]
+            }
+          ],
+          "overclock": []
+        }
+      }
+    },
+    {
+      "raw": {
+        "groups": {
+          "restage": [
+            null,
+            {
+              "runs": [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  "x"
+                ],
+                [
+                  "bad",
+                  1
+                ],
+                [
+                  2,
+                  3
+                ]
+              ]
+            }
+          ],
+          "overclock": 1
+        }
+      },
+      "value": {
+        "purge": null,
+        "overclocks": null,
+        "restages": null,
+        "since": {
+          "restage": null,
+          "scaleUp": null,
+          "overclock": null
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": false,
+          "overclock": false
+        },
+        "groups": {
+          "restage": [
+            {
+              "number": null,
+              "within": null,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  null
+                ],
+                [
+                  2,
+                  3
+                ]
+              ]
+            }
+          ],
+          "scaleUp": [],
+          "overclock": []
+        }
+      }
+    }
+  ],
+  "snapshots": [
+    {
+      "reset": "scaleUp",
+      "context": {
+        "clock": 10.123,
+        "purge": 1,
+        "scaleUps": 0
+      },
+      "state": {
+        "purge": 1,
+        "overclocks": 0,
+        "restages": 0,
+        "since": {
+          "restage": 10.123,
+          "scaleUp": 10.123,
+          "overclock": null
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": true,
+          "overclock": false
+        },
+        "groups": {
+          "restage": [],
+          "scaleUp": [
+            {
+              "number": 1,
+              "within": 1,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  10.12
+                ]
+              ]
+            }
+          ],
+          "overclock": []
+        }
+      }
+    },
+    {
+      "reset": "scaleUp",
+      "context": {
+        "clock": 25.5,
+        "purge": 1,
+        "scaleUps": 1
+      },
+      "state": {
+        "purge": 1,
+        "overclocks": 0,
+        "restages": 0,
+        "since": {
+          "restage": 25.5,
+          "scaleUp": 25.5,
+          "overclock": null
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": true,
+          "overclock": false
+        },
+        "groups": {
+          "restage": [],
+          "scaleUp": [
+            {
+              "number": 1,
+              "within": 1,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  10.12
+                ],
+                [
+                  2,
+                  15.38
+                ]
+              ]
+            }
+          ],
+          "overclock": []
+        }
+      }
+    },
+    {
+      "reset": "overclock",
+      "context": {
+        "clock": 31,
+        "purge": 1,
+        "scaleUps": 2
+      },
+      "state": {
+        "purge": 1,
+        "overclocks": 1,
+        "restages": 0,
+        "since": {
+          "restage": 31,
+          "scaleUp": 31,
+          "overclock": 31
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": false,
+          "overclock": true
+        },
+        "groups": {
+          "restage": [],
+          "scaleUp": [
+            {
+              "number": 1,
+              "within": 1,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  10.12
+                ],
+                [
+                  2,
+                  15.38
+                ]
+              ]
+            }
+          ],
+          "overclock": [
+            {
+              "number": 1,
+              "within": null,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  31
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reset": "restage",
+      "context": {
+        "clock": 34,
+        "purge": 1,
+        "scaleUps": 0,
+        "overclocked": true
+      },
+      "state": {
+        "purge": 1,
+        "overclocks": 1,
+        "restages": 1,
+        "since": {
+          "restage": 34,
+          "scaleUp": 31,
+          "overclock": 31
+        },
+        "open": {
+          "restage": true,
+          "scaleUp": false,
+          "overclock": true
+        },
+        "groups": {
+          "restage": [
+            {
+              "number": 1,
+              "within": 2,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  3
+                ]
+              ]
+            }
+          ],
+          "scaleUp": [
+            {
+              "number": 1,
+              "within": 1,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  10.12
+                ],
+                [
+                  2,
+                  15.38
+                ]
+              ]
+            }
+          ],
+          "overclock": [
+            {
+              "number": 1,
+              "within": null,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  31
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reset": "restage",
+      "context": {
+        "clock": 35,
+        "purge": 1,
+        "scaleUps": 0,
+        "overclocked": true,
+        "restaged": true
+      },
+      "state": {
+        "purge": 1,
+        "overclocks": 1,
+        "restages": 2,
+        "since": {
+          "restage": 35,
+          "scaleUp": 31,
+          "overclock": 31
+        },
+        "open": {
+          "restage": true,
+          "scaleUp": false,
+          "overclock": true
+        },
+        "groups": {
+          "restage": [
+            {
+              "number": 1,
+              "within": 2,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  1
+                ]
+              ]
+            }
+          ],
+          "scaleUp": [
+            {
+              "number": 1,
+              "within": 1,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  10.12
+                ],
+                [
+                  2,
+                  15.38
+                ]
+              ]
+            }
+          ],
+          "overclock": [
+            {
+              "number": 1,
+              "within": null,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  31
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reset": "scaleUp",
+      "context": {
+        "clock": 42,
+        "purge": 1,
+        "scaleUps": 0,
+        "overclocked": true,
+        "restaged": true
+      },
+      "state": {
+        "purge": 1,
+        "overclocks": 1,
+        "restages": 0,
+        "since": {
+          "restage": 42,
+          "scaleUp": 42,
+          "overclock": 31
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": true,
+          "overclock": true
+        },
+        "groups": {
+          "restage": [
+            {
+              "number": 1,
+              "within": 2,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  1
+                ]
+              ]
+            }
+          ],
+          "scaleUp": [
+            {
+              "number": 2,
+              "within": 1,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  11
+                ]
+              ]
+            },
+            {
+              "number": 1,
+              "within": 1,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  10.12
+                ],
+                [
+                  2,
+                  15.38
+                ]
+              ]
+            }
+          ],
+          "overclock": [
+            {
+              "number": 1,
+              "within": null,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  31
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reset": "abandon",
+      "context": {
+        "clock": 50,
+        "purge": 1
+      },
+      "state": {
+        "purge": null,
+        "overclocks": 0,
+        "restages": 0,
+        "since": {
+          "restage": 0,
+          "scaleUp": 0,
+          "overclock": 0
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": false,
+          "overclock": false
+        },
+        "groups": {
+          "restage": [
+            {
+              "number": 1,
+              "within": 2,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  1
+                ]
+              ]
+            }
+          ],
+          "scaleUp": [
+            {
+              "number": 2,
+              "within": 1,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  11
+                ]
+              ],
+              "endedEarly": true
+            },
+            {
+              "number": 1,
+              "within": 1,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  10.12
+                ],
+                [
+                  2,
+                  15.38
+                ]
+              ],
+              "endedEarly": true
+            }
+          ],
+          "overclock": [
+            {
+              "number": 1,
+              "within": null,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  31
+                ]
+              ],
+              "endedEarly": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reset": "scaleUp",
+      "context": {
+        "clock": 23,
+        "purge": 1
+      },
+      "state": {
+        "purge": 1,
+        "overclocks": 0,
+        "restages": 0,
+        "since": {
+          "restage": 23,
+          "scaleUp": 23,
+          "overclock": 0
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": true,
+          "overclock": false
+        },
+        "groups": {
+          "restage": [
+            {
+              "number": 1,
+              "within": 2,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  1
+                ]
+              ]
+            }
+          ],
+          "scaleUp": [
+            {
+              "number": 1,
+              "within": 1,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  23
+                ]
+              ]
+            },
+            {
+              "number": 2,
+              "within": 1,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  11
+                ]
+              ],
+              "endedEarly": true
+            },
+            {
+              "number": 1,
+              "within": 1,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  10.12
+                ],
+                [
+                  2,
+                  15.38
+                ]
+              ],
+              "endedEarly": true
+            }
+          ],
+          "overclock": [
+            {
+              "number": 1,
+              "within": null,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  31
+                ]
+              ],
+              "endedEarly": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reset": "cycle",
+      "context": {
+        "clock": 30,
+        "purge": 1
+      },
+      "state": {
+        "purge": null,
+        "overclocks": 0,
+        "restages": 0,
+        "since": {
+          "restage": 0,
+          "scaleUp": 0,
+          "overclock": 0
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": false,
+          "overclock": false
+        },
+        "groups": {
+          "restage": [
+            {
+              "number": 1,
+              "within": 2,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  1
+                ]
+              ]
+            }
+          ],
+          "scaleUp": [
+            {
+              "number": 1,
+              "within": 1,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  23
+                ]
+              ]
+            },
+            {
+              "number": 2,
+              "within": 1,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  11
+                ]
+              ],
+              "endedEarly": true
+            },
+            {
+              "number": 1,
+              "within": 1,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  10.12
+                ],
+                [
+                  2,
+                  15.38
+                ]
+              ],
+              "endedEarly": true
+            }
+          ],
+          "overclock": [
+            {
+              "number": 1,
+              "within": null,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  31
+                ]
+              ],
+              "endedEarly": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reset": "overclock",
+      "context": {
+        "clock": 12,
+        "purge": 2
+      },
+      "state": {
+        "purge": 2,
+        "overclocks": 1,
+        "restages": 0,
+        "since": {
+          "restage": 12,
+          "scaleUp": 12,
+          "overclock": 12
+        },
+        "open": {
+          "restage": false,
+          "scaleUp": false,
+          "overclock": true
+        },
+        "groups": {
+          "restage": [
+            {
+              "number": 1,
+              "within": 2,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  3
+                ],
+                [
+                  2,
+                  1
+                ]
+              ]
+            }
+          ],
+          "scaleUp": [
+            {
+              "number": 1,
+              "within": 1,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  23
+                ]
+              ]
+            },
+            {
+              "number": 2,
+              "within": 1,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  11
+                ]
+              ],
+              "endedEarly": true
+            },
+            {
+              "number": 1,
+              "within": 1,
+              "count": 2,
+              "runs": [
+                [
+                  1,
+                  10.12
+                ],
+                [
+                  2,
+                  15.38
+                ]
+              ],
+              "endedEarly": true
+            }
+          ],
+          "overclock": [
+            {
+              "number": 2,
+              "within": null,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  12
+                ]
+              ]
+            },
+            {
+              "number": 1,
+              "within": null,
+              "count": 1,
+              "runs": [
+                [
+                  1,
+                  31
+                ]
+              ],
+              "endedEarly": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "capped": {
+    "steps": [
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 0,
+          "scaleUps": 0
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 1,
+          "scaleUps": 1
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 2,
+          "scaleUps": 2
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 3,
+          "scaleUps": 3
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 4,
+          "scaleUps": 4
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 5,
+          "scaleUps": 5
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 6,
+          "scaleUps": 6
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 7,
+          "scaleUps": 7
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 8,
+          "scaleUps": 8
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 9,
+          "scaleUps": 9
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 10,
+          "scaleUps": 10
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 11,
+          "scaleUps": 11
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 12,
+          "scaleUps": 12
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 13,
+          "scaleUps": 13
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 14,
+          "scaleUps": 14
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 15,
+          "scaleUps": 15
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 16,
+          "scaleUps": 16
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 17,
+          "scaleUps": 17
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 18,
+          "scaleUps": 18
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 19,
+          "scaleUps": 19
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 20,
+          "scaleUps": 20
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 21,
+          "scaleUps": 21
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 22,
+          "scaleUps": 22
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 23,
+          "scaleUps": 23
+        }
+      ],
+      [
+        "scaleUp",
+        {
+          "clock": 24,
+          "scaleUps": 24
+        }
+      ],
+      [
+        "cycle",
+        {}
+      ]
+    ],
+    "expected": {
+      "purge": null,
+      "overclocks": 0,
+      "restages": 0,
+      "since": {
+        "restage": 0,
+        "scaleUp": 0,
+        "overclock": 0
+      },
+      "open": {
+        "restage": false,
+        "scaleUp": false,
+        "overclock": false
+      },
+      "groups": {
+        "restage": [],
+        "scaleUp": [
+          {
+            "number": 1,
+            "within": null,
+            "count": 25,
+            "runs": [
+              [
+                1,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                1
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                9,
+                1
+              ],
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                12,
+                1
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                14,
+                1
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                17,
+                1
+              ],
+              [
+                18,
+                1
+              ],
+              [
+                19,
+                1
+              ],
+              [
+                20,
+                1
+              ]
+            ]
+          },
+          {
+            "number": 1,
+            "within": null,
+            "count": 25,
+            "runs": [
+              [
+                1,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                1
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                9,
+                1
+              ],
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                12,
+                1
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                14,
+                1
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                17,
+                1
+              ],
+              [
+                18,
+                1
+              ],
+              [
+                19,
+                1
+              ],
+              [
+                20,
+                1
+              ]
+            ]
+          },
+          {
+            "number": 1,
+            "within": null,
+            "count": 25,
+            "runs": [
+              [
+                1,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                1
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                9,
+                1
+              ],
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                12,
+                1
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                14,
+                1
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                17,
+                1
+              ],
+              [
+                18,
+                1
+              ],
+              [
+                19,
+                1
+              ],
+              [
+                20,
+                1
+              ]
+            ]
+          },
+          {
+            "number": 1,
+            "within": null,
+            "count": 25,
+            "runs": [
+              [
+                1,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                1
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                9,
+                1
+              ],
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                12,
+                1
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                14,
+                1
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                17,
+                1
+              ],
+              [
+                18,
+                1
+              ],
+              [
+                19,
+                1
+              ],
+              [
+                20,
+                1
+              ]
+            ]
+          },
+          {
+            "number": 1,
+            "within": null,
+            "count": 25,
+            "runs": [
+              [
+                1,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                1
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                9,
+                1
+              ],
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                12,
+                1
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                14,
+                1
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                17,
+                1
+              ],
+              [
+                18,
+                1
+              ],
+              [
+                19,
+                1
+              ],
+              [
+                20,
+                1
+              ]
+            ]
+          },
+          {
+            "number": 1,
+            "within": null,
+            "count": 25,
+            "runs": [
+              [
+                1,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                1
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                9,
+                1
+              ],
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                12,
+                1
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                14,
+                1
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                17,
+                1
+              ],
+              [
+                18,
+                1
+              ],
+              [
+                19,
+                1
+              ],
+              [
+                20,
+                1
+              ]
+            ]
+          },
+          {
+            "number": 1,
+            "within": null,
+            "count": 25,
+            "runs": [
+              [
+                1,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                1
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                9,
+                1
+              ],
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                12,
+                1
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                14,
+                1
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                17,
+                1
+              ],
+              [
+                18,
+                1
+              ],
+              [
+                19,
+                1
+              ],
+              [
+                20,
+                1
+              ]
+            ]
+          },
+          {
+            "number": 1,
+            "within": null,
+            "count": 25,
+            "runs": [
+              [
+                1,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                1
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                9,
+                1
+              ],
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                12,
+                1
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                14,
+                1
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                17,
+                1
+              ],
+              [
+                18,
+                1
+              ],
+              [
+                19,
+                1
+              ],
+              [
+                20,
+                1
+              ]
+            ]
+          },
+          {
+            "number": 1,
+            "within": null,
+            "count": 25,
+            "runs": [
+              [
+                1,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                1
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                9,
+                1
+              ],
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                12,
+                1
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                14,
+                1
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                17,
+                1
+              ],
+              [
+                18,
+                1
+              ],
+              [
+                19,
+                1
+              ],
+              [
+                20,
+                1
+              ]
+            ]
+          },
+          {
+            "number": 1,
+            "within": null,
+            "count": 25,
+            "runs": [
+              [
+                1,
+                0
+              ],
+              [
+                2,
+                1
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                1
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                1
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                1
+              ],
+              [
+                9,
+                1
+              ],
+              [
+                10,
+                1
+              ],
+              [
+                11,
+                1
+              ],
+              [
+                12,
+                1
+              ],
+              [
+                13,
+                1
+              ],
+              [
+                14,
+                1
+              ],
+              [
+                15,
+                1
+              ],
+              [
+                16,
+                1
+              ],
+              [
+                17,
+                1
+              ],
+              [
+                18,
+                1
+              ],
+              [
+                19,
+                1
+              ],
+              [
+                20,
+                1
+              ]
+            ]
+          }
+        ],
+        "overclock": []
+      }
+    }
+  },
+  "comparison": {
+    "later": {
+      "runs": [
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          10
+        ],
+        [
+          4,
+          null
+        ]
+      ]
+    },
+    "earlier": {
+      "runs": [
+        [
+          1,
+          10
+        ],
+        [
+          2,
+          50
+        ],
+        [
+          3,
+          900
+        ],
+        [
+          4,
+          7
+        ]
+      ]
+    },
+    "expected": {
+      "runs": [
+        {
+          "number": 1,
+          "seconds": 5,
+          "earlierSeconds": 10,
+          "ratio": 2
+        },
+        {
+          "number": 2,
+          "seconds": 10,
+          "earlierSeconds": 50,
+          "ratio": 5
+        }
+      ],
+      "average": 7.5,
+      "earlierAverage": 30,
+      "ratio": 4
+    },
+    "average": 7.5
+  }
+}

@@ -49,3 +49,20 @@ and seeded competition-mode rules as separate testable dependency groups.
 UI and storage/provider adapters assemble them; only split another repository
 when independent release ownership, permissions or a concrete second consumer
 justifies it. Do not duplicate immutable package builds across app consumers.
+
+## State/save boundary (second extraction slice)
+
+The `./state/save-migration` API handles only already-parsed save shapes, and
+still uses save schema 3. Storage, slot selection, cloud reconciliation, merge
+and default application remain app adapters. Legacy source paths re-export the
+same functions. Run `npm test` in this package for all independent checks,
+including 104 pre-extraction save-shape vectors without browser/provider.
+
+## Deterministic history contracts
+
+`./state/history` owns prestige/reset history and comparison operations. These
+modules are byte-identical to the original app modules. No clock is read:
+callers provide context, with elapsed seconds and run IDs. Existing `era` and
+legacy museum save shapes, bounded history, counts and damaged-record recovery
+all retain their previous behavior. `npm test` replays source-derived reset
+sequences plus 338 events of capped-history validation without UI or storage.
