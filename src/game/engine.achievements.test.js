@@ -9,7 +9,7 @@ import {
   exitChallenge,
   withEasterEggCounter,
   isAchievementConditionMet,
-  getAchievementEffect, getTierAchievementOutputMultiplier, getEffectiveTierTickSpeedSeconds, getRunningUpgradeDraw, tickCapacityUpgradeDrain, tickSpeedUpgradeDrain,
+  getAchievementEffect, getChallengeClockSpeedStep, getChallengeClockSpeedMultiplier, getGlobalTickspeedMultiplierCost, getTierAchievementOutputMultiplier, getEffectiveTierTickSpeedSeconds, getRunningUpgradeDraw, tickCapacityUpgradeDrain, tickSpeedUpgradeDrain,
   tapPoolBuffer,
   tickFillMultiplierDecay,
   getAchievementLongRequirement,
@@ -811,6 +811,25 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     const advanced = tickComputeBoost(661)(queued)
     expect(advanced.intro.computeBoosts.burst.queue).toHaveLength(19)
     expect(advanced.intro.computeBoosts.burst.remainingSeconds).toBe(659)
+  })
+  it('Accelerate rewards improve only the compounding step, preserving cost and disabled/seeded clocks', () => {
+    const initial = createInitialGameState()
+    const control = withEarned([], { ...initial, globalTickspeedMultiplier: 5 })
+    const one = withEarned(['tickTock'], { ...initial, globalTickspeedMultiplier: 5 })
+    const both = withEarned(['tickTock', 'warrantyVoid'], { ...initial, globalTickspeedMultiplier: 5 })
+    expect(getChallengeClockSpeedStep(control)).toBeCloseTo(0.01)
+    expect(getChallengeClockSpeedStep(one)).toBeCloseTo(0.011)
+    expect(getChallengeClockSpeedStep(both)).toBeCloseTo(0.012)
+    expect(getChallengeClockSpeedMultiplier(both)).toBeCloseTo(1.012 ** 5)
+    expect(getEffectiveTierTickSpeedSeconds(both, 'tier02') / getEffectiveTierTickSpeedSeconds(control, 'tier02')).toBeCloseTo((1.01 / 1.012) ** 5)
+    expect(getGlobalTickspeedMultiplierCost(both)).toBe(getGlobalTickspeedMultiplierCost(control))
+    expect(getChallengeClockSpeedMultiplier({ ...both, globalTickspeedMultiplier: 0 })).toBe(1)
+    expect(getChallengeClockSpeedStep({ ...both, runLevers: {} })).toBeCloseTo(0.01)
+    const disabled = { ...both, challenges: { ...both.challenges, active: 'F21' } }
+    expect(getChallengeClockSpeedMultiplier(disabled)).toBe(1)
+    expect(getChallengeClockSpeedStep(disabled)).toBe(0)
+    ACHIEVEMENTS_FEATURE.enabled = false
+    expect(getChallengeClockSpeedStep(both)).toBeCloseTo(0.01)
   })
   it('Trial runs (runLevers) ignore every reward', () => {
     const all = ACHIEVEMENT_DEFINITIONS.map(def => def.id)

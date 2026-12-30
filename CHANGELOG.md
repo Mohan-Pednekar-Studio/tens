@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Script kiddie, Cron job, DevOps and while (true) now shorten their automation intervals by 10% each.
 - rm -rf and Broadband each add 10% to Foundry upgrade draw speed.
 - Five Power achievements improve Boost duration, multipliers, pool benefits and queue capacity.
+- Tick tock and Warranty void each improve the Accelerate per-level speed step by 10%.
 
 ### Changed
 
