@@ -40,6 +40,21 @@ const capture = async (page, mode) => {
 
 const headerTop = async heading => heading.evaluate(element => element.closest('header').getBoundingClientRect().top)
 
+// The phone utility navigation has occupied its own visible row since #1813.
+// Measure its actual geometry rather than hard-coding a title offset from an
+// older layout. Both native and web must keep the safe inset clear, followed
+// by one 44-point control row and the existing six-pixel title gap.
+const expectPhoneTitleBelowUtilities = async (page, heading, inset = 59) => {
+  const utilities = page.getByRole('navigation', { name: 'utility navigation', exact: true })
+  await expect(utilities).toBeVisible()
+  await expect(utilities.getByRole('button', { name: 'open settings', exact: true })).toBeVisible()
+  await expect(heading).toBeVisible()
+  const row = await utilities.boundingBox()
+  expect(row.y).toBeCloseTo(inset, 0)
+  expect(row.height).toBeCloseTo(44, 0)
+  expect(await headerTop(heading)).toBeCloseTo(row.y + row.height + 6, 0)
+}
+
 const balances = page => page.getByRole('group', { name: 'Currency balances', exact: true })
 
 test('Bytes and PP stay on either side of the Island across normal navigation', async ({ context, page }) => {
@@ -48,11 +63,11 @@ test('Bytes and PP stay on either side of the Island across normal navigation', 
   await expect(strip.getByRole('group', { name: /^Factory Bytes: / })).toBeVisible()
   await expect(strip.getByRole('group', { name: 'Purge Points: 5', exact: true })).toBeVisible()
   await expect(strip.getByRole('group', { name: /^Kernels: / })).toHaveCount(0)
-  expect(await headerTop(page.getByRole('heading', { name: /^byte factory$/i, level: 1 }))).toBeCloseTo(65, 0)
+  await expectPhoneTitleBelowUtilities(page, page.getByRole('heading', { name: /^byte factory$/i, level: 1 }))
   await page.getByRole('button', { name: 'open progress', exact: true }).click()
   const achievements = page.getByRole('heading', { name: 'Achievements', level: 1 })
   await expect(achievements).toBeVisible()
-  expect(await headerTop(achievements)).toBeCloseTo(65, 0)
+  await expectPhoneTitleBelowUtilities(page, achievements)
   await expect(strip).toBeVisible()
   await expect(strip).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   expect((await strip.boundingBox()).y).toBe(0)
@@ -80,7 +95,7 @@ test('no balances occupy a web status bar, even with a notch inset', async ({ co
   await boot({ context, page }, { native: false })
   const heading = page.getByRole('heading', { name: /factory/i, level: 1 })
   await expect(heading).toBeVisible()
-  expect(await headerTop(heading)).toBeCloseTo(79, 0)
+  await expectPhoneTitleBelowUtilities(page, heading)
   await expect(balances(page)).toHaveCount(0)
 })
 
