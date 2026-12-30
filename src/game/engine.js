@@ -3153,19 +3153,20 @@ export const getTimedBitrateUpgradeCostBits = intro => isIntroUpgradePacingActiv
   : getSpeedUpgradeCostBits(intro)
 
 // The running Upgrade Capacity / Upgrade Speed bar's draw (null when none runs), mirroring
-// tickCapacityUpgradeDrain/tickSpeedUpgradeDrain: base Speed × the Data Stream tap bonus (the fill
-// multiplier does not apply to upgrades). The drains run right after production, so the draw is never supply-limited.
+// tickCapacityUpgradeDrain/tickSpeedUpgradeDrain: base Speed × Data Stream tap bonus × earned Foundry upgrade rewards (not the fill multiplier).
+// Actual funding is capped by available Buffer bits, remaining cost and disk reservation.
 const UPGRADE_DRAW_MULTIPLIER_PERCENT = 100
 
-export const getRunningUpgradeDraw = intro => {
+export const getRunningUpgradeDraw = (intro, state) => {
   const speed = Boolean(intro?.speedUpgradeQueued)
   if (!speed && !intro?.capacityUpgradeQueued) return null
   const cost = speed ? getTimedBitrateUpgradeCostBits(intro) : getTimedCapacityUpgradeCostBits(intro)
   const stored = speed ? intro.speedUpgradeProgress : intro.capacityUpgradeProgress
   const progress = Number.isFinite(stored) && stored > 0 ? stored : 0
   const tapMultiplier = getDataStreamTapMultiplier(intro)
-  const multiplierPercent = UPGRADE_DRAW_MULTIPLIER_PERCENT * tapMultiplier
-  const rate = getIntroProductionRate(intro) * tapMultiplier
+  const rewardMultiplier = getAchievementEffect(state, 'foundryUpgradeRate')
+  const multiplierPercent = UPGRADE_DRAW_MULTIPLIER_PERCENT * tapMultiplier * rewardMultiplier
+  const rate = getIntroProductionRate(intro) * tapMultiplier * rewardMultiplier
   return { kind: speed ? 'speed' : 'capacity', cost, progress, multiplierPercent, rate }
 }
 
@@ -4404,17 +4405,19 @@ const advanceTimedIntroUpgrade = (state, draw, fundedBits, bufferBitsSpent) => {
 // Bits held back from an upgrade bar this tick for a disk build the player armed, so Upgrade Capacity /
 // Bitrate can't stall it: only in the KB-pool phase, only while the build can actually draw, and never
 // more than half of what arrives, so the upgrade keeps moving too.
-const getArmedDiskReservationBits = (state, draw, elapsedSeconds) => {
+const getArmedDiskReservationBits = (state, elapsedSeconds) => {
   const { intro } = state
   if (!intro.diskBuildQueued || intro.diskBuildQueuedByReplay || getVisibleStoragePoolCount(state) !== 1) return 0
   if (!isProvisionDiskTurnAvailable(state)) return 0
   const room = Math.max(0, getPoolBufferCapacity(state, 1) - getPoolBufferBits(state, 1))
   const poolRate = getPoolAvailableFillRate(state, 1) * getPoolRefillMultiplier(state, 1)
-  return Math.min(room, Math.min(poolRate, draw.rate / 2) * elapsedSeconds)
+  // Rewarding the upgrade bar does not change the separately armed disk reservation.
+  const baseDrawRate = getIntroProductionRate(intro) * getDataStreamTapMultiplier(intro)
+  return Math.min(room, Math.min(poolRate, baseDrawRate / 2) * elapsedSeconds)
 }
 
 const pullBitsIntoTimedIntroUpgrade = (state, draw, elapsedSeconds) => {
-  const spendable = state.intro.bits - getArmedDiskReservationBits(state, draw, elapsedSeconds)
+  const spendable = state.intro.bits - getArmedDiskReservationBits(state, elapsedSeconds)
   const pull = Math.max(0, Math.min(spendable, draw.rate * elapsedSeconds, draw.cost - draw.progress))
   return advanceTimedIntroUpgrade(state, draw, pull, pull)
 }
@@ -4424,7 +4427,7 @@ const pullBitsIntoTimedIntroUpgrade = (state, draw, elapsedSeconds) => {
 // upgrades are unchanged.
 const pourStoredBitsIntoUpgrade = state => {
   if (!isIntroUpgradePacingActive(state.intro)) return state
-  const draw = getRunningUpgradeDraw(state.intro)
+  const draw = getRunningUpgradeDraw(state.intro, state)
   const pour = Math.max(0, Math.min(state.intro.bits, draw.cost - draw.progress))
   return pour > 0 ? advanceTimedIntroUpgrade(state, draw, pour, pour) : state
 }
@@ -4432,7 +4435,7 @@ const pourStoredBitsIntoUpgrade = state => {
 export const tickSpeedUpgradeDrain = elapsedSeconds => state => {
   if (!state.intro?.speedUpgradeQueued) return state
   if (isBitrateSyncedToCapacity(state.intro)) return settleObsoleteSpeedUpgrade(state)
-  return pullBitsIntoTimedIntroUpgrade(state, getRunningUpgradeDraw(state.intro), elapsedSeconds)
+  return pullBitsIntoTimedIntroUpgrade(state, getRunningUpgradeDraw(state.intro, state), elapsedSeconds)
 }
 
 // Upgrade Data Stream click: starts the upgrade. From then on tickCapacityUpgradeDrain pulls from the
@@ -4449,7 +4452,7 @@ export const queueIntroCapacityUpgrade = state => {
 export const tickCapacityUpgradeDrain = elapsedSeconds => state => {
   if (!state.intro?.capacityUpgradeQueued) return state
   if (isMemoryCapacityAtCap(state)) return clearIntroCapacityUpgradeQueue(state)
-  return pullBitsIntoTimedIntroUpgrade(state, getRunningUpgradeDraw(state.intro), elapsedSeconds)
+  return pullBitsIntoTimedIntroUpgrade(state, getRunningUpgradeDraw(state.intro, state), elapsedSeconds)
 }
 
 // Cancelling returns the bits already put into the bar to the Buffer (clamped to Capacity).

@@ -1627,6 +1627,9 @@ Registry in `layers.js`: `ACHIEVEMENT_GROUPS` (id/name/`boostArea`, unused), `AC
 
 **Automation interval rewards (#1349):** Script kiddie and Cron job each multiply the effective Factory tier-purchase autobuyer interval by 0.9; DevOps and while (true) each multiply only the global automation interval by 0.9. Combining two rewards yields ×0.81, with the 10 ms floor preserved. Tier tickspeed autobuyer chains are unchanged. Bought levels, costs, bulk size, Blink of an eye's successful purchased-interval upgrade, the 1 s Auto-Purge achievement and Overflow Mode eligibility use the unmodified purchased intervals; rewards cannot unlock them early. Existing tick attempt budgets and UI display use the effective interval. Seeded Trials/competitive runs and disabled achievements read factor 1.
 
+**Foundry reformat rewards (#1349):** rm -rf and Broadband each add 0.1 to the base draw multiplier of queued Data Stream Capacity and Speed upgrades (×1.2 together), on top of the tap multiplier. Existing A round thousand reward unlocks Storage Pools and is not replaced. Actual spend is still bounded by available buffer bits, remaining cost and original disk reservation; costs, production, disk provision bandwidth and bought levels do not change. Seeded Trials/competitive and disabled achievements use factor 1. The Foundry maximum draw display reads the same engine result.
+
+
 
 **Secrets → reward carriers (#1349):** Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are secrets in the Dark web group (fictional reward text, no star). Their planned rewards ride on Hibernate (24 h in one real absence; `longestSleepHours` from `applyOfflineProgress`, also used by Nap at 4 h, Siesta at 8 h, and Sweet Dreams at 16 h), DevOps (`allGlobalAutomations`), Press any key (above) and Broadband (`BROADBAND_REFORMATS` 5 Reformats); Hibernate, DevOps and Broadband rewards land in later #1349 PRs.
 

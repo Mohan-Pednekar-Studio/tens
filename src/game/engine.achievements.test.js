@@ -9,7 +9,7 @@ import {
   exitChallenge,
   withEasterEggCounter,
   isAchievementConditionMet,
-  getAchievementEffect, getTierAchievementOutputMultiplier, getEffectiveTierTickSpeedSeconds,
+  getAchievementEffect, getTierAchievementOutputMultiplier, getEffectiveTierTickSpeedSeconds, getRunningUpgradeDraw, tickCapacityUpgradeDrain, tickSpeedUpgradeDrain,
   tapPoolBuffer,
   tickFillMultiplierDecay,
   getAchievementLongRequirement,
@@ -743,6 +743,35 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     expect(before.autobuyerAttemptBudgets.tier01).toBeCloseTo(0.45)
     expect(after.automationAttemptBudgets.speedUp).toBeCloseTo(0.5)
     expect(before.automationAttemptBudgets.speedUp).toBeCloseTo(0.45)
+  })
+  it('Foundry reformat rewards add to the real upgrade draw without reducing the bit cost', () => {
+    const initial = createInitialGameState()
+    const intro = { ...initial.intro, byteCreated: true, capacity: 32_000_000, speedCapacity: 1000, bits: 1_000_000, capacityUpgradeQueued: true, capacityUpgradeProgress: 16_000_000 }
+    const state = withEarned(['rmRf', 'broadband'], { intro })
+    const control = withEarned([], { intro })
+    const a = getRunningUpgradeDraw(state.intro, state), b = getRunningUpgradeDraw(control.intro, control)
+    expect(a.cost).toBe(b.cost)
+    expect(a.rate).toBeCloseTo(b.rate * 1.2)
+    expect(a.multiplierPercent).toBeCloseTo(120)
+    const after = tickCapacityUpgradeDrain(1)(state)
+    expect(after.intro.capacityUpgradeProgress - intro.capacityUpgradeProgress).toBeCloseTo(a.rate)
+    expect(intro.bits - after.intro.bits).toBeCloseTo(a.rate)
+    const limited = { ...state, intro: { ...intro, bits: 1 } }
+    const limitedAfter = tickCapacityUpgradeDrain(1)(limited)
+    expect(limitedAfter.intro.capacityUpgradeProgress - intro.capacityUpgradeProgress).toBe(1)
+    const speedIntro = { ...intro, capacityUpgradeQueued: false, speedUpgradeQueued: true, speedUpgradeProgress: 0 }
+    const speedy = { ...state, intro: speedIntro }
+    const speedDraw = getRunningUpgradeDraw(speedIntro, speedy)
+    const baseSpeedDraw = getRunningUpgradeDraw(speedIntro, { ...control, intro: speedIntro })
+    expect(speedDraw.cost).toBe(baseSpeedDraw.cost)
+    expect(speedDraw.rate).toBeCloseTo(baseSpeedDraw.rate * 1.2)
+    const elapsed = Math.min(0.25, speedDraw.cost / (2 * speedDraw.rate))
+    const speedAfter = tickSpeedUpgradeDrain(elapsed)(speedy)
+    expect(speedAfter.intro.speedUpgradeProgress).toBeCloseTo(speedDraw.rate * elapsed)
+    const seeded = { ...state, runLevers: {} }
+    expect(getRunningUpgradeDraw(seeded.intro, seeded).rate).toBe(b.rate)
+    ACHIEVEMENTS_FEATURE.enabled = false
+    expect(getRunningUpgradeDraw(state.intro, state).rate).toBe(b.rate)
   })
   it('Trial runs (runLevers) ignore every reward', () => {
     const all = ACHIEVEMENT_DEFINITIONS.map(def => def.id)

@@ -100,7 +100,7 @@ export const getNavAccessory = (state, { available, primary, secondary, blocked 
           progress > 0 ? `${Math.min(99, Math.floor(progress * 100))}%` : 'Queued', progress)
       }
     }
-    const upgrade = getRunningUpgradeDraw(state.intro)
+    const upgrade = getRunningUpgradeDraw(state.intro, state)
     if (upgrade && Number.isFinite(upgrade.cost) && upgrade.cost > 0 &&
         Number.isFinite(upgrade.progress) && upgrade.progress < upgrade.cost) {
       const progress = bounded(upgrade.progress / upgrade.cost)
