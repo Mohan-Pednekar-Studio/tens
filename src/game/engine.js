@@ -1,5 +1,5 @@
-import { getAchievementEffect, getTierAchievementOutputMultiplier } from './engine/achievementEffects.js'
-export { getAchievementEffect, getTierAchievementOutputMultiplier } from './engine/achievementEffects.js'
+import { getAchievementEffect, getTierAchievementOutputMultiplier, getTierAchievementDeliveryMultiplier } from './engine/achievementEffects.js'
+export { getAchievementEffect, getTierAchievementOutputMultiplier, getTierAchievementDeliveryMultiplier } from './engine/achievementEffects.js'
 import { getFactoryTuningCost, getFactoryTuningLevel, normalizeFactoryTuning, normalizeFactoryTuningLevel } from './factoryTuning.js'
 import { ACHIEVEMENT_BY_ID, STORAGE_POOLS_ACHIEVEMENT_ID } from './layers.js'
 import { recordPrestige, validRunSeconds } from './prestigeHistory.js'
@@ -1602,10 +1602,12 @@ export const getPurchaseMilestoneMultiplier = (level, base = PURCHASE_MILESTONE_
 export const getScaleUpMultiplier = (scaleUpCount, tuning = 0) =>
   getScaleUpTunedBase(tuning) ** clampNonNegative(scaleUpCount)
 
-export const getTierScaleUpMultiplier = (state, tierId) =>
-  hasChallengeEffect(state, 'scaleUpNoDoubling') || getChallengeEffectTier(state, 'singleInstance') === tierId
-    ? 1
-    : getScaleUpMultiplier(state.scaleUpTierCounts?.[tierId] ?? state.scaleUpCount ?? 0, effectiveFactoryTuning(state, 'scaleUp')) ** getChallengeLever(state, 'scaleUpPower', 1)
+export const getTierScaleUpMultiplier = (state, tierId) => {
+  if (hasChallengeEffect(state, 'scaleUpNoDoubling') || getChallengeEffectTier(state, 'singleInstance') === tierId) return 1
+  const count = state.scaleUpTierCounts?.[tierId] ?? state.scaleUpCount ?? 0
+  const earnedBonus = count > 0 ? getAchievementEffect(state, 'scaledTierProduction') : 1
+  return getScaleUpMultiplier(count, effectiveFactoryTuning(state, 'scaleUp')) ** getChallengeLever(state, 'scaleUpPower', 1) * earnedBonus
+}
 
 // The index (see state.scaleUpTargetTierIndex) clamped into TIER_DEFINITIONS' actual bounds —
 // scaleUpTargetTierIndex itself is deliberately allowed to climb past the last tier (see its own
@@ -2002,7 +2004,7 @@ export const getEffectiveTierTickSpeedSeconds = (state, tierId) => {
   const noisyTier = getChallengeEffectTier(state, 'noisyNeighbour')
   const challengePeriodFactor = (getChallengeEffectTier(state, 'clockSkew') === tierId ? CLOCK_SKEW_PERIOD_MULTIPLIER : 1)
     * (noisyTier && noisyTier !== tierId ? (1 + NOISY_NEIGHBOUR_PERIOD_STEP) ** Math.max(0, (state.tickspeedLevels?.[noisyTier] ?? 1) - 1) : 1)
-  const period = getTierBaseTickSpeedSeconds(tierId) * challengePeriodFactor / (tickspeedMultiplier * globalTickspeedMultiplier)
+  const period = getTierBaseTickSpeedSeconds(tierId) * challengePeriodFactor / (tickspeedMultiplier * globalTickspeedMultiplier * getTierAchievementDeliveryMultiplier(state, tierId))
   // See MIN_EFFECTIVE_TIER_TICK_SPEED_SECONDS above — guards against a multiplier large enough to
   // overflow this division to a non-finite/zero period.
   return Number.isFinite(period) && period > 0 ? period : MIN_EFFECTIVE_TIER_TICK_SPEED_SECONDS

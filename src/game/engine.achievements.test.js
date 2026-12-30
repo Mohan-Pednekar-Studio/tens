@@ -9,7 +9,7 @@ import {
   exitChallenge,
   withEasterEggCounter,
   isAchievementConditionMet,
-  getAchievementEffect, getPrestigePointsAwarded, getPrestigeProductionMultiplier, getMoneyPerSecond, getChallengeClockSpeedStep, getChallengeClockSpeedMultiplier, getGlobalTickspeedMultiplierCost, getTierAchievementOutputMultiplier, getEffectiveTierTickSpeedSeconds, getRunningUpgradeDraw, tickCapacityUpgradeDrain, tickSpeedUpgradeDrain,
+  getAchievementEffect, getPrestigePointsAwarded, getPrestigeProductionMultiplier, getMoneyPerSecond, getChallengeClockSpeedStep, getChallengeClockSpeedMultiplier, getGlobalTickspeedMultiplierCost, getTierAchievementOutputMultiplier, getTierAchievementDeliveryMultiplier, getTierScaleUpMultiplier, getEffectiveTierTickSpeedSeconds, getRunningUpgradeDraw, tickCapacityUpgradeDrain, tickSpeedUpgradeDrain,
   tapPoolBuffer,
   tickFillMultiplierDecay,
   getAchievementLongRequirement,
@@ -856,6 +856,47 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     expect(getPrestigePointsAwarded(PURGE_THRESHOLD, 5, false, { ...state, runLevers: {} })).toBe(50)
     ACHIEVEMENTS_FEATURE.enabled = false
     expect(getPrestigePointsAwarded(PURGE_THRESHOLD, 5, false, state)).toBe(50)
+  })
+  it('Moore’s Law adds a single production factor to each scaled tier, not each claim', () => {
+    const counts = { tier01: 3, tier02: 2, tier07: 1, tier08: 0 }
+    const control = withEarned([], { scaleUpTierCounts: counts })
+    const reward = withEarned(['mooresLaw'], { scaleUpTierCounts: counts })
+    for (const [id, count] of Object.entries(counts)) {
+      expect(getTierScaleUpMultiplier(reward, id)).toBeCloseTo(getTierScaleUpMultiplier(control, id) * (count ? 1.1 : 1))
+      expect(getTierScaleUpMultiplier({ ...reward, runLevers: {} }, id)).toBe(getTierScaleUpMultiplier(control, id))
+    }
+    expect(getTierScaleUpMultiplier({ ...reward, scaleUpTierCounts: {} }, 'tier01')).toBe(1)
+    expect(getTierScaleUpMultiplier({ ...reward, challenges: { ...reward.challenges, active: 'F22' } }, 'tier01')).toBe(1)
+    expect(getTierScaleUpMultiplier({ ...reward, challenges: { ...reward.challenges, active: 'F7' } }, 'tier07')).toBe(1)
+    const initial = createInitialGameState()
+    const playable = { ...reward, intro: { ...initial.intro, mainGameUnlocked: true, byteCreated: true },
+      owned: { ...initial.owned, tier01: 100 }, resources: { ...initial.resources, tier01: 100 } }
+    const before = { ...playable, achievements: { earned: { howHardCanItBe: true }, counters: {} } }
+    const period = getEffectiveTierTickSpeedSeconds(playable, 'tier01')
+    const credit = state => tickGame(period)(state).resources[MONEY_ID] - state.resources[MONEY_ID]
+    // Whole Bytes are converted to Bits after flooring; at most one Byte of rounding.
+    expect(Math.abs(credit(playable) - credit(before) * 1.1)).toBeLessThan(8.8)
+    expect(credit(playable)).toBeCloseTo(getMoneyPerSecond(playable) * period)
+  })
+  test.each([['f1ForHelp', 'tier01'], ['f5f5f5', 'tier05'], ['outOfMemory', 'tier08']])('%s increases only %s frequency, not batch size', (achievement, id) => {
+    const initial = createInitialGameState()
+    const tier = TIER_DEFINITIONS.find(t => t.id === id)
+    const state = { ...initial, intro: { ...initial.intro, mainGameUnlocked: true, byteCreated: true },
+      owned: { ...initial.owned, [id]: 100 }, resources: { ...initial.resources, [id]: 100 },
+      purchased: { ...initial.purchased, [id]: 100 } }
+    const control = withEarned(['howHardCanItBe'], state), reward = withEarned([achievement], state)
+    for (const other of TIER_DEFINITIONS) {
+      const factor = other.id === id ? 1.1 : 1
+      expect(getTierAchievementDeliveryMultiplier(reward, other.id)).toBe(factor)
+      expect(getEffectiveTierTickSpeedSeconds(reward, other.id)).toBeCloseTo(getEffectiveTierTickSpeedSeconds(control, other.id) / factor)
+      expect(getEffectiveTierTickSpeedSeconds({ ...reward, runLevers: {} }, other.id)).toBe(getEffectiveTierTickSpeedSeconds(control, other.id))
+    }
+    const period = getEffectiveTierTickSpeedSeconds(reward, id)
+    const resource = id === 'tier01' ? MONEY_ID : tier.producesResourceId
+    const credit = (s, seconds) => tickGame(seconds)(s).resources[resource] - s.resources[resource]
+    expect(credit(control, period)).toBe(0)
+    expect(credit(reward, period)).toBeGreaterThan(0)
+    expect(credit(reward, period)).toBe(credit(control, getEffectiveTierTickSpeedSeconds(control, id)))
   })
   it('Trial runs (runLevers) ignore every reward', () => {
     const all = ACHIEVEMENT_DEFINITIONS.map(def => def.id)
