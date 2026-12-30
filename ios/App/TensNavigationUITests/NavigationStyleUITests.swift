@@ -21,7 +21,7 @@ final class NavigationStyleUITests: XCTestCase {
 
         // First opt-in from the utility route was the reported crash.
         openStyle(in: app, web: web)
-        tap(web.buttons["Liquid Glass"], in: web)
+        tap(styleControl("Liquid Glass", in: web), in: web)
         XCTAssertTrue(web.staticTexts.matching(identifier: "Liquid Glass appears on game pages.").firstMatch.waitForExistence(timeout: 10))
         XCTAssertEqual(app.state, .runningForeground)
         XCTAssertTrue(app.tabBars.buttons.count == 0, "Settings has no native selected group")
@@ -48,7 +48,7 @@ final class NavigationStyleUITests: XCTestCase {
         // Reopen Settings via the actual utility, switch back, then re-enter
         // gameplay. The visible game nav remains available without native UI.
         openStyle(in: app, web: web)
-        tap(web.buttons["Classic"], in: web)
+        tap(styleControl("Classic", in: web), in: web)
         tap(web.buttons["open systems"], in: web)
         assertPageTitle("Byte Foundry", in: web)
         waitForClassic(app: app, web: web)
@@ -57,7 +57,7 @@ final class NavigationStyleUITests: XCTestCase {
         // Opt in again, relaunch normally, and verify the persisted preference
         // opens the real native game bar without a crash. Return to Classic.
         openStyle(in: app, web: web)
-        tap(web.buttons["Liquid Glass"], in: web)
+        tap(styleControl("Liquid Glass", in: web), in: web)
         XCTAssertTrue(web.staticTexts.matching(identifier: "Liquid Glass appears on game pages.").firstMatch.waitForExistence(timeout: 10))
         tap(web.buttons["open systems"], in: web)
         XCTAssertTrue(nativeTab("open systems", app: app).waitForExistence(timeout: 15))
@@ -67,7 +67,7 @@ final class NavigationStyleUITests: XCTestCase {
         XCTAssertTrue(nativeTab("open systems", app: app).waitForExistence(timeout: 30))
         openStyle(in: app, web: web)
         XCTAssertTrue(web.staticTexts.matching(identifier: "Liquid Glass appears on game pages.").firstMatch.waitForExistence(timeout: 10))
-        tap(web.buttons["Classic"], in: web)
+        tap(styleControl("Classic", in: web), in: web)
         tap(web.buttons["open systems"], in: web)
         waitForClassic(app: app, web: web)
         XCTAssertEqual(app.state, .runningForeground)
@@ -94,6 +94,17 @@ final class NavigationStyleUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.firstMatch.waitForNonExistence(timeout: 10), "No native tab bar is visible on Classic or utility routes")
     }
 
+    /// WKWebView can expose an HTML button with aria-pressed as a native Switch
+    /// (observed after returning to Settings on iOS 27.2), or as a Button.
+    /// Match only the two real interactive roles and exact visible label.
+    @MainActor
+    private func styleControl(_ label: String, in web: XCUIElement) -> XCUIElement {
+        web.descendants(matching: .any).matching(NSPredicate(
+            format: "label == %@ AND (elementType == %d OR elementType == %d)",
+            label, Int(XCUIElement.ElementType.button.rawValue), Int(XCUIElement.ElementType.switch.rawValue)
+        )).firstMatch
+    }
+
     @MainActor
     private func openStyle(in app: XCUIApplication, web: XCUIElement) {
         tap(web.buttons["open settings"], in: web)
@@ -101,9 +112,9 @@ final class NavigationStyleUITests: XCTestCase {
         waitForClassic(app: app, web: web)
         // Settings is scrollable; reach the disclosure through visible swipes.
         let row = web.buttons["Navigation style settings"]
-        if !web.buttons["Classic"].exists { tap(row, in: web) }
-        XCTAssertTrue(web.buttons["Classic"].waitForExistence(timeout: 10))
-        XCTAssertTrue(web.buttons["Liquid Glass"].isEnabled, "Supported simulator must offer real Liquid Glass")
+        if !styleControl("Classic", in: web).exists { tap(row, in: web) }
+        XCTAssertTrue(styleControl("Classic", in: web).waitForExistence(timeout: 10))
+        XCTAssertTrue(styleControl("Liquid Glass", in: web).isEnabled, "Supported simulator must offer real Liquid Glass")
     }
 
     @MainActor
