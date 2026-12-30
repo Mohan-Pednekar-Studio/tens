@@ -31,6 +31,7 @@ All design, reviews and releases follow the shared [Game Constitution](https://g
 - Bytes are **not** a purchasable tier. Every fresh save earns its first Kilobytes via the **Byte Foundry** tap screen; once that happens, Factory stays permanently reachable for every future Prestige/Reboot in that save — no per-cycle re-gate.
 - Reaching **1 Googol Bytes** (8×10^100 Bits) freezes production until Prestige (until the DeGoogol unlock makes Prestige optional).
 - **Reboot** is a deeper, optional reset at 1 Googol unspent Prestige Points that awards Kernels.
+- **Achievements** reward progress with permanent gameplay benefits and stars; secrets are for discovery, without economy rewards.
 
 Full formulas, Prestige Points, Storage, Compute, tickspeed, Scale Up, Overclock, and offline progress: [`docs/ECONOMY_REFERENCE.md`](docs/ECONOMY_REFERENCE.md). Current behavior summary: [`CLAUDE.md`](CLAUDE.md). Design rationale / superseded ideas: [`docs/DESIGN_HISTORY.md`](docs/DESIGN_HISTORY.md).
 

@@ -117,35 +117,21 @@ the lake auto-buys every affordable Booster until slots fill or the next cost ex
 filling the lake at that wall enables the next reset. Pools never transfer or share resources through
 this loop. Detail: `docs/ECONOMY_REFERENCE.md`'s "Pool-local reset loop" (now the flush loop).
 
-### Achievements (epic #1046, basic slice)
+### Achievements (epic #1046, reward framework #1349)
 
-State `achievements` (`earned`, lifetime `counters`) survives every reset but a full Reset; registry
-`ACHIEVEMENT_GROUPS`/`ACHIEVEMENT_DEFINITIONS` in `layers.js`; `detectAchievements` runs after each tick/Ping;
-`AchievementsPage` renders page ids `'achievements'` (Progress subtab) and `'darkweb'` (secret group, shown once a
-secret is earned). Whole feature behind `ACHIEVEMENTS_FEATURE.enabled` (on in every build). Invariants:
-every definition carries `group`, `name`, `short`, `shortBonus` (test-enforced; the reward-pending id list may
-only shrink); every requirement/reward text fits one line (≤ 48 characters, test-enforced), nuance goes in
-`details` (Manual only); reveal (`isAchievementRevealed`) is display-only and never spoils; **stars** and
-**effects** (`getAchievementEffect`) are derived, never stored — each star adds `ACHIEVEMENT_STAR_PRODUCTION_BONUS`
-(0.01, additive) via `getAchievementProductionMultiplier` in `tickGameCore`; Trial runs read effect bases;
-first purchases of tiers 02–10 permanently multiply only that tier’s delivered output by 1.1 (before
-flooring), using `getTierAchievementOutputMultiplier` in both tick and Factory preview; tier 01
-retains its existing separate global level-base reward. No change to costs or tick cadence;
-Script kiddie/Cron job stack ×0.9 Factory autobuyer intervals; DevOps/whileTrue stack ×0.9 global
-automation intervals. Effective attempt intervals keep the 10 ms floor; bought levels, cost, bulk,
-Blink-of-an-eye, Auto-Purge 1 s and Overflow eligibility read purchased values only; seeded runs read 1;
-rmRf/Broadband each add 0.1 to queued Foundry Capacity/Speed upgrade draw, not cost or production;
-funding stays buffer-limited and preserves the disk reservation. A round thousand still unlocks Storage Pools;
-Tick tock/Warranty void add +10% each to the Accelerate step before Overclock and challenge tuning, no cost/gate change;
-startAllOver/tenTypes/bit64 add 0.1 each to the purchased Speed bonus multiplier; lossless/middleOut/zipBomb/notABug add 10% each to the Purge Points award, floored once; seeded base and purchased gates unchanged;
-secret achievements show distinct fictional reward text with no gameplay effect (test-enforced) and may read the
-device clock; the hook's `achievementBaseline` epoch bumps on every wholesale state replacement (silent rebaseline,
-toasts dropped); saves lacking `intro.bitrateGainLevel` load at full level 3. **Achievement design rule:**
-earning an achievement through a challenge's modified rules is a valid strategy, and some achievements may even
-be trivial in a challenge but extremely hard/impossible in the normal game — never mention or hint at this in
-any player-facing text (trigger/bonus strings, Manual, toasts, changelog). Full mechanics (series, groups, row
-anatomy, Reclamation/Bitrate gain/Level power/Overclock step rewards, secrets and their counters, effect kinds,
-toasts, old-save load fixes): `docs/ECONOMY_REFERENCE.md` "Achievements" — read it before touching achievement code or UI.
+`ACHIEVEMENT_DEFINITIONS`, groups and series in `layers.js` define names, conditions,
+reveal and reward text. `detectAchievements` records earned ids and counters in the save;
+ordinary resets preserve them and only full Reset clears them; restoring a Backup replaces the save. `AchievementsPage` displays Progress → Achievements and
+the separate Dark web secret group; `achievementBaseline` silently rebaselines on wholesale
+save replacement. Stars/effects are derived, never stored; direct unlocks retain their
+existing gates, and isolated seeded runs use fixed base effects. Every definition needs
+short requirement/reward text (≤48 characters); Manual-only details must obey spoiler reveal.
+Secrets have fictional rewards, no stars or gameplay effect. Ordinary Factory Challenge
+strategies may earn achievements; never hint at that in player text.
+
+Read [the Economy reference](../docs/ECONOMY_REFERENCE.md#achievements-epic-1046-reward-framework-1349)
+before editing achievement rules or UI; it owns the effect amounts, stacking, limits,
+persistence, reveal, toast and compatibility rules.
 
 ### Screen density
 
