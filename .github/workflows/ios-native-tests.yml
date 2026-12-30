@@ -18,7 +18,7 @@ jobs:
     if: inputs.admitted_attempt == format('{0}', github.run_attempt)
     runs-on: xcode-27
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           filter: blob:none
@@ -34,7 +34,7 @@ jobs:
 
       # Historical source validation writes no shared dependency cache.
       - run: corepack enable
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           package-manager-cache: false
@@ -100,7 +100,7 @@ jobs:
 
       - name: Retain navigation test diagnostics
         if: ${{ always() && !inputs.capture_watch }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tens-navigation-native-test
           path: |
@@ -178,7 +178,7 @@ jobs:
           shoot 5b-result-scrolled -TensWatchShowcaseMs 75000 -TensWatchShowcaseScrolledResult
           xcrun simctl shutdown "$udid" || true
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: inputs.capture_watch && always()
         with:
           name: tens-watch-screenshots
@@ -191,7 +191,7 @@ jobs:
           cd ios/DerivedData/Build/Products/Debug-iphonesimulator
           ditto -c -k --keepParent App.app "$GITHUB_WORKSPACE/tens-ios-simulator.zip"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: inputs.capture_watch
         with:
           name: tens-ios-simulator-app

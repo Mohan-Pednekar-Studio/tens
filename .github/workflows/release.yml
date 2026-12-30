@@ -47,7 +47,7 @@ jobs:
       cancel-in-progress: true
     steps:
       - name: Checkout (automation PAT so the push triggers CI on the release PR)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.GH_AUTOMATION_PAT }}
           ref: main
@@ -105,7 +105,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout (automation PAT so the tag push can create refs)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.GH_AUTOMATION_PAT }}
           ref: ${{ github.sha }}
@@ -231,7 +231,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout (PAT, only for the batched tag push below)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.GH_AUTOMATION_PAT }}
           ref: main
