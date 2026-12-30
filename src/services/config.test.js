@@ -46,7 +46,7 @@ describe('services/config', () => {
     expect(IAP_PRODUCTS.sponsorTip).toEqual({ id: 'tens_sponsor_tip', type: 'consumable' })
   })
 
-  it('points the policy links at the GitHub Pages copies', () => {
+  it('points the policy links at the canonical TENS website copies', () => {
     expect(PRIVACY_POLICY_URL).toBe('https://tens.mohanpednekar.com/privacy')
     expect(TERMS_URL).toBe('https://tens.mohanpednekar.com/terms')
   })

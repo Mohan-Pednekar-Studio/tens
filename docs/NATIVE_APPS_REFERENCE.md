@@ -117,19 +117,18 @@ Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-sign
   (`errorReporting/index.js` `getOrCreatePlayerId`: 128 random bits in `localStorage` key `tens_error_reporting_player_id`,
   created only in builds that report errors, never part of a save; clearing site data, or reinstalling
   without restoring a device backup, makes a new one), so Sentry counts the players an error hits. Builds with a DSN **and** the
-  `SENTRY_AUTH_TOKEN` secret (deploy.yml, store-release.yml's Android and iOS TestFlight builds) also run
+  `SENTRY_AUTH_TOKEN` secret (store-release.yml's eligible Android and iOS TestFlight builds) also run
   `@sentry/bundler-plugins` (`sentrySourceMapOptions` in `viteConfigFactory.js`, org `mohan-pednekar`,
   project `tens`, overridable with `SENTRY_ORG`/`SENTRY_PROJECT`): hidden source maps with debug IDs,
   uploaded to release `tens@<version>` and left out of `dist/` (`delete: true`; Workbox
   `sourcemap: false` keeps service worker maps out too). Without the token the plugin is not added; a
   failed upload only warns, and `SENTRY_CLI_NO_TELEMETRY` keeps the uploading CLI from sending telemetry.
   The token is a Sentry organization auth token (`org:ci` scope) stored as a **repository** secret
-  (`docs/STORE_RELEASE.md` secrets table), since `deploy.yml` can't read `store-release` environment
-  secrets; the production iOS Release Candidate never receives it. If `VITE_SENTRY_DSN_IOS_TESTFLIGHT`
+  (`docs/STORE_RELEASE.md` secrets table); the retired GitHub Pages deployment no longer uses it,
+  and the production iOS Release Candidate never receives it. If `VITE_SENTRY_DSN_IOS_TESTFLIGHT`
   points at a separate Sentry project, set repo variable `SENTRY_PROJECT_IOS_TESTFLIGHT` to its slug so
   the iOS maps upload there (debug IDs are looked up per project). With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
-  and the root keeps React's default handlers. Public web deploys retain their independent repository opt-in,
-  `VITE_SENTRY_DSN`. For signed iOS TestFlight, configure `VITE_SENTRY_DSN_IOS_TESTFLIGHT` in the
+  and the root keeps React's default handlers. The canonical Cloudflare web profile controls whether error reporting is compiled; no GitHub Pages deployment credentials are used. For signed iOS TestFlight, configure `VITE_SENTRY_DSN_IOS_TESTFLIGHT` in the
   protected GitHub Actions `store-release` environment. A separate Sentry project is optional; this
   build does not fall back to the web configuration. Only the
   internal and external iOS TestFlight app build step reads it. The production Release Candidate
@@ -157,7 +156,7 @@ Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-sign
   ads; the CI step passing live iOS ids is flagged in the PR as a workflow follow-up.
 
 
-**Hackathon time sync (native).** Before every Hackathon start, `services/timeSync` calls `CapacitorHttp.request` (from `@capacitor/core`, imported only in native builds) for a HEAD of `SITE_URL`. It reads the GitHub Pages `Date` header, which a cross-origin WebView fetch can't see. The CapacitorHttp `fetch` patch is not enabled (`capacitor.config.js` is unchanged), so no other request changes.
+**Hackathon time sync (native).** Before every Hackathon start, `services/timeSync` calls `CapacitorHttp.request` (from `@capacitor/core`, imported only in native builds) for a HEAD of `SITE_URL`. It reads the TENS website’s `Date` header, which a cross-origin WebView fetch can't see. The CapacitorHttp `fetch` patch is not enabled (`capacitor.config.js` is unchanged), so no other request changes.
 
 ### Apple Watch — Min It
 

@@ -1,4 +1,4 @@
-// Browser evidence for both real automatic deployment layouts. No provider credentials.
+// Browser evidence for the sole public Cloudflare deployment layout. No provider credentials.
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
@@ -16,7 +16,6 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const forbidden = ['DEV_MODE_ENABLED', 'ADS_ENABLED', 'WEB_ADS_ENABLED', 'IAP_ENABLED', 'GAME_SERVICES_ENABLED', 'CLOUD_SAVE_ENABLED', 'ICLOUD_ENABLED', 'MIN_IT_ENABLED', 'DARK_WEB_ENABLED', 'SANDBOX_ENABLED', 'SUPPORTER_REDEMPTION_ENABLED', 'NAV_ACCESSORY_ENABLED', 'ERROR_REPORTING_ENABLED', 'SPRINTS_ENABLED']
 const lanes = [
   { name: 'cloudflare', prefix: '', page: '/web/', manifest: '/web/release-features.json', env: { CF_PAGES: '1', CF_PAGES_COMMIT_SHA: srcSha, TENS_RELEASE_PROFILE: 'alpha' } },
-  { name: 'github', prefix: '/tens', page: '/tens/', manifest: '/tens/release-features.json', env: { TENS_RELEASE_PROFILE: 'production', GITHUB_SHA: srcSha } },
 ]
 let browser
 try {
