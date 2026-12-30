@@ -1,0 +1,15 @@
+{
+  "name": "@mohan-pednekar-studio/tens-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Dependency-free deterministic TENS mechanics, extracted without changing the game or save format.",
+  "exports": {
+    ".": "./src/index.js",
+    "./numeric/foundry-fill": "./src/numeric/foundryFillCurve.js",
+    "./economy/factory-tuning": "./src/economy/factoryTuning.js"
+  },
+  "scripts": {
+    "test": "node --test test/mechanics.node-check.mjs"
+  }
+}

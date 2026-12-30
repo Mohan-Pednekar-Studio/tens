@@ -1,0 +1,51 @@
+# TENS Engine (local extraction candidate)
+
+Zero-runtime-dependency, platform-neutral ES modules. This package is private
+and is staged from TENS commit 7721940a46d6cc5ba37efa9fc7602b66d9055a88.
+It is not yet an external repository or published dependency.
+
+The first slice preserves the Foundry fill-curve numerical kernel and Factory
+Firmware tuning/economy rules **byte for byte**. Old app import locations are
+compatibility re-exports; browser/Capacitor/Watch consumers keep the existing
+engine import path and save shape. Public exports expose only the existing
+functions and constants. Run `node --test test/mechanics.node-check.mjs` here without installing
+anything. Golden vectors were generated from the approved pre-extraction source.
+
+Future extraction is by one reviewed dependency group at a time. Do not add
+browser storage, React, Capacitor, iCloud, payment, analytics, account or clock
+adapters. Keep TENS-specific balance tables distinct from generic math; no
+new public visibility or external dependency is implied by this local package.
+
+## Compatibility and independent checks
+
+Engine package versions and on-disk save schema versions are independent.
+The current package exports the same functions and numeric operations used by
+the old app imports. Preserve operation order, finite-number guards and result
+semantics. Golden vectors allow only eight relative machine-epsilon units
+for composed transcendental results, since JS runtimes can round the last
+bits of pow/log/expm1/log1p differently; ordinary speed-1 arithmetic, zeros,
+nulls, discrete tuning and actual app/package export identities stay exact.
+Changes to formulas, state shapes or seed/rule versions require
+explicit versioning and review. The package never reads a clock, storage or
+network. Future state transitions take elapsed time/timestamps/seeds explicitly.
+
+- Numeric or economy-only edits: from this directory run
+  `node --test test/mechanics.node-check.mjs` (180 curve and 81 legacy tuning
+  golden vectors, partition/edge guards; no dependencies or Mac).
+- At application root, verify the compatibility facade and calculations:
+  `yarn test src/game/enginePackage.test.js src/game/foundrySpeed.test.js src/game/factoryTuning.test.js src/game/engine.test.js`.
+- Changes involving a save/state contract additionally run
+  `yarn test src/game/storage.test.js src/save-migration/index.test.js`.
+- Changes consumed by the Watch or competition engine additionally run
+  `yarn test src/watch/bundle.test.js`; this executes the neutral QuickJS-targeted
+  bundle in a VM and compares it to phone rules, without a Mac runner.
+- The assembled app's existing mandatory full `test` check remains unchanged.
+  Public/native JavaScript bundles and signed distribution remain app concerns.
+  Consumer version/digest pins and path-aware CI dispatch should be introduced
+  only after the package has a separately authorized release destination.
+
+Keep numeric, TENS economy, deterministic simulation, pure save/state contract,
+and seeded competition-mode rules as separate testable dependency groups.
+UI and storage/provider adapters assemble them; only split another repository
+when independent release ownership, permissions or a concrete second consumer
+justifies it. Do not duplicate immutable package builds across app consumers.

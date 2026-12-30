@@ -3192,6 +3192,8 @@ describe('Buy max mode', () => {
     const blockCost = level => getTierCost(kilobytes, level) * DEFAULT_PURCHASE_BLOCK_SIZE
     seedMainGameState({
       buyMaxUnlocked: true,
+      // This tests manual Buy Max, not an unlocked autobuyer racing the UI.
+      autobuyersEnabled: { [kilobytes.id]: false },
       purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 },
       resources: { base: blockCost(1) + blockCost(2) },
     })
