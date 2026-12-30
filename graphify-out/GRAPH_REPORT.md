@@ -1,7 +1,7 @@
-# Graph Report - tens-purge-final  (2026-12-30)
+# Graph Report - tens-purge-toast-fix  (2026-12-30)
 
 ## Corpus Check
-- 660 files · ~1,315,282 words
+- 660 files · ~1,315,359 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 39 file(s) not represented in the graph (top: (none) 14, .xml 9, .xcscheme 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `87c74866`
+- Built from commit: `ee87e33c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
