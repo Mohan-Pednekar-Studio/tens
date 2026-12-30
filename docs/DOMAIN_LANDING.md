@@ -3,8 +3,8 @@
 Cloudflare Pages serves the static promo homepage at the domain root, and the playable app at
 `/web/`. These routes share an origin, so no browser save needs to be copied. Existing installed
 shortcuts still reach the game; see [PWA migration](PWA_REFERENCE.md#custom-domain-routing-and-installed-app-migration).
-The original portfolio project page stays live. Native and GitHub Pages builds do not copy these
-pages. The platform URLs
+The original portfolio project page stays live. Native and local legacy-layout builds do not copy these
+pages. The canonical public game is hosted only on Cloudflare Pages. The platform URLs
 `/ios/` and `/android/` are durable independently of store status. The iOS route uses the
 existing TestFlight invite; the Android route offers the web app until there is a public native listing.
 

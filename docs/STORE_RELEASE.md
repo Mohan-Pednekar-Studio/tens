@@ -11,8 +11,7 @@ one column each for Alpha, Beta, and Production. A named profile can restrict a
 feature; it does not grant Apple entitlements or enable an unconfigured service.
 An unset native profile preserves the existing Internal Only development pipeline.
 Future noninternal iOS TestFlight builds use Beta explicitly; the separate signed
-Production candidate continues using Production. The public web builds on GitHub
-Pages and Cloudflare use Production: the core single-player game, local browser
+Production candidate continues using Production. The sole public web deployment on Cloudflare uses Production: the core single-player game, local browser
 saves, no accounts, cloud save, competitive services, ads, purchases, Sprints or
 telemetry. Ordinary built web games default to Production; Cloudflare forces it
 even if a stale hosting variable requests Alpha or Beta. Local development and
@@ -38,8 +37,8 @@ rules are unchanged.
 
 Every built web game emits `release-features.json` with the effective profile,
 hosting commit SHA when provided, and compiled boolean flags (no secrets).
-Verify it at `/tens/release-features.json` on GitHub Pages and
-`/web/release-features.json` on the Cloudflare domain after automatic deployment.
+Verify it at `https://tens.mohanpednekar.com/web/release-features.json` after Cloudflare deployment.
+The retired GitHub Pages game publisher is not a second public release path.
 Do not infer App Store/TestFlight distribution from a web deployment.
 
 Only describe features available in the submitted build. Native Production
@@ -341,7 +340,7 @@ not unlocks. These identifiers do not create or publish native store products.
 | `IOS_DISTRIBUTION_P12_PASSWORD` | Password used to encrypt that PKCS#12 |
 | `IOS_APP_STORE_PROFILE_BASE64` | Single-line Base64 of the matching App Store Connect profile |
 | `IOS_WATCH_APP_STORE_PROFILE_BASE64` | Optional. Single-line Base64 of the App Store profile for `com.mohanpednekar.tens.watchkitapp`, made with the same distribution certificate. When it's set, internal-only TestFlight archives embed the Apple Watch app; external TestFlight and production archives always leave it out (docs/NATIVE_APPS_REFERENCE.md "Apple Watch — Min It"). |
-| `SENTRY_AUTH_TOKEN` | Optional. Sentry organization auth token for source map upload (Sentry → Settings → Organization → Auth Tokens → Create New Token, org `mohan-pednekar`; it has the `org:ci` scope). Add it as a **repository** secret, unlike the others: `deploy.yml` runs outside the `store-release` environment and can't read environment secrets. |
+| `SENTRY_AUTH_TOKEN` | Optional. Sentry organization auth token for source map upload (Sentry → Settings → Organization → Auth Tokens → Create New Token, org `mohan-pednekar`; it has the `org:ci` scope). The existing repository secret remains available to entitled native release workflows; the retired GitHub Pages deployment no longer uses it. |
 
 Recommended: Settings → Environments → `store-release` (created on the first run) → Required
 reviewers = you, and keep these secrets (except `SENTRY_AUTH_TOKEN`) as environment secrets there.

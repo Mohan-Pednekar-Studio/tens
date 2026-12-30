@@ -237,20 +237,19 @@ downgrades is the signal a retro exists to capture. Retros only propose — any 
 leads to is still bound by Phase B item 5's restrictions unless the issue's own Explicit
 Authorizations says otherwise.
 
-**Deploy-failure detection (`deploy.yml`, GitHub Pages) is a deterministic step, not part of the
-Claude prompt** (see #256). The guard step's `main_deploy_broken`/`main_deploy_run_url` outputs
-mirror `main_ci_broken` (`gh run list --workflow=deploy.yml --branch=main --status=completed
---limit=1`), but a separate `Surface a broken deploy.yml run` step — plain bash, no Claude
-invocation — acts on it directly: per this repo's determinism-first automation-design principle (see
-`AGENTS.md`), a broken deploy needs no judgment call, only a comment/issue post, so a script suffices.
-This step runs unconditionally, independent of the guard step's `skip` output and of whether the
-Claude step itself runs or is tolerated-skipped — a check folded into the Claude prompt instead would
-silently never fire on a run that hit the 5-PR ceiling or a transient Claude-side failure, exactly the
-"never remains invisible" guarantee this exists to provide. It comments on the most recently *merged*
-PR (ordered by `mergedAt`, not `gh pr list`'s default ordering) linking the failed run, or opens a
-small issue if no merged PR exists; either way it dedupes against a prior run's post for that exact
-run URL before posting again. `deploy.yml` itself is never touched — it's on the protected/denied
-file list below — so surfacing the failure to a human is the full extent of what this step does.
+**Cloudflare public game health** replaces the retired GitHub Pages deployment alert. The
+`Probe Cloudflare public game health` step uses `scripts/check-cloudflare-web-health.mjs`
+for a credential-free, fixed-URL HTTPS read of `/web/release-features.json`. It checks availability,
+a valid public profile/source SHA and the advertised feature boundary against the versioned release
+contract, retries a failed read once, and never follows a redirect or prints the remote body.
+This is a live health probe, **not** a receipt that the latest main SHA was deployed. The separate
+release verification must establish that exact artifact/source; a valid older deployment is not
+misclassified as a failed publish. It runs independently of the PR ceiling and the model invocation.
+A failing probe opens a single standing `Cloudflare public game health check failed` issue, deduped
+while open. No Cloudflare settings or deployment are changed. A report failure must not stop
+independent maintenance. The existing public-web Chromium workflow/check name is retained for
+branch-protection compatibility; it now exercises only the canonical Cloudflare layout. The protected/denied `deploy.yml` path remains a tombstone so the retired
+GitHub Pages publisher cannot be recreated by autonomous work.
 
 **Maintainer-checklist verification (#63).** A plain-Node step, `Verify maintainer checklist (#62)`
 (`scripts/verify-maintainer-checklist.mjs`, tested by `.test.js`), runs every invocation. It checks the
@@ -269,7 +268,7 @@ On demand, `node scripts/verify-maintainer-checklist.mjs --dry-run` prints a PAS
 `Backlog issue hygiene` (`scripts/backlog-issue-hygiene.sh`, which also runs
 `scripts/epic-407-issue-hygiene.sh`) and `Sync release milestones`
 (`scripts/sync-release-milestones.sh`) — run every invocation, independent of the guard step's
-`skip` output, the same posture as the deploy-failure step above: no judgment call is needed for
+`skip` output, the same posture as the public health probe above: no judgment call is needed for
 closing shipped issues, unblocking ready work, or keeping milestone assignments in sync, so a
 script suffices and it shouldn't silently stop just because the 5-PR ceiling skipped that run's
 Claude task. Both authenticate with `GH_AUTOMATION_PAT` and are idempotent, so running them twice
@@ -537,8 +536,7 @@ When an automation-orchestration workflow fails a run, this companion diagnoses 
 the failed run's logs and either opens a **draft** config-level fix PR on a `claude/self-heal-*`
 branch, or files/updates a GitHub issue labeled `automation-failure` for human triage — so a
 failure doesn't sit unnoticed until someone checks the Actions tab. It does **not** cover `ci.yml`
-or `deploy.yml` (product-facing; broken-`main` CI is Phase 0 / issue #37; broken deploys are
-surfaced by the deterministic deploy-failure step above). It also never edits its own file
+or the retired `deploy.yml` publisher path (product-facing; broken-`main` CI is Phase 0 / issue #37; the live Cloudflare game is checked by the deterministic health probe above). It also never edits its own file
 (runaway self-modification ban).
 
 **Watched workflows** (by `name:`): Autonomous maintenance, Devin autonomous maintenance. Trigger is
@@ -580,7 +578,7 @@ Trigger: `workflow_run: [completed]` on `CI`, filtered in-job to `head_branch ==
 
 Deny list (via `scripts/claude-deny-settings.sh`): base files plus `main-ci-heal.yml` and
 `autonomous-maintenance.yml`. The same
-TIER_DEFINITIONS/economy-change ban applies. `deploy.yml` is still not gated on CI (out of scope).
+TIER_DEFINITIONS/economy-change ban applies. Cloudflare’s external deployment configuration is unchanged; a repository change does not establish a deployment receipt.
 
 ### Navigation verification (`navigation-verification.yml`)
 
@@ -893,14 +891,16 @@ other main-branch workflow).
 
 ### Revert deploy (`revert-deploy.yml`, #594)
 
-A manual safety net for a bad change that reached `main` (and therefore GitHub Pages). Run it from
+A manual safety net for a bad change that reached `main` (and therefore the Cloudflare public game). Run it from
 the Actions tab via **Run workflow**, passing `target_sha` — the last known-good commit on `main`.
 It is `workflow_dispatch`-only (never auto-triggered) and **never pushes to `main`**: it validates
 the SHA is a real ancestor of `main`'s HEAD, creates a `revert-deploy/to-<sha>-<timestamp>` branch
 whose single commit replaces the whole tree with the target's (deletions included — plain
 `git revert` breaks on merge commits), and opens a PR. A human reviews and merges it (the PR
 babysitter routine skips `revert-deploy/*`); as a normal
-commit on `main`, it makes `deploy.yml` redeploy with no changes there. Use it when a forward fix
+commit on `main`, it lets Cloudflare deploy as usual. Whole-tree targets older than the Cloudflare-only
+boundary are rejected so a rollback cannot restore the retired GitHub Pages publisher or old
+maintenance scripts. Use a scoped rollback/forward fix for older source. Use it when a forward fix
 would be slower than restoring the previous state; the PR still waits for the usual required
 checks. Writes use `GH_AUTOMATION_PAT`. Automatic rollback detection is out of scope.
 

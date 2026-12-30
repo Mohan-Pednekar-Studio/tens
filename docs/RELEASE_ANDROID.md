@@ -1,6 +1,6 @@
 # Android release (Google Play)
 
-Tens ships to Play as a Capacitor 9 wrapper around the same Vite web build that GitHub Pages serves
+Tens ships to Play as a Capacitor 9 wrapper around the same Vite game source that Cloudflare Pages serves
 (`webDir: dist`). Package: `com.mohanpednekar.tens`, minSdk 34, compileSdk/targetSdk 36.
 
 ## One-time setup
@@ -65,7 +65,7 @@ explorer → Downloads → ReTrace mapping, or Play does it automatically for AA
 
 Set these as **shell/CI environment variables** before `yarn android:aab` — the Capacitor CLI reads
 `process.env` (not `.env` files) to decide which native SDKs to compile in, and Vite reads the same
-names (also from `.env.production.local`) for the JS side. Web (GitHub Pages) builds ignore the ad
+names (also from `.env.production.local`) for the JS side. Public web builds ignore the ad
 and IAP flags entirely.
 
 | Variable | Effect |
@@ -77,7 +77,7 @@ and IAP flags entirely.
 | `VITE_REVENUECAT_API_KEY_ANDROID` | RevenueCat public Google API key (`goog_…`) |
 | `VITE_IAP_REMOVE_ADS_ID` / `VITE_IAP_SUPPORT_TIP_ID` | Override product ids (defaults `tens_remove_ads`, `tens_support_tip`) |
 | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | Enables Cloud save (Firebase Auth email/password + Firestore) on every platform |
-| `VITE_SENTRY_DSN` | Enables Sentry crash/error reporting on every platform (update the store disclosures first — `docs/STORE_LISTING.md`; `public/privacy.html` §5 covers it). Set as a repository variable; `store-release.yml` and `deploy.yml` pass it to the build |
+| `VITE_SENTRY_DSN` | Enables Sentry crash/error reporting on every platform (update the store disclosures first — `docs/STORE_LISTING.md`; `public/privacy.html` §5 covers it). Set as a repository variable; `store-release.yml` passes it to eligible native builds |
 
 With ads/IAP off the AAB contains no ad SDK, no `AD_ID` and no `BILLING` permission — only
 `INTERNET`. Turning a flag on changes the Data safety answers (docs/STORE_LISTING.md).
