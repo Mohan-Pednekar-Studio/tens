@@ -1,6 +1,6 @@
 {
   "profile": "beta",
-  "sourceSha": "99a9bc92f5165bb604f8f9cc4aa0857491596a4d",
+  "sourceSha": "dd663ea86bf3bbf4b87fd85f62159b9cc9402e69",
   "features": {
     "DEV_MODE_ENABLED": false,
     "IS_NATIVE_BUILD": false,
