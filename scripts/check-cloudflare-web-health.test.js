@@ -7,8 +7,8 @@ const contract = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.
 const healthy = profile => ({ profile, sourceSha: 'a'.repeat(40), features: { IS_NATIVE_BUILD: false, HIDE_PAID_THEMES: true, WEB_ADS_ENABLED: false, DEV_MODE_ENABLED: false, ADS_ENABLED: false, IAP_ENABLED: false, GAME_SERVICES_ENABLED: false, CLOUD_SAVE_ENABLED: false, ICLOUD_ENABLED: false, ERROR_REPORTING_ENABLED: false, SPRINTS_ENABLED: false, MIN_IT_ENABLED: false, DARK_WEB_ENABLED: false, SANDBOX_ENABLED: false, SUPPORTER_REDEMPTION_ENABLED: false, NAV_ACCESSORY_ENABLED: false } })
 describe('Cloudflare-only public health', () => {
   it('accepts an available reviewed public manifest without pretending the source SHA is latest main', () => {
-    for (const profile of ['beta', 'production']) expect(assessPublicManifest(healthy(profile), contract)).toBe('healthy')
-    for (const profile of ['alpha', '', null]) expect(assessPublicManifest(healthy(profile), contract)).not.toBe('healthy')
+    expect(assessPublicManifest(healthy('production'), contract)).toBe('healthy')
+    for (const profile of ['beta', 'alpha', '', null]) expect(assessPublicManifest(healthy(profile), contract)).not.toBe('healthy')
     expect(assessPublicManifest({ ...healthy('production'), sourceSha: null }, contract)).not.toBe('healthy')
   })
   it('rejects any prohibited or missing capability and invalid public metadata', () => {

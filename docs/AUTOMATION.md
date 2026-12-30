@@ -240,7 +240,7 @@ Authorizations says otherwise.
 **Cloudflare public game health** replaces the retired GitHub Pages deployment alert. The
 `Probe Cloudflare public game health` step uses `scripts/check-cloudflare-web-health.mjs`
 for a credential-free, fixed-URL HTTPS read of `/web/release-features.json`. It checks availability,
-a valid public profile/source SHA and the advertised feature boundary against the versioned release
+the exact Production profile, a valid source SHA and the advertised feature boundary against the versioned release
 contract, retries a failed read once, and never follows a redirect or prints the remote body.
 This is a live health probe, **not** a receipt that the latest main SHA was deployed. The separate
 release verification must establish that exact artifact/source; a valid older deployment is not

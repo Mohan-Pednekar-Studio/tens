@@ -83,7 +83,7 @@ root it offers a path to the cached game. The landing sends old home-screen shor
 shortcut may show the prior game until its old worker updates; reopen once online to install the
 new worker before relying on offline play. No caches or real saves are deleted.
 
-`node scripts/test-public-beta-web.mjs` verifies both real deployment layouts and their emitted public Beta feature manifests, including visible Settings controls in Chromium. The focused Linux PR workflow runs this for release-policy changes.
+`node scripts/test-public-beta-web.mjs` verifies the sole canonical Cloudflare deployment layout and its emitted Production feature manifest, including visible Settings controls in Chromium. The focused Linux PR workflow runs this for release-policy changes.
 
 `node scripts/test-web-route.mjs` exercises two production builds on the same local origin using
 Chromium (optionally set `PW_CHROMIUM_PATH`). It verifies a real-schema saved game across the

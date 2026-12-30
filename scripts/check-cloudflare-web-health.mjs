@@ -13,11 +13,11 @@ const features = {
 // caught up to today's main SHA (Cloudflare publication can be asynchronous).
 // The explicit release verifier still needs exact source SHA and real artifact.
 export function assessPublicManifest(value, contract) {
-  if (!value || !['beta', 'production'].includes(value.profile) || typeof value.sourceSha !== 'string' || !/^[a-f0-9]{40}$/.test(value.sourceSha)) return 'invalid-public-manifest'
+  if (!value || value.profile !== 'production' || typeof value.sourceSha !== 'string' || !/^[a-f0-9]{40}$/.test(value.sourceSha)) return 'invalid-public-manifest'
   const flags = value.features
   if (!flags || flags.IS_NATIVE_BUILD !== false || flags.HIDE_PAID_THEMES !== true || flags.WEB_ADS_ENABLED !== false) return 'invalid-public-feature-boundary'
   for (const [flag, gate] of Object.entries(features)) {
-    const permits = contract[gate]?.[value.profile]
+    const permits = contract[gate]?.production
     if (typeof permits !== 'boolean' || typeof flags[flag] !== 'boolean' || (!permits && flags[flag])) return 'invalid-public-feature-boundary'
   }
   return 'healthy'
