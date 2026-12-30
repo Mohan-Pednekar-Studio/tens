@@ -28,7 +28,8 @@ a feature there only after the corresponding independent review and approval. Da
 verified. Paid themes are withheld when purchases are unavailable: Display lists
 Tens, Classic and High Contrast. A saved paid style falls back without erasing
 its preference; previously granted Supporter metadata/slots and detached Sandbox
-data are not wiped. With the new paid-extra gates off, previously revealed locked placeholder tool rows and bulk erasure of hidden slots are suppressed in both Beta and future core-only Production builds. Existing core mechanics, including Factory Challenges, are
+data are not wiped. Hidden saved Sprint runs and pending rewards remain unchanged while
+Sprints are disabled; already-earned Sprint bonuses stay in the player’s progression. With the new paid-extra gates off, previously revealed locked placeholder tool rows and bulk erasure of hidden slots are suppressed in both Beta and future core-only Production builds. Existing core mechanics, including Factory Challenges, are
 not optional public gates; any future internal-only feature must receive a release-table
 switch before merging. This web Production delivery does not select or change
 a native binary. The currently installed public TestFlight build remains the

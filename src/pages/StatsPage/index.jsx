@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import StatCard from 'components/StatCard'
 import { getResetTrends, getStatsOverview, getStatsSections } from 'game/stats'
+import { SPRINTS_ENABLED } from 'services/config'
 import styled from 'styled-components'
 import PageHeader from 'components/PageHeader'
 import ResetTrends from './ResetTrends'
@@ -147,7 +148,7 @@ const StatsPage = ({ game }) => {
   const [expanded, setExpanded] = useState({})
   const overview = getStatsOverview(state)
   const trends = getResetTrends(state)
-  const sections = getStatsSections(state).flatMap(section => (section.id === 'factory' && trends.length > 0
+  const sections = getStatsSections(state, { sprintsEnabled: SPRINTS_ENABLED }).flatMap(section => (section.id === 'factory' && trends.length > 0
     ? [section, { id: 'resetTrends', name: 'Reset trends', icon: '📉', tone: 'accent', note: 'Average game time per run', trends }]
     : [section]))
 
