@@ -10049,3 +10049,7 @@ gate covers the opening as well as the first Factory run. Old saves snap up to t
 
 The same day the owner chose "double it": the ×2 basis gave ×1.41 speed steps, half of them off the 128 series, so the
 basis now goes ×4 and each upgrade costs the 125-series value of twice the basis, about two of the earlier upgrades.
+
+## Final seven achievement rewards (#1349, 2026-12-30)
+
+The owner approved all seven: Moore’s Law adds 10% output once per tier already scaled in the current cycle (not another 10% per claim); Nap, Siesta and Sweet Dreams extend full-speed Sleep to 20, 30 and 40 minutes (best window, Hibernate remains one hour); F1 for help, F5 F5 F5 and Out of memory increase KB, PB and YB delivery frequency by 10% without expanding individual batches. All existing qualification, purchase and challenge rules remain; seeded runs ignore the effects. No save-schema change. All reward descriptions are mandatory, including non-mechanical and fictional rewards.

@@ -24,6 +24,20 @@ describe('earned Sleep mode policy', () => {
       .toEqual(getOfflineProgressPolicy(base))
   })
 
+  it('extends the full-speed window to 20, 30, 40 and 60 minutes without stacking', () => {
+    const ids = ['nap', 'siesta', 'sweetDreams', 'hibernate']
+    for (const [index, minutes] of [20, 30, 40, 60].entries()) {
+      const state = earned(...ids.slice(0, index + 1))
+      const threshold = minutes * 60
+      expect(getOfflineProgressPolicy(state).fullSpeedThresholdSeconds).toBe(threshold)
+      expect(getOfflineProgressPlan(threshold, state).effectiveSeconds).toBe(threshold)
+      expect(getOfflineProgressPlan(threshold + 1, state).effectiveSeconds).toBe(Math.floor((threshold + 1) / 2))
+      expect(getOfflineProgressPolicy({ ...state, runLevers: {} }).fullSpeedThresholdSeconds).toBe(600)
+    }
+    expect(getOfflineProgressPolicy(earned('sweetDreams')).fullSpeedThresholdSeconds).toBe(2400)
+    expect(computeOfflineCatchUp(1200, earned('nap')).offlineProgress).toBeNull()
+  })
+
   it('captures the exact credited time and cap before replay or later reward unlock', () => {
     const before = earned('justGoogolIt')
     const plan = getOfflineProgressPlan(6 * 3600, before)

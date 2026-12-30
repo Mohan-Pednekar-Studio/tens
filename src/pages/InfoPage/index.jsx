@@ -1280,7 +1280,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               {offlinePolicy.speedMultiplier * 100}% speed and show a “Resumed from sleep” summary.
             </li>
             {normalSave && adsAvailable && <li>If the summary offers a rewarded video, finishing it gives you full-speed progress for that return. You still get normal progress without it.</li>}
-            <li>Nap (4 h), Siesta (8 h), Sweet Dreams (16 h), and Hibernate (24 h) count one real absence, regardless of your Sleep mode cap.</li>
+            <li>Nap (4 h), Siesta (8 h), Sweet Dreams (16 h), and Hibernate (24 h) count one real absence, regardless of your Sleep mode cap. They raise the full-speed window to 20, 30, 40 and 60 minutes respectively; only the longest earned window applies.</li>
           </ul>
         </ManualSection>
           <ManualSection {...section('reboot section', 'Reboot', '⏻', 'reboot reset kernels')}>

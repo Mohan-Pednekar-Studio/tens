@@ -401,12 +401,8 @@ describe('Progress achievements subtab', () => {
     const secrets = ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'secrets')
     expect(secrets.every(def => def.secret && def.shortBonus && !def.effect && !def.bonus)).toBe(true)
     expect(new Set(secrets.map(def => def.shortBonus)).size).toBe(secrets.length)
-    // Rewards are mandatory. These still give only their star while their real bonuses are designed; the list may only shrink.
-    const REWARD_PENDING = [
-      'mooresLaw', 'nap', 'siesta', 'sweetDreams',
-      'f1ForHelp', 'f5f5f5', 'outOfMemory',
-    ]
-    expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)
+    // Every ordinary achievement has a defined reward; no pending placeholders.
+    expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual([])
   })
 
   it('shows fictional reward text only on earned Dark web rows', () => {

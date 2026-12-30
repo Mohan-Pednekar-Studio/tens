@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Five Power achievements improve Boost duration, multipliers, pool benefits and queue capacity.
 - Tick tock and Warranty void each improve the Accelerate per-level speed step by 10%.
 - Seven Purge achievements improve the purchased Speed bonus or add 10% to the Purge Point award.
+- Moore’s Law adds 10% output to scaled tiers; Sleep milestones extend the full-speed window to 20/30/40 minutes; three challenge milestones improve KB/PB/YB delivery frequency by 10%.
 
 ### Changed
 

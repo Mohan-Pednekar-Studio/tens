@@ -291,6 +291,11 @@ test('a single unlocked view has no position dots, and a short wide drag never m
   await page.getByRole('button', { name: 'open progress', exact: true }).tap()
   const side = page.getByRole('region', { name: 'Side: Milestones' })
   await expect(side).toBeVisible()
+  // Real startup achievements can cover the hinge-side touch start.
+  // Dismiss their actual visible controls rather than swiping through them.
+  await dismissStartupAchievementToasts(page, { quietMs: 1000 })
+  await expect(page.getByRole('status', { name: 'achievement notifications' })
+    .getByRole('button', { name: /^Dismiss / })).toHaveCount(0)
   const before = await side.boundingBox()
   const cdp = await page.context().newCDPSession(page)
   try {
