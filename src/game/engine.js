@@ -852,11 +852,11 @@ export const latchAccelerateReveal = state =>
 
 // The speed multiplier every tier gets from Speed Up. Every level compounds the same base
 // production step, scaled by the permanent Overclock multiplier.
-export const getGlobalTickspeedProductionMultiplier = (level, overclockLevel = 0, tuning = 0) => {
-  const lvl = clampNonNegative(level ?? 0)
-  const step = GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(overclockLevel, tuning)
-  return (1 + step) ** lvl
-}
+const getGlobalTickspeedStep = (overclockLevel, tuning, state) =>
+  GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(overclockLevel, tuning) * getAchievementEffect(state, 'accelerateStep')
+
+export const getGlobalTickspeedProductionMultiplier = (level, overclockLevel = 0, tuning = 0, state) =>
+  (1 + getGlobalTickspeedStep(overclockLevel, tuning, state)) ** clampNonNegative(level ?? 0)
 
 // Whether the separate Restage upgrade for the last tier (shown beside Scale Up — see
 // getLastTierXpTickspeedMultiplier/consumeXpForLastTierTickspeed) is available — a live
@@ -1967,13 +1967,13 @@ export const getCostScaledBytePowerFraction = (moneyBits, costBits) => {
 // `clockSpeedPower` lever: raised to that power). Shared by tier periods and MainPage's Accelerate card.
 export const getChallengeClockSpeedMultiplier = state => hasChallengeEffect(state, 'clockSpeedDisabled')
   ? 1
-  : getGlobalTickspeedProductionMultiplier(state.globalTickspeedMultiplier ?? null, getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock')) ** getChallengeLever(state, 'clockSpeedPower', 1)
+  : getGlobalTickspeedProductionMultiplier(state.globalTickspeedMultiplier ?? null, getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock'), state) ** getChallengeLever(state, 'clockSpeedPower', 1)
 
 // The Accelerate bonus one level currently adds, as a fraction (0.01 = +1%/level): the base step scaled by the Overclock
 // level, then the `clockSpeedPower` lever; 0 under F21 Base Clock. What MainPage's Accelerate card shows.
 export const getChallengeClockSpeedStep = state => hasChallengeEffect(state, 'clockSpeedDisabled')
   ? 0
-  : (1 + GLOBAL_TICKSPEED_PRODUCTION_STEP * getOverclockMultiplier(getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock'))) ** getChallengeLever(state, 'clockSpeedPower', 1) - 1
+  : (1 + getGlobalTickspeedStep(getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock'), state)) ** getChallengeLever(state, 'clockSpeedPower', 1) - 1
 
 // What one Scale Up claim multiplies a tier's production by right now (2 normally; `scaleUpPower` lever: 2^power;
 // F22 Scale Out: 1). Used by MainPage's Scale Up card and button; getTierScaleUpMultiplier applies the same power per claim.

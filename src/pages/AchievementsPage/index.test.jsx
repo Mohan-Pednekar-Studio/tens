@@ -403,8 +403,7 @@ describe('Progress achievements subtab', () => {
     expect(new Set(secrets.map(def => def.shortBonus)).size).toBe(secrets.length)
     // Rewards are mandatory. These still give only their star while their real bonuses are designed; the list may only shrink.
     const REWARD_PENDING = [
-      'mooresLaw', 'tickTock', 'warrantyVoid',
-      'nap', 'siesta', 'sweetDreams',
+      'mooresLaw', 'nap', 'siesta', 'sweetDreams',
       'startAllOver', 'tenTypes',
       'lossless', 'middleOut', 'zipBomb', 'f1ForHelp', 'f5f5f5', 'outOfMemory', 'notABug',
       'bit64',

@@ -136,6 +136,7 @@ automation intervals. Effective attempt intervals keep the 10 ms floor; bought l
 Blink-of-an-eye, Auto-Purge 1 s and Overflow eligibility read purchased values only; seeded runs read 1;
 rmRf/Broadband each add 0.1 to queued Foundry Capacity/Speed upgrade draw, not cost or production;
 funding stays buffer-limited and preserves the disk reservation. A round thousand still unlocks Storage Pools;
+Tick tock/Warranty void add +10% each to the Accelerate step before Overclock and challenge tuning, no cost/gate change;
 secret achievements show distinct fictional reward text with no gameplay effect (test-enforced) and may read the
 device clock; the hook's `achievementBaseline` epoch bumps on every wholesale state replacement (silent rebaseline,
 toasts dropped); saves lacking `intro.bitrateGainLevel` load at full level 3. **Achievement design rule:**

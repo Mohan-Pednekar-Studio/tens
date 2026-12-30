@@ -1029,11 +1029,11 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           <ManualSection {...section('accelerate section', 'Accelerate', '⏱️', 'speed latency')}>
           <ul>
             <li>
-              Spend Bytes to make every tier’s production ticks 1% faster per level, compounding — more
+              Spend Bytes to make every tier’s production ticks at least 1% faster per level, compounding — more
               frequent deliveries, not bigger ones.
             </li>
             <li>The Factory reveals Accelerate at 1,000 B. It starts at 1,000 B, then costs 10× more per level.</li>
-            <li>Megahertz myth (Accelerate level 10) permanently lowers the starting price to 10 B.</li>
+            <li>Megahertz myth (Accelerate level 10) permanently lowers the starting price to 10 B. Earned achievements may also improve the per-level speed step.</li>
             <li>
               Each tier row also has its own tickspeed upgrade, paid for with units of that tier
               itself — buying one lowers that tier’s owned count.
