@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
@@ -41,10 +41,7 @@ describe('versioned release profile', () => {
     expect(android).not.toContain('VITE_SENTRY_DSN_IOS_TESTFLIGHT')
     expect(workflow.match(/VITE_SENTRY_DSN:/g)).toHaveLength(2)
     expect(workflow.match(/vars\.VITE_SENTRY_DSN_IOS_TESTFLIGHT\b/g)).toHaveLength(1)
-    const web = readFileSync(join(root, '.github/workflows/deploy.yml'), 'utf8')
-    expect(web).not.toContain('VITE_SENTRY_DSN:')
-    expect(web).not.toContain('SENTRY_AUTH_TOKEN:')
-    expect(web).not.toContain('VITE_SENTRY_DSN_IOS_TESTFLIGHT')
+    expect(existsSync(join(root, '.github/workflows/deploy.yml'))).toBe(false)
     const dsn = 'https://key@o1.ingest.sentry.io/1'
     expect(resolveFeatureFlags({ capacitor: true, env: { TENS_RELEASE_PROFILE: 'alpha', VITE_SENTRY_DSN: dsn } }).ERROR_REPORTING_ENABLED).toBe(true)
     expect(resolveFeatureFlags({ capacitor: true, env: { TENS_RELEASE_PROFILE: 'beta', VITE_SENTRY_DSN: dsn } }).ERROR_REPORTING_ENABLED).toBe(false)
@@ -105,10 +102,11 @@ describe('versioned release profile', () => {
     expect(webReleaseManifest({ env: {} }).sourceSha).toBeNull()
   })
 
-  it('keeps automatic Production web deployment separate from native TestFlight', () => {
-    const web = readFileSync(join(root, '.github/workflows/deploy.yml'), 'utf8')
-    expect(web).toContain('push:')
-    expect(web).toContain('TENS_RELEASE_PROFILE: production')
+  it('keeps Cloudflare as the only public publisher and native TestFlight separate', () => {
+    expect(existsSync(join(root, '.github/workflows/deploy.yml'))).toBe(false)
+    const web = readFileSync(join(root, '.github/workflows/public-beta-web.yml'), 'utf8')
+    expect(web).not.toContain('actions-gh-pages')
+    expect(web).toContain('node scripts/test-public-beta-web.mjs')
     const ios = readFileSync(join(root, '.github/workflows/store-release.yml'), 'utf8')
     expect(ios).toContain("inputs.ios_release_profile == 'production' && 'production' || (needs.testflight-preflight.outputs.lane != 'internal' && 'beta' || '')")
   })
@@ -313,7 +311,6 @@ describe('Dev Mode build isolation', () => {
 
   it('only opts in inside the iOS build step using the archive channel', () => {
     const workflow = readFileSync(join(root, '.github/workflows/store-release.yml'), 'utf8')
-    const pages = readFileSync(join(root, '.github/workflows/deploy.yml'), 'utf8')
     expect(workflow.match(/TENS_IOS_INTERNAL_DEV_MODE=1/g)).toHaveLength(1)
     const buildStep = workflow.split('      - name: Build web assets and sync the iOS project\n')[1]
       ?.split('\n      - name: ')[0]
@@ -323,7 +320,7 @@ describe('Dev Mode build isolation', () => {
     expect(buildStep.indexOf('TENS_IOS_INTERNAL_DEV_MODE=0'))
       .toBeLessThan(buildStep.indexOf('if [ "$TESTFLIGHT_INTERNAL_ONLY" = true ]; then'))
     expect(workflow).toContain('internal_only:"$TESTFLIGHT_INTERNAL_ONLY"')
-    expect(pages).not.toMatch(/build:dev|TENS_IOS_INTERNAL_DEV_MODE|dist\/dev/)
+    expect(existsSync(join(root, '.github/workflows/deploy.yml'))).toBe(false)
   })
 })
 

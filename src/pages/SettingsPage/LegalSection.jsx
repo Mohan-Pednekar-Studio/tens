@@ -22,7 +22,7 @@ const LinkRow = styled.div`
   }
 `
 
-// Store-required policy links. Absolute URLs to the GitHub Pages copies, so the native apps open
+// Store-required policy links. Absolute URLs to the canonical TENS website copies, so the native apps open
 // the live documents in the system browser. "I have read and agree to the Terms" (secret): the game is hidden
 // after the Terms link opens and visible again within SECRET_TERMS_SKIM_MS of the tap.
 const LegalSection = ({ onTermsSkimmed, service = getMonetizationService() }) => {

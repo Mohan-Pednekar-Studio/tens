@@ -6,7 +6,6 @@ on:
       - 'vite.config.js'
       - 'viteConfigFactory.js'
       - '.github/workflows/public-beta-web.yml'
-      - '.github/workflows/deploy.yml'
       - '.github/workflows/store-release.yml'
       - '.github/actions/setup-node-yarn/**'
       - 'scripts/test-public-beta-web.mjs'
@@ -18,12 +17,16 @@ on:
       - 'src/game/useIncrementalGame.js'
       - 'src/components/AchievementToasts/**'
       - 'src/App.jsx'
+      - 'src/index.jsx'
+      - 'src/components/WebLaunchNotice/**'
       - 'package.json'
       - 'yarn.lock'
 permissions:
   contents: read
 jobs:
   browser:
+    # Retain the established check identity while proving only the actual
+    # Cloudflare public layout. No GitHub Pages publishing/runner.
     name: Both deployed Beta layouts (Chromium)
     runs-on: ubuntu-latest
     timeout-minutes: 15

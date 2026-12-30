@@ -2,7 +2,8 @@ name: Revert deploy
 
 # Manual safety net (#594, part of #587): open a PR that restores main's tree to a
 # prior known-good commit. Merging that PR lands a normal commit on main, so
-# deploy.yml redeploys GitHub Pages as usual — no change needed there.
+# Cloudflare Pages redeploys the canonical public game from main as usual.
+# Cloudflare-only public deployment boundary: do not restore pre-retirement trees.
 #
 # Option (a) from the spec: a revert PR for a human to merge, never a direct push
 # to main. Triggered ONLY by a deliberate workflow_dispatch — no other event.
@@ -63,6 +64,15 @@ jobs:
             exit 1
           fi
 
+          # A whole-tree rollback must never resurrect the retired Pages publisher
+          # or its old maintenance scripts. A pre-retirement game fix needs a
+          # scoped forward/revert PR, not restoration of old release controls.
+          if git cat-file -e "$target:.github/workflows/deploy.yml" 2>/dev/null ||
+            ! git show "$target:.github/workflows/revert-deploy.yml" 2>/dev/null | grep -F '# Cloudflare-only public deployment boundary:' >/dev/null; then
+            echo "ERROR: target predates the Cloudflare-only deployment boundary; open a scoped rollback PR instead."
+            exit 1
+          fi
+
           branch="revert-deploy/to-${short}-$(date -u +%Y%m%d%H%M%S)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -81,7 +91,7 @@ jobs:
 
           body="Restores \`main\`'s tree to \`${target}\` (manual \`revert-deploy\` dispatch, #594).
 
-          Review the diff, then merge: \`deploy.yml\` redeploys GitHub Pages from \`main\` as usual.
+          Review the diff, then merge: Cloudflare Pages redeploys the canonical public game from \`main\` as usual.
           This PR was opened by a deliberate \`workflow_dispatch\`; nothing was pushed to \`main\`."
           gh pr create --base main --head "$branch" \
             --title "Revert main to ${short}" --body "$body"

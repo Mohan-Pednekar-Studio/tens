@@ -13,7 +13,7 @@ cloud sessions don't install it), so this file states every rule Tens needs; nev
 
 The owner's universal [Game Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_CONSTITUTION.md) governs all game design, implementation, testing, review and release. Identify applicable articles and evidence, including the Article IV payment checklist. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
 
-Public web deployments remain automatic and use the shared public Beta eligibility profile (`release-features.json`), with native-only capabilities unavailable on web. New internal-only features must be gated before merging to main. Preserve the separate App Store release approval.
+Public web deployments remain automatic and use the Production feature profile (`release-features.json`), with native-only capabilities unavailable on web. New internal-only features must be gated before merging to main. Preserve the separate App Store release approval.
 
 ## Task ownership
 
@@ -104,7 +104,8 @@ Use Yarn for all dependency work, not npm. `package-lock.json` is gitignored so 
 ```sh
 yarn install --frozen-lockfile   # CI does this; use plain `yarn install` locally after lockfile changes
 yarn dev          # dev server → http://127.0.0.1:<port>/tens/
-yarn build        # production build → dist/ (GitHub Pages base `/tens/` + PWA service worker)
+yarn build        # local compatibility build → dist/ (legacy `/tens/` fixture + PWA service worker)
+CF_PAGES=1 yarn build # canonical public Cloudflare layout → dist/ (`/web/` game + landing pages)
 yarn build:capacitor # CAPACITOR=1 vite build → dist/ with relative base, no PWA plugin (for native wrap)
 yarn cap:sync     # cap sync (copies dist/ into the android/ + ios/ native projects — #70)
 yarn cap:android  # build:capacitor + cap sync android + open Android Studio (`yarn cap:ios` → Xcode)
@@ -146,8 +147,8 @@ runs (independent of the workflow's deny list — `docs/DESIGN_HISTORY.md`), so 
 
 No general code lint (`yarn lint` doesn't exist). CI's required `test` job runs `yarn lint:workflows`
 (`scripts/lint-workflow-shell.mjs` — `bash -n` over every workflow/action `run:` block, #738 — then
-`scripts/lint-conflict-markers.mjs`, #945) and `yarn test`. `.github/workflows/deploy.yml` runs `yarn build`
-and publishes `dist/` to GitHub Pages on push to `main`. Copilot PR review is configured in repo settings,
+`scripts/lint-conflict-markers.mjs`, #945) and `yarn test`. Cloudflare Pages builds `CF_PAGES=1 yarn build`
+and publishes the canonical game at `https://tens.mohanpednekar.com/web/`. The old GitHub Pages game publisher is retired. Copilot PR review is configured in repo settings,
 not a workflow file.
 
 ## Guide authoring
@@ -297,7 +298,7 @@ assignments idempotent on every `autonomous-maintenance.yml` run.
 Workflows under `.github/workflows/` run unattended and open PRs, but none follows up on, refreshes or
 merges PRs (the PR babysitter routine does; "Pull requests"), and only `auto-merge.yml` enables auto-merge. Git/GitHub writes use
 the `GH_AUTOMATION_PAT` secret, not `GITHUB_TOKEN` (whose pushes/merges can't trigger other workflows;
-read-only guard steps, the deploy-failure alert, `devin-workflow-health.yml` and `deploy.yml` use
+read-only guard steps, the Cloudflare public health alert and `devin-workflow-health.yml` use
 `GITHUB_TOKEN`). The PAT has `Workflows: write`, so autonomous runs may push `.github/workflows/**` changes
 when a task authorizes it; `.github/CODEOWNERS` review still applies once branch protection requires it (#62).
 

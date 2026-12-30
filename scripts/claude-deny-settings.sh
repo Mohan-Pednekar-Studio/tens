@@ -6,7 +6,7 @@
 #   settings=$(scripts/claude-deny-settings.sh [extra-workflow-file...])
 #
 # The base deny-list always protects the files no unattended Claude agent may
-# touch: ci.yml (required checks), deploy.yml (release path), release.yml
+# touch: ci.yml (required checks), deploy.yml (retired publisher path; keep denied), release.yml
 # (tag/Release publishing), and automation-self-heal.yml (the healer must not
 # heal itself). This is a claude-code-action control only — the Devin engine
 # runs under --permission-mode dangerous with no deny list; its protection for
