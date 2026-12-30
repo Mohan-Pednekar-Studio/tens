@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - Open the player community from Settings → About to share feedback and find guides.
 - First-purchase achievements for Megabytes through Quettabytes permanently increase that tier’s own output by 10%.
+- Script kiddie, Cron job, DevOps and while (true) now shorten their automation intervals by 10% each.
 
 ### Changed
 

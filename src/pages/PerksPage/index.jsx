@@ -1538,7 +1538,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="overflow mode unlock"
-          details={{ stats: [['Production', 'Continues past 1 Googol Bytes'], ['Unlock', `Auto Purge ≤ ${OVERFLOW_MODE_MAX_INTERVAL_SECONDS}s`]], note: 'Purge manually whenever you want to claim PP.' }}
+          details={{ stats: [['Production', 'Continues past 1 Googol Bytes'], ['Unlock', `Purchased Auto Purge ≤ ${OVERFLOW_MODE_MAX_INTERVAL_SECONDS}s`]], note: 'Purge manually whenever you want to claim PP.' }}
           icon="♾"
           name="Overflow mode"
           value={isOverflowModeUnlocked(state) ? null : 'Keep producing past 1 Googol Bytes'}
@@ -1546,7 +1546,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
           {isOverflowModeUnlocked(state) ? (
             <UnlockedBadge icon="♾" name="Overflow mode" />
           ) : (
-            <Badge $color={theme.color.disabled} $dimmed aria-label="Overflow mode locked" title="Unlocks when Auto Purge's interval reaches 1 s or less">
+            <Badge $color={theme.color.disabled} $dimmed aria-label="Overflow mode locked" title="Upgrade Auto Purge to 1 s before achievement bonuses">
               ♾ 🔒
             </Badge>
           )}

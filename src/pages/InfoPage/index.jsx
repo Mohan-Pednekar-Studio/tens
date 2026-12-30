@@ -1205,8 +1205,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               Available at 1 Googol Bytes (8×10^100 Bits), where production freezes until you
-              Purge.{seeLatePurge && <> Getting Auto Purge’s interval down to {OVERFLOW_MODE_MAX_INTERVAL_SECONDS} s
-              or less unlocks <strong>Overflow mode</strong>: production keeps running past 1 Googol Bytes
+              Purge.{seeLatePurge && <> Upgrading Auto Purge’s purchased interval to {OVERFLOW_MODE_MAX_INTERVAL_SECONDS} s
+              or less (before achievement bonuses) unlocks <strong>Overflow mode</strong>: production keeps running past 1 Googol Bytes
               and Purge becomes optional.</>}
             </li>
             <li>

@@ -405,9 +405,9 @@ describe('Progress achievements subtab', () => {
     const REWARD_PENDING = [
       'mooresLaw', 'tickTock', 'warrantyVoid', 'powerUser',
       'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'nap', 'siesta', 'sweetDreams',
-      'startAllOver', 'tenTypes', 'scriptKiddie', 'cronJob',
-      'lossless', 'middleOut', 'zipBomb', 'f1ForHelp', 'f5f5f5', 'outOfMemory', 'whileTrue', 'notABug',
-      'bit64', 'devOps', 'rmRf', 'broadband',
+      'startAllOver', 'tenTypes',
+      'lossless', 'middleOut', 'zipBomb', 'f1ForHelp', 'f5f5f5', 'outOfMemory', 'notABug',
+      'bit64', 'rmRf', 'broadband',
     ]
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)
   })
