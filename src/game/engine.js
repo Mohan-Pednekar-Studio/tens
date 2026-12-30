@@ -890,8 +890,11 @@ export const getLastTierXpTickspeedMinConsumption = xpConsumed => Math.max(
 )
 
 // This permanent 1 PP purchase adds 10% of base Factory production per completed Purge.
-export const getPrestigeProductionMultiplier = (purgeCount, unlocked = true) =>
-  unlocked ? 1 + PRESTIGE_SPEED_BONUS_PER_PURGE * clampNonNegative(purgeCount) : 1
+const getPrestigeBonusTenths = (purgeCount, state) =>
+  clampNonNegative(purgeCount) + Math.round(getAchievementEffect(state, 'purgeSpeedBonus') * 10)
+
+export const getPrestigeProductionMultiplier = (purgeCount, unlocked = true, state) =>
+  unlocked ? 1 + PRESTIGE_SPEED_BONUS_PER_PURGE * getPrestigeBonusTenths(purgeCount, state) : 1
 
 export const isPrestigeSpeedBonusUnlocked = state => Boolean(state.prestigeSpeedBonusUnlocked)
 
@@ -1681,7 +1684,7 @@ export const isAutoPurgeReady = state => {
   const settings = getAutoPurgeSettings(state)
   if (settings.minSeconds > 0 && clampNonNegative(state.purge?.cycleSeconds ?? 0) < settings.minSeconds - TICK_ACCUMULATION_EPSILON) return false
   if (!isOverflowModeUnlocked(state)) return true
-  const pending = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel ?? 0, true)
+  const pending = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel ?? 0, true, state)
   if (settings.targetPpExponent > 0 && pending < 10 ** settings.targetPpExponent) return false
   const best = clampNonNegative(state.purge?.highestAward ?? 0)
   if (settings.bestMultiplier > 0 && best > 0 && pending < settings.bestMultiplier * best) return false
@@ -2054,7 +2057,7 @@ export const getPrestigeDoublePpUpgradeCost = (currentLevel = 0) =>
 // PP follow the money's ACTUAL powers of ten (Bytes exponent: Bits ÷ 8), not the excess over Googol: floor(powers /
 // powers-per-PP) × PP-per-power — 100/64 = 1 PP at Googol, 100/32 = 3 after one Compression. `unbounded` (Overflow
 // mode / DeGoogol) lets the exponent keep growing; otherwise it is held at Googol's own 100.
-export const getPrestigePointsAwarded = (money, doublePpLevel = 0, unbounded = false) => {
+export const getPrestigePointsAwarded = (money, doublePpLevel = 0, unbounded = false, state) => {
   const safeMoney = clampNonNegative(money)
   if (safeMoney < PURGE_THRESHOLD) return 0
 
@@ -2062,7 +2065,11 @@ export const getPrestigePointsAwarded = (money, doublePpLevel = 0, unbounded = f
   const powers = unbounded ? Math.max(googolExponent, getMoneyExponent(safeMoney / BITS_PER_BYTE)) : googolExponent
   const powersPerPp = getPrestigePowersPerPp(doublePpLevel)
   const ppPerPower = getPrestigePpPerPower(doublePpLevel)
-  return Math.floor(powers / powersPerPp) * ppPerPower
+  const award = Math.floor(powers / powersPerPp) * ppPerPower
+  const rewardTenths = Math.round((getAchievementEffect(state, 'purgePointAward') - 1) * 10)
+  // Each achievement adds one tenth of the original award, not of another reward.
+  // Floor only the final award; avoid 1.1^n and floating-point boundary underpayment.
+  return rewardTenths === 0 ? award : Math.floor(award + award / 10 * rewardTenths)
 }
 
 const checkMilestones = (resources, purge) => {
@@ -2266,7 +2273,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   }
 
   // Passive Purge-count production-speed bonus (1 until the speed bonus is bought — see getPrestigeProductionMultiplier).
-  const purgeBonusCount = stateAfterFlops.prestigeSpeedBonusUnlocked ? clampNonNegative(stateAfterFlops.purge.count) : 0
+  const purgeBonusCount = stateAfterFlops.prestigeSpeedBonusUnlocked ? getPrestigeBonusTenths(stateAfterFlops.purge.count, stateAfterFlops) : 0
   const multiplier = getPlaytimeProductionMultiplier(stateAfterFlops) * getAchievementProductionMultiplier(stateAfterFlops) * getDailyStreakMultiplier(stateAfterFlops)
   // Scale Up's per-tier multipliers, unlike the Purge-count bonus above, need no unlock
   // threshold — each applies as soon as that tier has a positive scaleUpTierCounts entry
@@ -2585,6 +2592,8 @@ const trackPurgeWait = (elapsedSeconds, before, after) => {
 
   const beforeMoney = clampNonNegative(before.resources?.[MONEY_ID])
   const overflow = isOverflowModeUnlocked(after)
+  // Achievement gates keep their pre-reward projection: earning an unrelated
+  // award modifier cannot reset the no-growth wait.
   const payout = overflow ? getPrestigePointsAwarded(afterMoney, after.prestigeDoublePpLevel, true) : null
   const existing = after.purge.remindMeLaterWait
   const uninterrupted = after.purge.count === before.purge.count && beforeMoney >= PURGE_THRESHOLD
@@ -2733,7 +2742,7 @@ export const formatOfflineDuration = totalSeconds => {
 // delivery. Money only comes from tier01, so this is what an unaffordable Buy is waiting on.
 export const getMoneyPerSecond = state => {
   const tier = TIER_DEFINITIONS[0]
-  const purgeBonusCount = state.prestigeSpeedBonusUnlocked ? clampNonNegative(state.purge?.count ?? 0) : 0
+  const purgeBonusCount = state.prestigeSpeedBonusUnlocked ? getPrestigeBonusTenths(state.purge?.count ?? 0, state) : 0
   const flatRate = getChallengeEffectTier(state, 'flatRate') === tier.id
   const perDelivery = Math.floor((state.owned?.[tier.id] ?? 0)
     * getPlaytimeProductionMultiplier(state) * getAchievementProductionMultiplier(state) * getDailyStreakMultiplier(state)
@@ -8395,7 +8404,7 @@ export const restartPurge = state => {
 const resetFactoryCycle = (state, awardPurge) => {
   const doublePpLevel = state.prestigeDoublePpLevel ?? 0
   const unboundedUnlocked = isOverflowModeUnlocked(state)
-  const pointsAwarded = awardPurge ? getPrestigePointsAwarded(state.resources[MONEY_ID], doublePpLevel, unboundedUnlocked) : 0
+  const pointsAwarded = awardPurge ? getPrestigePointsAwarded(state.resources[MONEY_ID], doublePpLevel, unboundedUnlocked, state) : 0
   const initial = createInitialGameState()
   const nextPurgeNumber = state.purge.count + (awardPurge ? 1 : 0)
   const museumEntry = {
@@ -9123,7 +9132,7 @@ export const purgeGame = (state, finalTickSeconds = 0) => {
   }
   if (next !== state && next.purge.count > state.purge.count && !isIsolatedFactoryRun(state)) {
     const seconds = state.purge.dividend?.cycleSeconds
-    const award = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel, isOverflowModeUnlocked(state))
+    const award = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel, isOverflowModeUnlocked(state), state)
     next = {
       ...next,
       purge: { ...next.purge, dividend: recordPurgeDividendRun(next.purge.dividend, award, seconds) },

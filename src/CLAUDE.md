@@ -137,6 +137,7 @@ Blink-of-an-eye, Auto-Purge 1 s and Overflow eligibility read purchased values o
 rmRf/Broadband each add 0.1 to queued Foundry Capacity/Speed upgrade draw, not cost or production;
 funding stays buffer-limited and preserves the disk reservation. A round thousand still unlocks Storage Pools;
 Tick tock/Warranty void add +10% each to the Accelerate step before Overclock and challenge tuning, no cost/gate change;
+startAllOver/tenTypes/bit64 add 0.1 each to the purchased Speed bonus multiplier; lossless/middleOut/zipBomb/notABug add 10% each to the Purge Points award, floored once; seeded base and purchased gates unchanged;
 secret achievements show distinct fictional reward text with no gameplay effect (test-enforced) and may read the
 device clock; the hook's `achievementBaseline` epoch bumps on every wholesale state replacement (silent rebaseline,
 toasts dropped); saves lacking `intro.bitrateGainLevel` load at full level 3. **Achievement design rule:**

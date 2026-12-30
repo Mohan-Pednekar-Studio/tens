@@ -50,7 +50,7 @@ export const getLifetimePurgeCount = state => getLifetimePurges(state)
 // Product of the global bonus factors tickGameCore folds into `multiplier` (Purge × playtime × stars) — not
 // total production (Accelerate, levels, Scale Up and Flops multiply on top).
 export const getProductionBonusFactors = state => {
-  const purge = getPrestigeProductionMultiplier(num(state.purge?.count), Boolean(state.prestigeSpeedBonusUnlocked))
+  const purge = getPrestigeProductionMultiplier(num(state.purge?.count), Boolean(state.prestigeSpeedBonusUnlocked), state)
   const playtime = getPlaytimeProductionMultiplier(state)
   const stars = getAchievementProductionMultiplier(state)
   const streak = getDailyStreakMultiplier(state)

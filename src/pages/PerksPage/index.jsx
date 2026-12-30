@@ -872,7 +872,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   const canBuyDoublePp = !isFirstRun && points >= doublePpCost
 
   const canBuySpeedBonus = !state.prestigeSpeedBonusUnlocked && points >= PRESTIGE_SPEED_BONUS_UNLOCK_COST
-  const speedBonusMultiplier = getPrestigeProductionMultiplier(purgeCount, true)
+  const speedBonusMultiplier = getPrestigeProductionMultiplier(purgeCount, true, state)
   const canBuyPlaytimeBonus = !state.playtimeBonusUnlocked && points >= PLAYTIME_BONUS_UNLOCK_COST
   const sleepPolicy = getOfflineProgressPolicy(state)
   const sleepCapLevel = getSleepModeCapLevel(state)
@@ -1311,7 +1311,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="speed"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="speed bonus upgrade"
-              details={{ stats: [['Base production', '+10% per Purge'], ['Purchase', 'Permanent']] }}
+              details={{ stats: [['Base production', '+10% per Purge'], ...(getAchievementEffect(state, 'purgeSpeedBonus') > 0 ? [['Achievement rewards', `+${formatMultiplier(getAchievementEffect(state, 'purgeSpeedBonus'))}`]] : []), ['Purchase', 'Permanent']] }}
               icon="🚀"
               name="Speed bonus"
               value={state.prestigeSpeedBonusUnlocked ? `Production ×${formatMultiplier(speedBonusMultiplier)}` : `Production ×1 → ×${formatMultiplier(speedBonusMultiplier)}`}

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - rm -rf and Broadband each add 10% to Foundry upgrade draw speed.
 - Five Power achievements improve Boost duration, multipliers, pool benefits and queue capacity.
 - Tick tock and Warranty void each improve the Accelerate per-level speed step by 10%.
+- Seven Purge achievements improve the purchased Speed bonus or add 10% to the Purge Point award.
 
 ### Changed
 
