@@ -34,3 +34,22 @@ import * as legacyTrends from './resetTrends.js'
 it('retains exact history and reset-trend export identities with the app', () => {
   for (const [name,value] of Object.entries({...legacyHistory,...legacyTrends})) expect(standalone[name]).toBe(value)
 })
+
+import * as legacyTierCost from './engine/tierCost.js'
+import * as legacyEngineCore from './engine/core.js'
+import * as appTierRules from './layers.js'
+import * as appEngine from './engine.js'
+import tierGolden from '../../packages/tens-engine/test/tier-cost-baseline-vectors.json'
+
+it('preserves legacy tier and engine consumer identities and exact tier-cost rules', () => {
+  for (const [name,value] of Object.entries({...legacyTierCost,...legacyEngineCore})) expect(standalone[name]).toBe(value)
+  for (const name of ['TIER_DEFINITIONS','TIER_BY_ID','TIER_INDEX_BY_ID','DEFAULT_PURCHASE_BLOCK_SIZE','PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS','PURCHASE_BLOCK_SIZE_GROWTH_STEP','TIER_COST_SPACING_GROWTH_LEVELS']) expect(standalone[name]).toBe(appTierRules[name])
+  for(const [name,value] of Object.entries(legacyTierCost)) expect(appEngine[name]).toBe(value)
+  expect(Object.getPrototypeOf(appTierRules.TIER_INDEX_BY_ID)).toBe(null)
+  expect(Object.getPrototypeOf(appTierRules.TIER_BY_ID)).toBe(null)
+  for(const {tier,epochs} of tierGolden.tiers) for(const [epoch,expected] of epochs) {
+    expect(appEngine.getTierCostExponent(tier,epoch)).toBe(expected)
+    expect(appEngine.getTierCost(tier,epoch+1)).toBe(tier.baseCost*(10**(appEngine.getTierCostExponent(tier,Math.max(0,epoch))-1)))
+  }
+  for(const [level,expected] of tierGolden.blocks) expect(appEngine.getPurchaseBlockSize({purchaseLevels:{tier10:level,tier01:1001}})).toBe(expected)
+})
