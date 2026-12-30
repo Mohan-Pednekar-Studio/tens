@@ -95,7 +95,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
 7c. **`ChallengesPage/`** (`'challenges'`, `FactoryTab.jsx`) and **`ArenaPage/`** (`'arena'`, `SprintsTab.jsx`) — `{ game }`;
    🏁 Factory challenges and 🏆 Sprints ("Challenge mode"/"Daily challenges" below) share the Challenges group. Competitive Min It has its own Arena tab.
 7d. **`AchievementsPage/index.jsx`** — `'achievements'` and, with the `darkWeb` prop, `'darkweb'` (secrets only, dark-web
-   theme; shown once a secret is earned); `{ game, onOpenManual, tabletSinglePage }`, keyed by the state epoch. Gate-exempt. A row's details expand in place, or show in the `SidePanel` on a wide landscape iPad (not Dark web). "Achievements" below.
+   theme; requires `DARK_WEB_ENABLED`, achievements enabled, and at least one earned secret); `{ game, onOpenManual, tabletSinglePage }`, keyed by the state epoch. Ordinary Achievements is gate-exempt; Dark Web is alpha-only (`release-features.json`: beta/production false). A row's details expand in place, or show in the `SidePanel` on a wide landscape iPad (not Dark web). "Achievements" below.
 8. **`DevModePage/index.jsx`** — dev-build-only sandbox, see "Dev Mode". Reached via the internal-only Dev Mode utility control
    (`page = 'dev'`), gate-exempt like Settings/Milestones. Takes `{ game, onGuidePreview, tabletSinglePage }`; on a wide landscape iPad Variables sits in the `SidePanel`. Its `DevDock.jsx` (floating 🧪 Dev
    button over every other screen) and `DevControls.jsx` (one-tap buttons that press the real actions) ship only in dev builds too.
@@ -122,7 +122,9 @@ this loop. Detail: `docs/ECONOMY_REFERENCE.md`'s "Pool-local reset loop" (now th
 `ACHIEVEMENT_DEFINITIONS`, groups and series in `layers.js` define names, conditions,
 reveal and reward text. `detectAchievements` records earned ids and counters in the save;
 ordinary resets preserve them and only full Reset clears them; restoring a Backup replaces the save. `AchievementsPage` displays Progress → Achievements and
-the separate Dark web secret group; `achievementBaseline` silently rebaselines on wholesale
+the separate Dark Web secret group only when `DARK_WEB_ENABLED`, achievements enabled,
+and at least one earned secret are all true (alpha only; beta/production disabled).
+`achievementBaseline` silently rebaselines on wholesale
 save replacement. Stars/effects are derived, never stored; direct unlocks retain their
 existing gates, and isolated seeded runs use fixed base effects. Every definition needs
 short requirement/reward text (≤48 characters); Manual-only details must obey spoiler reveal.

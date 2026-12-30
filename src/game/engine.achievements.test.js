@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, test } from 'vitest'
+import fc from 'fast-check'
 import {
   getIntroProductionRate, getAchievementProductionMultiplier, getAchievementStars,
   getAchievementGroupStars,
@@ -6,7 +7,7 @@ import {
   getAchievementReward, isStorageUnlocked, upgradePoolCapacity,
   withManualLinkOpened,
   enterChallenge,
-  exitChallenge,
+  exitChallenge, restartPurge, flushStoragePool,
   withEasterEggCounter,
   isAchievementConditionMet,
   getAchievementEffect, getPrestigePointsAwarded, getPrestigeProductionMultiplier, getMoneyPerSecond, getChallengeClockSpeedStep, getChallengeClockSpeedMultiplier, getGlobalTickspeedMultiplierCost, getTierAchievementOutputMultiplier, getTierAchievementDeliveryMultiplier, getTierScaleUpMultiplier, getEffectiveTierTickSpeedSeconds, getRunningUpgradeDraw, tickCapacityUpgradeDrain, tickSpeedUpgradeDrain,
@@ -18,11 +19,11 @@ import {
   buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade,
   getAutobuyerIntervalSeconds, getPurchasedAutobuyerIntervalSeconds, getAutobuyerIntervalMaxLevel, getAutobuyerBulkLevels, getAutomationIntervalSeconds, getPurchasedAutomationIntervalSeconds, getTierTickspeedIntervalSeconds, isOverflowModeUnlocked,
   buyTickspeedMultiplier, createInitialGameState, detectAchievements, eraGame, getCompletedAchievementGroups,
-  getLevelMultiplierBase, getScaleUpRequirement, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
+  getLevelMultiplierBase, getFoundrySpeedCooldownSeconds, getReclamationLevel, getDataStreamSpeedExponent, getDataLakeSpeedMultiplier, isBitrateSyncedToCapacity, getScaleUpRequirement, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
   activateComputeBoost, canActivateComputeBoost, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeBoostPoolMultiplier, getComputeBoostMultiplier, getFactoryTierBoostMultiplier, getComputeBoostMaxStacks, tickComputeBoost, reclaimComputeBoost, normalizePausedFactory, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
-import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_TEAR_ONE_LEAKS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, PING_OF_DEATH_DECAY_RATE, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
+import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES, ACHIEVEMENT_SERIES_BY_MEMBER, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_TEAR_ONE_LEAKS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, PING_OF_DEATH_DECAY_RATE, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS, DISK_LADDER_BASE_SIZE_BITS, DISK_ARRAY_LADDER_CAP } from './layers'
 
 beforeEach(() => { ACHIEVEMENTS_FEATURE.enabled = true; localStorage.clear() })
 afterEach(() => { ACHIEVEMENTS_FEATURE.enabled = false })
@@ -68,6 +69,83 @@ describe('achievements registry', () => {
     expect(new Set(ACHIEVEMENT_DEFINITIONS.map(d => d.id)).size).toBe(ACHIEVEMENT_DEFINITIONS.length)
     const groups = new Set(ACHIEVEMENT_GROUPS.map(g => g.id))
     expect(ACHIEVEMENT_DEFINITIONS.every(d => groups.has(d.group))).toBe(true)
+  })
+  // Unknown condition kinds silently return false/null in the engine. Require
+  // an explicit progress policy for every new kind instead of accepting that
+  // default as a passing registry test.
+  const numericProgress = new Set([
+    'purgeWait', 'counter', 'kernelsEarned', 'lifetimePurges', 'clockSpeedLevel',
+    'tierLevel', 'poolsCompacted', 'queueJumpTiers', 'storageUnlocked', 'storagePoolMilestone',
+  ])
+  const oneShot = new Set([
+    'achievementEarned', 'allGlobalAutomations', 'autobuyers', 'byteCreated',
+    'challengeMilestone', 'challengesPageUnlocked', 'computeEntityBuilt',
+    'computeFlopsPageUnlocked', 'doublePpLevel', 'eraCount', 'factoryUnlocked',
+    'fastAutoPurge', 'foundrySpeedUnlocked', 'googolReached', 'introCapacity',
+    'legacyBuyMax', 'onePowerPerPp', 'overclocked', 'overflowPastGoogol',
+    'powerPageUnlocked', 'rebootReached', 'scaleUpRevealed', 'secretsEarned',
+    'superCloudOwned', 'tierPurchased',
+  ])
+  const expectsProgress = condition => {
+    if (condition.kind === 'anyOf') {
+      expect(condition.conditions.length).toBeGreaterThan(0)
+      // Evaluate every child, even after one has progress, so an unhandled
+      // later branch cannot slip through the registry.
+      const childPolicies = condition.conditions.map(expectsProgress)
+      return !(condition.min <= 1) && childPolicies.some(Boolean)
+    }
+    expect(numericProgress.has(condition.kind) || oneShot.has(condition.kind), condition.kind).toBe(true)
+    if (condition.min <= 1 || (condition.kind === 'counter' && condition.key === 'maxFirstOverclock')) return false
+    return numericProgress.has(condition.kind)
+  }
+
+  test.each(ACHIEVEMENT_DEFINITIONS.map(def => [def.id, def]))(
+    '%s has an explicit reward, a valid condition and correctly classified stars',
+    (id, def) => {
+      expect(typeof def.short).toBe('string')
+      expect(def.short.length).toBeGreaterThan(0)
+      expect(typeof def.shortBonus).toBe('string')
+      expect(def.shortBonus.length).toBeGreaterThan(0)
+      const group = ACHIEVEMENT_GROUPS.find(entry => entry.id === def.group)
+      expect(group).toBeDefined()
+      if (def.secret) expect(group.id).toBe('secrets')
+      expect(Object.hasOwn(group, 'reveal')).toBe(true)
+      const hasProgress = expectsProgress(def.condition)
+      for (const reveal of [group.reveal, def.reveal]) if (reveal) expectsProgress(reveal)
+      for (const state of [createInitialGameState(), lateGame()]) {
+        const met = isAchievementConditionMet(state, def.condition)
+        expect(typeof met).toBe('boolean')
+        expect(isAchievementEarned(detectAchievements(state), id)).toBe(met || isAchievementEarned(state, id))
+        const progress = getAchievementProgress(state, def.condition)
+        if (hasProgress) {
+          expect(progress).not.toBeNull()
+          expect(Number.isFinite(progress.current)).toBe(true)
+          expect(Number.isFinite(progress.target)).toBe(true)
+          expect(progress.target).toBeGreaterThan(0)
+        } else expect(progress).toBeNull()
+      }
+      if (def.secret || def.platformDependent) {
+        const state = { ...createInitialGameState(), achievements: { earned: { [id]: true }, counters: {} } }
+        // Registry builders normalize absent optional fields to null.
+        expect(def.effect == null).toBe(true)
+        expect(def.bonus == null).toBe(true)
+        expect(getAchievementStars(state)).toBe(0)
+      }
+    },
+  )
+
+  it('every series contains distinct known members in the declared order', () => {
+    const ids = new Set(ACHIEVEMENT_DEFINITIONS.map(def => def.id))
+    const members = ACHIEVEMENT_SERIES.flatMap(series => series.members)
+    expect(new Set(members).size).toBe(members.length)
+    for (const series of ACHIEVEMENT_SERIES) {
+      expect(series.members.length).toBeGreaterThan(1)
+      series.members.forEach((id, index) => {
+        expect(ids.has(id)).toBe(true)
+        expect(ACHIEVEMENT_SERIES_BY_MEMBER[id].id).toBe(series.id)
+        expect(ACHIEVEMENT_SERIES_BY_MEMBER[id].level).toBe(index + 1)
+      })
+    }
   })
 })
 
@@ -283,6 +361,79 @@ describe('persistence across resets', () => {
     expect(earnedIds(overclockGame(earned()))).toEqual(ids)
     const rebootable = { ...earned(), purge: { ...earned().purge, points: 1e100 } }
     expect(earnedIds(eraGame(rebootable))).toEqual(expect.arrayContaining(ids))
+  })
+  // Some legitimate actions increment a lifetime counter as part of the
+  // reset (Purge/Reformat/Reboot); assert preservation, not false equality.
+  // The fixture's counters are all lifetime counts or maximums, not stamps.
+  const assertLifetimePreserved = (before, after) => {
+    expect(after).not.toBe(before)
+    for (const [id, value] of Object.entries(before.achievements.earned)) {
+      if (value) expect(after.achievements.earned[id], id).toBe(true)
+    }
+    for (const [key, value] of Object.entries(before.achievements.counters)) {
+      expect(after.achievements.counters[key], key).toBeGreaterThanOrEqual(value)
+    }
+  }
+  const unfrozen = () => {
+    const state = earned()
+    return { ...state, resources: { ...state.resources, [MONEY_ID]: 100 } }
+  }
+
+  it('actually claims Purge and Reboot with all lifetime counters preserved', () => {
+    const before = earned()
+    const purged = purgeGame(before)
+    expect(purged.purge.count).toBe(before.purge.count + 1)
+    expect(purged.achievements.counters.purges).toBe(before.achievements.counters.purges + 1)
+    assertLifetimePreserved(before, purged)
+    const ready = { ...before, purge: { ...before.purge, points: 1e100 } }
+    const rebooted = eraGame(ready)
+    expect(rebooted.era.count).toBe(ready.era.count + 1)
+    expect(rebooted.achievements.counters.kernelsEarned).toBeGreaterThan(ready.achievements.counters.kernelsEarned)
+    assertLifetimePreserved(ready, rebooted)
+  })
+
+  it('actually Scale Ups, Overclocks, Reformats and restarts the Purge without losing recorded progress', () => {
+    const base = unfrozen()
+    const targetTier = TIER_DEFINITIONS[base.scaleUpTargetTierIndex ?? 0].id
+    const scaleReady = { ...base, purchaseLevels: { ...base.purchaseLevels, [targetTier]: getScaleUpRequirement(base) + 1 } }
+    const scaled = scaleUpGame(scaleReady)
+    expect(scaled.scaleUpCount).toBe(scaleReady.scaleUpCount + 1)
+    assertLifetimePreserved(scaleReady, scaled)
+    const lastTier = TIER_DEFINITIONS.at(-1).id
+    const completed = getOverclockRequirement(base)
+    const overclockReady = { ...base, purchaseLevels: { ...base.purchaseLevels, [lastTier]: completed + 1 } }
+    const overclocked = overclockGame(overclockReady)
+    expect(overclocked.overclockLastClaimCompletedLevels).toBe(completed)
+    assertLifetimePreserved(overclockReady, overclocked)
+    const reformatted = resetByteFoundry(base)
+    expect(reformatted.achievements.counters.reformats).toBe(base.achievements.counters.reformats + 1)
+    assertLifetimePreserved(base, reformatted)
+    const restarted = restartPurge(base)
+    expect(restarted.purge.count).toBe(base.purge.count)
+    expect(restarted.purchaseLevels.tier01).toBe(1)
+    assertLifetimePreserved(base, restarted)
+  })
+
+  it('actually flushes a full pool and enters/exits a Factory challenge without losing lifetime counters', () => {
+    const base = unfrozen()
+    const sizes = [1, 10, 100].map(multiplier => DISK_LADDER_BASE_SIZE_BITS * multiplier)
+    const ready = {
+      ...base,
+      intro: {
+        ...base.intro, unlockedDiskSteps: 3, capacity: 8 * 1024 ** 2,
+        disksBuiltTotal: { ...base.intro.disksBuiltTotal, ...Object.fromEntries(sizes.map(size => [size, DISK_ARRAY_LADDER_CAP])) },
+        dataLakes: { ...base.intro.dataLakes, 1: { ...base.intro.dataLakes[1], capacityLevel: 3, depositedUnits: 1000, purchased: 1000 } },
+      },
+    }
+    const flushed = flushStoragePool(1)(ready)
+    expect(flushed.intro.dataLakes[1].resetCount).toBe(1)
+    assertLifetimePreserved(ready, flushed)
+    const entered = enterChallenge('F2')(base)
+    expect(entered.challenges.active).toBe('F2')
+    assertLifetimePreserved(base, entered)
+    const exited = exitChallenge(entered)
+    expect(exited.challenges.active).toBeNull()
+    assertLifetimePreserved(entered, exited)
   })
 })
 
@@ -904,6 +1055,125 @@ describe('achievement reward effects (getAchievementEffect)', () => {
       expect(getAchievementEffect(withEarned(all, { runLevers: {} }), kind)).toBe(ACHIEVEMENT_EFFECT_KINDS[kind].base)
     }
   })
+  it('every earned effect is monotone and bounded, with no cross-kind or seeded effect leakage', () => {
+    const ids = ACHIEVEMENT_DEFINITIONS.map(def => def.id)
+    const byId = Object.fromEntries(ACHIEVEMENT_DEFINITIONS.map(def => [def.id, def]))
+    const all = withEarned(ids)
+    const empty = withEarned([])
+    const derived = [
+      ['level multiplier base', getLevelMultiplierBase, false],
+      ['Overclock requirement step', getOverclockRequirementStep, true],
+      ['Foundry speed cooldown', getFoundrySpeedCooldownSeconds, true],
+    ].map(([name, read, lower]) => ({ name, read, lower, base: read(empty), full: read(all) }))
+    const kinds = Object.entries(ACHIEVEMENT_EFFECT_KINDS)
+    // These are the physical quantities where going down is beneficial.
+    const lowerIsBetter = new Set(['pingDecay', 'tierAutobuyerInterval', 'globalAutomationInterval'])
+    for (const [kind, spec] of kinds) {
+      expect(['min', 'max', 'add', 'multiply']).toContain(spec.combine)
+      expect(Number.isFinite(spec.base)).toBe(true)
+      const full = getAchievementEffect(all, kind)
+      if (lowerIsBetter.has(kind)) expect(full).toBeLessThan(spec.base)
+      else expect(full).toBeGreaterThan(spec.base)
+    }
+    // Every single achievement is checked once independently; random subsets
+    // then exercise interaction between awards, including non-registry bonuses.
+    for (const id of ids) {
+      const award = withEarned([id])
+      for (const [kind, spec] of kinds) {
+        const before = spec.base
+        const after = getAchievementEffect(award, kind)
+        if (byId[id].effect?.kind === kind) {
+          expect(lowerIsBetter.has(kind) ? after < before : after > before, `${id} / ${kind}`).toBe(true)
+        } else {
+          expect(after, `${id} / ${kind}`).toBe(before)
+        }
+      }
+    }
+    // Compute immutable full-career bounds once. Use direct invariants inside
+    // this 200-case inner loop to avoid thousands of matcher allocations in CI.
+    const bounds = kinds.map(([kind, spec]) => {
+      const full = getAchievementEffect(all, kind)
+      return { kind, spec, low: Math.min(spec.base, full) - 1e-10, high: Math.max(spec.base, full) + 1e-10 }
+    })
+    fc.assert(fc.property(fc.subarray(ids), fc.constantFrom(...ids), (subset, extraId) => {
+      const before = withEarned(subset)
+      const alreadyEarned = subset.includes(extraId)
+      const after = withEarned(alreadyEarned ? subset : [...subset, extraId])
+      const trial = { ...after, runLevers: {} }
+      Object.freeze(before.achievements.earned)
+      Object.freeze(after.achievements.earned)
+      for (const { kind, spec, low, high } of bounds) {
+        const a = getAchievementEffect(before, kind)
+        const b = getAchievementEffect(after, kind)
+        const finiteBounded = Number.isFinite(a) && Number.isFinite(b) &&
+          a >= low && a <= high && b >= low && b <= high
+        const monotone = lowerIsBetter.has(kind) ? b <= a + 1e-10 : b >= a - 1e-10
+        const isolated = !(alreadyEarned || byId[extraId].effect?.kind !== kind) || b === a
+        const trialNeutral = getAchievementEffect(trial, kind) === spec.base
+        if (!finiteBounded || !monotone || !isolated || !trialNeutral) {
+          throw new Error(`Effect ${kind} + ${extraId}: ${a} → ${b}, bounds [${low}, ${high}], finite/bounded=${finiteBounded}, monotone=${monotone}, isolated=${isolated}, trial=${trialNeutral}`)
+        }
+      }
+      for (const { name, read, lower, base, full } of derived) {
+        const a = read(before)
+        const b = read(after)
+        if (!Number.isFinite(a) || !Number.isFinite(b) ||
+            a < Math.min(base, full) || a > Math.max(base, full) ||
+            b < Math.min(base, full) || b > Math.max(base, full) ||
+            (lower ? b > a : b < a)) {
+          throw new Error(`${name} + ${extraId}: ${a} → ${b}; bounds ${base}, ${full}`)
+        }
+      }
+      let stabilized = detectAchievements(after)
+      // Some triggers depend on the already earned set (e.g. Onion routing);
+      // finish settling derived unlocks before checking reference identity.
+      stabilized = detectAchievements(stabilized)
+      expect(detectAchievements(stabilized)).toBe(stabilized)
+      const starsBefore = getAchievementStars(before)
+      const starsAfter = getAchievementStars(after)
+      if (!(starsAfter >= starsBefore && getAchievementProductionMultiplier(after) >= getAchievementProductionMultiplier(before)) ||
+          ((byId[extraId].secret || byId[extraId].platformDependent) && starsAfter !== starsBefore)) {
+        throw new Error(`Stars/production changed incorrectly for ${extraId}: ${starsBefore} → ${starsAfter}`)
+      }
+    }), { numRuns: 200, seed: 1349 })
+  })
+
+  it('Reclamation rewards are monotone for additional distinct recorded pool compactions', () => {
+    // These rewards intentionally derive from permanent pool history rather
+    // than an earned-id map; increasing history by one is the property input.
+    const pools = TIER_DEFINITIONS.map((_, index) => index + 1)
+    const stateWithHistory = compacted => {
+      const state = createInitialGameState()
+      return { ...state, intro: { ...state.intro, unlockedDiskSteps: 3,
+        poolExponentBonuses: Object.fromEntries(compacted.map(pool => [pool, 1])) } }
+    }
+    const read = state => [
+      getReclamationLevel(state.intro), getDataStreamSpeedExponent(state.intro),
+      ...pools.map(pool => getDataLakeSpeedMultiplier(state, pool)),
+      Number(isBitrateSyncedToCapacity(state.intro)),
+    ]
+    const low = read(stateWithHistory([]))
+    const high = read(stateWithHistory(pools))
+    fc.assert(fc.property(fc.subarray(pools), fc.constantFrom(...pools), (subset, extra) => {
+      const before = read(stateWithHistory(subset))
+      const after = read(stateWithHistory([...new Set([...subset, extra])]))
+      for (let index = 0; index < before.length; index++) {
+        expect(before[index]).toBeGreaterThanOrEqual(low[index])
+        expect(after[index]).toBeGreaterThanOrEqual(before[index])
+        expect(after[index]).toBeLessThanOrEqual(high[index])
+      }
+    }), { numRuns: 200, seed: 1056 })
+  })
+
+  it('disabled achievements read every effect base even with a fully earned career', () => {
+    const all = withEarned(ACHIEVEMENT_DEFINITIONS.map(def => def.id))
+    ACHIEVEMENTS_FEATURE.enabled = false
+    for (const [kind, spec] of Object.entries(ACHIEVEMENT_EFFECT_KINDS)) {
+      expect(getAchievementEffect(all, kind)).toBe(spec.base)
+    }
+    expect(getAchievementProductionMultiplier(all)).toBe(1)
+  })
+
   it('every effect names a known kind and every effect kind has a rewarded definition', () => {
     const kinds = ACHIEVEMENT_DEFINITIONS.filter(def => def.effect).map(def => def.effect.kind)
     expect(kinds.every(kind => kind in ACHIEVEMENT_EFFECT_KINDS)).toBe(true)
