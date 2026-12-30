@@ -649,7 +649,7 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false, tab
         <UpNextCard aria-label="up next">
           <UpNextHeading>Up next</UpNextHeading>
           {upNext.map(({ def, current, target }) => (
-            <UpNextItem aria-label={`${def.name} up next ${current} of ${target}`} key={def.id} onClick={() => openUpNextEntry(def)} type="button">
+            <UpNextItem key={def.id} onClick={() => openUpNextEntry(def)} type="button">
               <UpNextTitle><strong>{def.name}</strong><Badge $color={theme.color.textMuted}>{def.progressLabel ? `${def.progressLabel}: ` : ''}{current}/{target}<Chevron aria-hidden="true">›</Chevron></Badge></UpNextTitle>
               <ProgressTrack $percent={Math.round((current / target) * 100)} />
               <Line kind="requirement" label={`${def.name} up next details`}>{getAchievementShortRequirement(def)}</Line>
@@ -679,17 +679,15 @@ const AchievementsPage = ({ game, onOpenManual, onOpenLeak, darkWeb = false, tab
               <GroupHeading>
                 <HeadingButton
                   aria-expanded={open}
-                  aria-label={`${group.name}${latest ? ` · ${latest.name}` : ''} · ${countText} group`}
                   onClick={() => setOpenGroups(prev => ({ ...prev, [group.id]: !open }))}
                   type="button"
                 >
                 <GroupName>{group.name}</GroupName>
                 <GroupMeta>
-                  {latest && <LatestName aria-label={`${group.name} latest ${latest.name}`}>{latest.name}</LatestName>}
+                  {latest && <LatestName>{latest.name}</LatestName>}
                   {latest && <span>&nbsp;·&nbsp;</span>}
                   <Badge
                     $color={isComplete ? theme.color.good : theme.color.textMuted}
-                    aria-label={`${group.name} ${earnedCount} of ${group.members.length} earned${isComplete ? ', group complete' : ''}`}
                     style={{ fontSize: 'inherit' }}
                   >
                     {countText}

@@ -84,6 +84,18 @@ describe('LegalSection', () => {
   })
 })
 
+describe('About links', () => {
+  it('offers a voluntary player community link alongside private support, even without purchases', () => {
+    const service = { iapAvailable: false }
+    renderInTheme(<AboutSection service={service} />)
+    const community = screen.getByRole('link', { name: 'Player community' })
+    expect(community).toHaveAttribute('href', 'https://www.mohanpednekar.com/community/')
+    expect(community).toHaveAttribute('target', '_blank')
+    expect(community).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByRole('link', { name: 'Get help' })).toBeInTheDocument()
+  })
+})
+
 describe('PurchaseAction', () => {
   it('renders nothing with the default no-op monetization service', () => {
     const { container } = renderInTheme(<PurchaseAction kind="fund" />)

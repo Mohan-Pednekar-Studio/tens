@@ -9,7 +9,7 @@ import {
   exitChallenge,
   withEasterEggCounter,
   isAchievementConditionMet,
-  getAchievementEffect,
+  getAchievementEffect, getTierAchievementOutputMultiplier, getEffectiveTierTickSpeedSeconds,
   tapPoolBuffer,
   tickFillMultiplierDecay,
   getAchievementLongRequirement,
@@ -674,6 +674,38 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     ['hyperscalerRate', ['someoneElsesComputer'], 1],
   ])('%s with %j earned is %d', (kind, ids, expected) => {
     expect(getAchievementEffect(withEarned(ids), kind)).toBeCloseTo(expected, 12)
+  })
+  it('each first purchase boost is local to its own tier, without doubling the starter reward', () => {
+    for (const tier of TIER_DEFINITIONS.slice(1)) {
+      const state = withEarned([tier.id + 'Bought'])
+      for (const other of TIER_DEFINITIONS) {
+        expect(getTierAchievementOutputMultiplier(state, other.id)).toBe(other.id === tier.id ? 1.1 : 1)
+      }
+      expect(getTierAchievementOutputMultiplier({ ...state, runLevers: {} }, tier.id)).toBe(1)
+    }
+    ACHIEVEMENTS_FEATURE.enabled = false
+    expect(getTierAchievementOutputMultiplier(withEarned(['tier02Bought']), 'tier02')).toBe(1)
+  })
+  it('the actual tier02 delivery changes, but same-star tier01 money and seeded deliveries do not', () => {
+    const initial = createInitialGameState()
+    const state = {
+      ...initial,
+      intro: { ...initial.intro, byteCreated: true, mainGameUnlocked: true },
+      owned: { ...initial.owned, tier01: 100, tier02: 100 },
+      resources: { ...initial.resources, tier01: 100, tier02: 100 },
+      purchased: { ...initial.purchased, tier01: 100, tier02: 100 },
+      purchaseLevels: { ...initial.purchaseLevels, tier01: 2, tier02: 2 },
+    }
+    const delivery = (id, runLevers) => {
+      const s = { ...state, achievements: { earned: { [id]: true }, counters: {} }, ...(runLevers ? { runLevers } : {}) }
+      const n = tickGame(getEffectiveTierTickSpeedSeconds(s, 'tier02'))(s)
+      return { lowerTier: n.owned.tier01 - s.owned.tier01, money: n.resources[MONEY_ID] - s.resources[MONEY_ID] }
+    }
+    const control = delivery('tier03Bought'), rewarded = delivery('tier02Bought')
+    expect(control.lowerTier).toBe(101)
+    expect(rewarded.lowerTier).toBe(Math.floor(control.lowerTier * 1.1))
+    expect(rewarded.money).toBe(control.money)
+    expect(delivery('tier02Bought', {})).toEqual(delivery('tier03Bought', {}))
   })
   it('Trial runs (runLevers) ignore every reward', () => {
     const all = ACHIEVEMENT_DEFINITIONS.map(def => def.id)

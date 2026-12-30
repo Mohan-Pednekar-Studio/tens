@@ -2610,7 +2610,7 @@ test('Compute autobuyer milestones list Era unlocks once Compute is revealed', a
   expect(screen.getByLabelText(/^compute autobuyers category$/i)).toBeInTheDocument()
   expect(within(screen.getByLabelText(/^Cores · KFlops autobuyer$/i)).getByLabelText("Cores (KFlops) autobuyer active")).toBeInTheDocument()
   expect(screen.queryByLabelText(/^Chips · MFlops autobuyer$/i)).not.toBeInTheDocument()
-  await user.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+  await user.click(screen.getByRole('tab', { name: 'open upgrades' }))
   expect(screen.getByLabelText(/^Chips · MFlops autobuyer$/i)).toHaveTextContent('🔒 R2')
 })
 

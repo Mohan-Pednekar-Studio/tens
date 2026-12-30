@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const portfolio = 'https://www.mohanpednekar.com'
 const projectPath = '/projects/tens/'
 const project = portfolio + projectPath
-const files = ['style.css', 'project-media.css', 'trailer-gallery.css', 'video-reels.js', 'screenshot-gallery.css', 'screenshot-gallery.js']
+const fixedFiles = ['style.css', 'project-media.css', 'trailer-gallery.css', 'video-reels.js', 'screenshot-gallery.css', 'screenshot-gallery.js']
 const version = contents => createHash('sha256').update(contents).digest('hex').slice(0, 12)
 
 const platformPages = {
@@ -65,11 +65,12 @@ const renderPlatformPage = (route, styleUrl) => {
 export const syncLanding = async ({ sourcePublic, output, revision }) => {
   if (!/^[a-f0-9]{40}$/.test(revision ?? '')) throw new Error('Supply the full source Git commit SHA')
   const projectSource = resolve(sourcePublic, 'projects/tens')
+  let html = await readFile(resolve(projectSource, 'index.html'), 'utf8')
+  const files = [...fixedFiles, ...( /src="\.\/carousel\.js(?:\?[^"]*)?"/.test(html) ? ['carousel.js'] : [])]
   const assets = new Map(await Promise.all(files.map(async name =>
     [name, await readFile(resolve(name === 'style.css' ? sourcePublic : projectSource, name), 'utf8')],
   )))
   const assetUrl = name => '/landing/' + name + '?v=' + version(assets.get(name))
-  let html = await readFile(resolve(projectSource, 'index.html'), 'utf8')
   let webGameLinks = 0
   const localHero = 'screenshots/ipad-mini-factory-v059.webp'
   const hasLocalHero = html.includes('class="tens-hero-game"')
@@ -82,12 +83,15 @@ export const syncLanding = async ({ sourcePublic, output, revision }) => {
     if (/^https:\/\/tens\.mohanpednekar\.com\/(ios|android|beta|privacy|terms|support)\/?$/.test(value)) {
       return `${name}="${new URL(value).pathname.replace(/\/$/, '') + (/\/(ios|android)\/?$/.test(value) ? '/' : '')}"`
     }
-    if (/^https:\/\/tens\.mohanpednekar\.com\/trailer-2(?:-poster\.jpg|\.mp4)(?:\?.*)?$/.test(value)) {
+    if (/^https:\/\/tens\.mohanpednekar\.com\/trailer-2\.mp4(?:\?.*)?$/.test(value)) return `${name}="https://media.mohanpednekar.com/tens/trailer-2.mp4"`
+    if (/^https:\/\/tens\.mohanpednekar\.com\/trailer-2-poster\.jpg(?:\?.*)?$/.test(value)) {
       return `${name}="${value.slice('https://tens.mohanpednekar.com'.length)}"`
     }
     if (hasLocalHero && value === './' + localHero) return `${name}="/${localHero}"`
     if (value === '/favicon.svg') return `${name}="/favicon.ico"`
     if (value === '/' || value.startsWith('/#')) return `${name}="${portfolio}${value}"`
+    // The project catalogue and community live on the portfolio, never on the TENS origin.
+    if (value.startsWith('/projects/') || (name === 'href' && /^\/(?:games|community)(?:\/|[?#]|$)/.test(value))) return `${name}="${portfolio}${value}"`
     const path = value.split('?')[0]
     const file = path.replace(/^(\.\/|\/)/, '')
     if (assets.has(file)) {
@@ -97,8 +101,20 @@ export const syncLanding = async ({ sourcePublic, output, revision }) => {
     if (value.startsWith('./') && /(?:^\.\/screenshots\/[^/]+\.(webp|png|jpg)$|^\.\/[^/]+\.(mp4|webm|webp|jpg|png)$)/.test(path)) {
       return `${name}="${new URL(value, project).href}"`
     }
+    if (value === './premiere-trailers.html' && name === 'href') return `${name}="${new URL(value, project).href}"`
     if (value.startsWith('./')) throw new Error('Unhandled relative project dependency: ' + value)
     return attribute
+  })
+  // Portfolio responsive screenshots use srcset as well as src. Relative
+  // variants remain hosted at the authoritative portfolio; fail closed on unknown dependencies.
+  html = html.replace(/\bsrcset="([^"]+)"/g, (attribute, value) => {
+    const entries = value.split(',').map(item => {
+      const [url, ...descriptors] = item.trim().split(/\s+/)
+      if (!url.startsWith('./')) return item.trim()
+      if (!/^\.\/screenshots\/[a-zA-Z0-9_-]+\.(webp|png|jpg)$/.test(url)) throw new Error('Unhandled relative project srcset: ' + url)
+      return [new URL(url, project).href, ...descriptors].join(' ')
+    })
+    return `srcset="${entries.join(', ')}"`
   })
   if (webGameLinks < 2 || installedAssets.size !== assets.size) {
     throw new Error('The project page layout changed; review the play links and asset mapping before syncing')

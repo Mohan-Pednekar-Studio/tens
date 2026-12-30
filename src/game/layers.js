@@ -351,6 +351,7 @@ export const ACHIEVEMENT_EFFECT_KINDS = {
   hyperscalerRate: { base: 1, combine: 'add' },
   sleepSpeed: { base: OFFLINE_PROGRESS_SPEED_MULTIPLIER, combine: 'max' },
   sleepFullSpeed: { base: OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, combine: 'max' },
+  ...Object.fromEntries(TIER_DEFINITIONS.slice(1).map(tier => [`${tier.id}Output`, { base: 1, combine: 'max' }])),
 }
 // Secret achievement thresholds: theme switches in one session, the local-time hour window [from, to) (secrets
 // carry no reward, so Night owl may read the device clock — epic #1046),
@@ -413,6 +414,11 @@ export const ACHIEVEMENT_DEFINITIONS = [
     ...(index === 0 && {
       shortBonus: `+${STARTER_LEVEL_MULTIPLIER_BONUS} per-level multiplier`,
       bonus: `Per-level multiplier ×${PURCHASE_MILESTONE_MULTIPLIER_BASE.toFixed(1)} → ×${(PURCHASE_MILESTONE_MULTIPLIER_BASE + STARTER_LEVEL_MULTIPLIER_BONUS).toFixed(1)}`,
+    }),
+    ...(index > 0 && {
+      shortBonus: `${tier.symbol} output ×1.1`,
+      bonus: `${tier.name}: 10% more output per delivery`,
+      effect: { kind: `${tier.id}Output`, value: 1.1 },
     }),
     condition: { kind: 'tierPurchased', tierId: tier.id },
   })),

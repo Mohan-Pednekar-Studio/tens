@@ -682,7 +682,7 @@ const AutomationRow = ({ ariaLabel, narrow = false, bare = false, inlineAction =
 
 export const PERKS_TABS = [
   { id: 'automation', icon: '🤖', label: 'Automation', ariaLabel: 'open automation', title: 'Pause or resume owned automations' },
-  { id: 'upgrades', icon: '⏫', label: 'Upgrades', ariaLabel: 'open upgrade controls', title: 'Unlock and upgrade automations' },
+  { id: 'upgrades', icon: '⏫', label: 'Upgrades', ariaLabel: 'open upgrades', title: 'Unlock and upgrade automations' },
   { id: 'prestige', icon: '✦', label: 'Prestige', ariaLabel: 'open prestige', title: 'Prestige — Speed bonus, Sleep mode, Compression, playtime bonus, Overflow mode and Buy max' },
 ]
 

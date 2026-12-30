@@ -5,8 +5,6 @@ Auto-loaded when a session reads files under `src/`; the root `CLAUDE.md` points
 condensed copy) in the same commit as any code change it describes. Sessions outside `src/` that need a game rule
 (designer specs, economy-touching issues, docs sync) must read this file explicitly.
 
-Internal navigation includes one context-dependent, read-only action accessory; see `docs/COMPONENTS_REFERENCE.md` for priority, route and release gates. No change to gameplay state or competitive eligibility.
-
 ## Architecture — page renderers
 
 Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `useIncrementalGame.js`).
@@ -130,6 +128,9 @@ only shrink); every requirement/reward text fits one line (≤ 48 characters, te
 `details` (Manual only); reveal (`isAchievementRevealed`) is display-only and never spoils; **stars** and
 **effects** (`getAchievementEffect`) are derived, never stored — each star adds `ACHIEVEMENT_STAR_PRODUCTION_BONUS`
 (0.01, additive) via `getAchievementProductionMultiplier` in `tickGameCore`; Trial runs read effect bases;
+first purchases of tiers 02–10 permanently multiply only that tier’s delivered output by 1.1 (before
+flooring), using `getTierAchievementOutputMultiplier` in both tick and Factory preview; tier 01
+retains its existing separate global level-base reward. No change to costs or tick cadence;
 secret achievements show distinct fictional reward text with no gameplay effect (test-enforced) and may read the
 device clock; the hook's `achievementBaseline` epoch bumps on every wholesale state replacement (silent rebaseline,
 toasts dropped); saves lacking `intro.bitrateGainLevel` load at full level 3. **Achievement design rule:**

@@ -19,3 +19,10 @@ export const getAchievementEffect = (state, kind) => {
   }
   return value
 }
+
+// The first tier already has its separate global level-base reward. Only
+// tiers 02–10 earn an independent own-output credit.
+export const getTierAchievementOutputMultiplier = (state, tierId) => {
+  const kind = `${tierId}Output`
+  return Object.hasOwn(ACHIEVEMENT_EFFECT_KINDS, kind) ? getAchievementEffect(state, kind) : 1
+}
