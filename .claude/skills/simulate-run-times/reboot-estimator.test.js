@@ -15,7 +15,7 @@ describe('Reboot estimator', () => {
 
   it('reports a bound from the current finite payout ceiling, not a guessed finish date', () => {
     const estimate = createRebootEstimate({ maxGameSeconds: 1 }).advance(2)
-    expect(estimate.optimisticMinimumPurges).toBeCloseTo(3.2890617546674108e69)
+    expect(estimate.optimisticMinimumPurges / (3.2890617546674108e69 / 1.4)).toBeCloseTo(1, 12)
     expect(estimate.etaGameSeconds).toBeNull()
   })
 

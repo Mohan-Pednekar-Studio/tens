@@ -9,7 +9,7 @@ import {
   exitChallenge,
   withEasterEggCounter,
   isAchievementConditionMet,
-  getAchievementEffect, getChallengeClockSpeedStep, getChallengeClockSpeedMultiplier, getGlobalTickspeedMultiplierCost, getTierAchievementOutputMultiplier, getEffectiveTierTickSpeedSeconds, getRunningUpgradeDraw, tickCapacityUpgradeDrain, tickSpeedUpgradeDrain,
+  getAchievementEffect, getPrestigePointsAwarded, getPrestigeProductionMultiplier, getMoneyPerSecond, getChallengeClockSpeedStep, getChallengeClockSpeedMultiplier, getGlobalTickspeedMultiplierCost, getTierAchievementOutputMultiplier, getEffectiveTierTickSpeedSeconds, getRunningUpgradeDraw, tickCapacityUpgradeDrain, tickSpeedUpgradeDrain,
   tapPoolBuffer,
   tickFillMultiplierDecay,
   getAchievementLongRequirement,
@@ -830,6 +830,32 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     expect(getChallengeClockSpeedStep(disabled)).toBe(0)
     ACHIEVEMENTS_FEATURE.enabled = false
     expect(getChallengeClockSpeedStep(both)).toBeCloseTo(0.01)
+  })
+  it('Purge rewards add to the purchased Speed bonus only; actual tick and preview agree', () => {
+    const initial = createInitialGameState()
+    const ids = ['startAllOver', 'tenTypes', 'bit64']
+    const state = withEarned(ids, { ...initial, intro: { ...initial.intro, mainGameUnlocked: true }, purge: { ...initial.purge, count: 10 }, prestigeSpeedBonusUnlocked: true, owned: { ...initial.owned, tier01: 100 }, resources: { ...initial.resources, [MONEY_ID]: 0 } })
+    expect(getPrestigeProductionMultiplier(10, false, state)).toBe(1)
+    expect(getPrestigeProductionMultiplier(10, true, state)).toBeCloseTo(2.3)
+    expect(getPrestigeProductionMultiplier(10, true, { ...state, runLevers: {} })).toBe(2)
+    const period = getEffectiveTierTickSpeedSeconds(state, 'tier01')
+    expect(tickGame(period)(state).resources[MONEY_ID] - state.resources[MONEY_ID]).toBeCloseTo(getMoneyPerSecond(state) * period)
+  })
+  it('Purge Point rewards stack on the original award and floor once; preview matches credited PP', () => {
+    const initial = createInitialGameState()
+    const state = withEarned(['lossless', 'middleOut', 'zipBomb', 'notABug'], { ...initial, intro: { ...initial.intro, mainGameUnlocked: true }, resources: { ...initial.resources, [MONEY_ID]: PURGE_THRESHOLD }, prestigeDoublePpLevel: 5 })
+    expect(getPrestigePointsAwarded(PURGE_THRESHOLD - 1e90, 5, false, state)).toBe(0)
+    expect(getPrestigePointsAwarded(PURGE_THRESHOLD, 0, false, state)).toBe(1)
+    expect(getPrestigePointsAwarded(PURGE_THRESHOLD, 5, false)).toBe(50)
+    const award = getPrestigePointsAwarded(PURGE_THRESHOLD, 5, false, state)
+    expect(award).toBe(70)
+    const purged = purgeGame(state)
+    expect(purged.purge.points - state.purge.points).toBe(award)
+    expect(purged.purge.highestAward).toBe(award)
+    expect(purged.prestigeMuseum.history[0].pointsAwarded).toBe(award)
+    expect(getPrestigePointsAwarded(PURGE_THRESHOLD, 5, false, { ...state, runLevers: {} })).toBe(50)
+    ACHIEVEMENTS_FEATURE.enabled = false
+    expect(getPrestigePointsAwarded(PURGE_THRESHOLD, 5, false, state)).toBe(50)
   })
   it('Trial runs (runLevers) ignore every reward', () => {
     const all = ACHIEVEMENT_DEFINITIONS.map(def => def.id)

@@ -110,7 +110,7 @@ while (purges < maxPurges) {
 
   state = actSpendPP(actPlayer(state))
   const countBefore = state.purge.count
-  const pendingBefore = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel ?? 0, engine.isOverflowModeUnlocked(state))
+  const pendingBefore = getPrestigePointsAwarded(state.resources[MONEY_ID], state.prestigeDoublePpLevel ?? 0, engine.isOverflowModeUnlocked(state), state)
   state = tickGame(1, BUY_QUANTITY)(state)
   totalTicks += 1
   cycleTicks += 1
@@ -119,7 +119,7 @@ while (purges < maxPurges) {
   if (purged) { lastAwarded = pendingBefore; recent.length = 0 }
   if (!purged && state.resources[MONEY_ID] >= PURGE_THRESHOLD) {
     const money = state.resources[MONEY_ID]
-    const pp = getPrestigePointsAwarded(money, state.prestigeDoublePpLevel ?? 0, engine.isOverflowModeUnlocked(state))
+    const pp = getPrestigePointsAwarded(money, state.prestigeDoublePpLevel ?? 0, engine.isOverflowModeUnlocked(state), state)
     recent.push(pp)
     if (recent.length > 31) recent.shift()
     const marginal = recent.length > 1 ? (pp - recent[0]) / (recent.length - 1) : Infinity

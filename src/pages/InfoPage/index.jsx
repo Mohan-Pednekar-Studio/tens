@@ -1230,7 +1230,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>}
             <li>
               Your first Purge Point buys the Purge speed bonus ({PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP on Firmware → Prestige):
-              each completed Purge adds 10% of base Factory production: ×1.1 after one Purge, ×2 after ten, and ×11 after 100.
+              each completed Purge adds 10% of base Factory production, before any earned Speed bonus rewards. Certain achievements add an extra +0.1 each to the purchased multiplier.
             </li>
             <li>
               <strong>Factory Tuning</strong> (Firmware → Prestige) strengthens Scale Up and Overclock with Purge Points.

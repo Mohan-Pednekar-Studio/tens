@@ -17,10 +17,12 @@ const flopBuys = COMPUTE_FLOPS_TIER_DEFINITIONS.map(({ id }) => buyComputeFlopsT
 const MAX_COMPRESSION = 97
 // A deliberately generous bound: assume each future Purge pays the highest finite award
 // the engine can produce before Reboot, no purchases, and no time spent rebuilding.
-function getOptimisticPurgeFloor(balance, compression) {
+function getOptimisticPurgeFloor(balance, compression, state) {
   let level = compression ?? 0
   while (getPrestigeDoublePpUpgradeCost(level) < ERA_ELIGIBILITY_PP) level += 1
-  const onePurge = getPrestigePointsAwarded(Number.MAX_VALUE, level, true)
+  // A lower bound must also allow every future Purge reward (seeded runs ignore them).
+  const optimisticState = { ...state, achievements: { earned: { lossless: true, middleOut: true, zipBomb: true, notABug: true } } }
+  const onePurge = getPrestigePointsAwarded(Number.MAX_VALUE, level, true, optimisticState)
   return onePurge > 0 && Number.isFinite(onePurge)
     ? Math.ceil(Math.max(0, ERA_ELIGIBILITY_PP - balance) / onePurge) : null
 }
@@ -54,7 +56,7 @@ function spend(state, strategy) {
 
 const snapshot = s => ({
   pp: s.purge?.points ?? 0,
-  pendingPp: getPrestigePointsAwarded(s.resources?.[MONEY_ID], s.prestigeDoublePpLevel ?? 0, isOverflowModeUnlocked(s)),
+  pendingPp: getPrestigePointsAwarded(s.resources?.[MONEY_ID], s.prestigeDoublePpLevel ?? 0, isOverflowModeUnlocked(s), s),
   purges: s.purge?.count ?? 0,
   compression: s.prestigeDoublePpLevel ?? 0,
   overflow: isOverflowModeUnlocked(s),
@@ -89,7 +91,7 @@ export function createRebootEstimate({
   let lastPurge = null
   let lastSpendBalance = null
   const start = snapshot(s)
-  const optimisticMinimumPurges = getOptimisticPurgeFloor(start.pp, start.compression)
+  const optimisticMinimumPurges = getOptimisticPurgeFloor(start.pp, start.compression, s)
   const result = () => ({
     strategy,
     status: reason,
@@ -126,7 +128,7 @@ export function createRebootEstimate({
         const overflow = isOverflowModeUnlocked(s)
         if (overflow && overflowAt == null) overflowAt = elapsed
         if (isEraEligible(s)) { reason = 'reached'; break }
-        const pending = getPrestigePointsAwarded(s.resources?.[MONEY_ID], s.prestigeDoublePpLevel ?? 0, overflow)
+        const pending = getPrestigePointsAwarded(s.resources?.[MONEY_ID], s.prestigeDoublePpLevel ?? 0, overflow, s)
         if (pending <= 0) continue
         if (pending > previousAward) plateauStarted = elapsed
         previousAward = pending

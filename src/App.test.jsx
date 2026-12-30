@@ -2867,11 +2867,11 @@ test('Firmware introduces Purge Points, then the first 1 PP can buy the permanen
   await user.click(within(guide).getByRole('button', { name: /got it/i }))
   await user.click(screen.getByRole('tab', { name: /open prestige/i }))
 
-  expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent('Production ×1 → ×1.1')
+  expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent('Production ×1 → ×1.2')
   await user.click(screen.getByRole('button', { name: /unlock speed bonus for 1 purge points/i }))
 
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('0 PP')
-  expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent(/^Production ×1\.1$/)
+  expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent(/^Production ×1\.2$/)
 }, 15000)
 
 test('Firmware → Prestige upgrade names expand their description; values show now → after', async () => {
@@ -3443,7 +3443,7 @@ test('clicking the money balance expands a breakdown of every global production 
 
   expect(moneyDisplay).toHaveAttribute('aria-expanded', 'true')
   const breakdown = screen.getByLabelText(/^global production multipliers$/i)
-  expect(breakdown).toHaveTextContent(/prestige speed bonus: 11x production speed from 100 purges/i)
+  expect(breakdown).toHaveTextContent(/prestige speed bonus: 11\.3x production speed from 100 purges \+ rewards/i)
   expect(breakdown).toHaveTextContent(/scale up: 2 activations; multiplier varies by tier/i)
   expect(breakdown).toHaveTextContent(/accelerate: \+[\d.]+% faster ticks on every tier(?! \(lv)/i)
 
