@@ -570,7 +570,7 @@ Full style list and per-file breakdown: `docs/THEMING_REFERENCE.md` — read it 
 ## Paid theme styles
 
 Tens, Classic and High Contrast are free (`FREE_THEME_STYLES`); the rest are sold only in native IAP builds
-(`services/themeShop.js` `THEMES_FOR_SALE`) — public Beta web and future external iOS display the three free styles while IAP is off; private Alpha retains its preview styles. A new style needs its store product
+(`services/themeShop.js` `THEMES_FOR_SALE`) — Production web and external Beta/Production native builds display the three free styles while IAP is off; private Alpha retains its preview styles. A new style needs its store product
 created. Products (`tens_theme_<style>`, `tens_theme_all` + ad-free), ownership and live preview:
 `docs/NATIVE_APPS_REFERENCE.md` "Paid theme styles".
 

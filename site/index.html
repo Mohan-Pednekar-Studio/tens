@@ -129,7 +129,7 @@
           <button type="button" data-screenshot-next aria-label="Next screenshots" aria-controls="screenshot-track"><span aria-hidden="true">→</span></button>
         </div>
       </div>
-      <p id="screenshots-help">Browse the Factory, Foundry and Arena in the browser game and beta; the Progress screenshots show the Grand Premiere candidate. Select any screenshot to see it full size.</p>
+      <p id="screenshots-help">Browse Factory and Foundry in the production browser game. Arena screenshots are from earlier beta footage; the Progress screenshots show the Grand Premiere candidate. Select any screenshot to see it full size.</p>
       <ul class="screenshot-track" id="screenshot-track" tabindex="0" aria-labelledby="screenshots-title" aria-describedby="screenshots-help">
         <li class="screenshot-card">
           <figure>
@@ -434,7 +434,7 @@
         <li><h3>Design the change</h3><p>Player feedback becomes a GitHub issue that describes the expected behavior. I simulate changes to the game economy before tuning it and record design decisions alongside the code.</p></li>
         <li><h3>Build in a branch</h3><p>I use Claude Code and OpenAI Codex to explore ideas, implement fixes, write tests, and review diffs. GitHub is the handoff between tools. I make the gameplay and release decisions.</p></li>
         <li><h3>Test what players see</h3><p>Vitest covers the engine, save migrations, and edge cases. Playwright interacts with visible controls the same way a player would. Device-specific behavior still gets hands-on checks. A googol is not an edge case here.</p></li>
-        <li><h3>Release in stages</h3><p>GitHub Actions runs checks and builds the web and mobile versions. The web beta deploys separately from TestFlight. iOS goes to internal testing first, then public beta. The App Store release is a separate decision.</p></li>
+        <li><h3>Release in stages</h3><p>GitHub Actions runs checks and builds the web and mobile versions. The production web game deploys separately from TestFlight. iOS goes to internal testing first, then public beta. The App Store release is a separate decision.</p></li>
       </ol>
       <p class="tens-development-lead">What players find in beta feeds the next round of changes.</p>
     </section>

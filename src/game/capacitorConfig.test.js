@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import capacitorConfig, { ADS_PLUGIN, IAP_PLUGIN, buildIncludePlugins } from '../../capacitor.config.js'
-import { DEV_BUILD_PATH_PATTERN, STANDALONE_PAGE_PATH_PATTERN, addH5TestCsp, buildFeaturesModule, createViteConfig, resolveFeatureFlags, resolveReleaseProfile, webReleaseManifest } from '../../viteConfigFactory.js'
+import { DEV_BUILD_PATH_PATTERN, STANDALONE_PAGE_PATH_PATTERN, addH5TestCsp, buildFeaturesModule, createViteConfig, resolveFeatureFlags, resolveReleaseProfile, productionWebBoundaryPlugin, webReleaseManifest } from '../../viteConfigFactory.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -26,11 +26,11 @@ describe('versioned release profile', () => {
       SANDBOX_ENABLED: false, SUPPORTER_REDEMPTION_ENABLED: false,
     })
     expect(buildIncludePlugins(env)).toEqual(['@capacitor/splash-screen'])
-    expect(resolveFeatureFlags({ env }).HIDE_PAID_THEMES).toBe(false)
+    expect(resolveFeatureFlags({ env }).HIDE_PAID_THEMES).toBe(true)
     expect(resolveFeatureFlags({ capacitor: true, env: {} }).HIDE_PAID_THEMES).toBe(false)
   })
 
-  it('scopes the dedicated Sentry variable to non-production iOS TestFlight builds', () => {
+  it('scopes the dedicated Sentry variable to iOS TestFlight while the public contract disables it', () => {
     const workflow = readFileSync(join(root, '.github/workflows/store-release.yml'), 'utf8')
     const build = workflow.split('      - name: Build web assets and sync the iOS project\n')[1]?.split('      - name:')[0]
     expect(build).toContain("if: env.IOS_ACTION == 'testflight'")
@@ -42,15 +42,16 @@ describe('versioned release profile', () => {
     expect(workflow.match(/VITE_SENTRY_DSN:/g)).toHaveLength(2)
     expect(workflow.match(/vars\.VITE_SENTRY_DSN_IOS_TESTFLIGHT\b/g)).toHaveLength(1)
     const web = readFileSync(join(root, '.github/workflows/deploy.yml'), 'utf8')
-    expect(web).toContain('VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}')
+    expect(web).not.toContain('VITE_SENTRY_DSN:')
+    expect(web).not.toContain('SENTRY_AUTH_TOKEN:')
     expect(web).not.toContain('VITE_SENTRY_DSN_IOS_TESTFLIGHT')
     const dsn = 'https://key@o1.ingest.sentry.io/1'
-    for (const profile of ['alpha', 'beta']) {
-      expect(resolveFeatureFlags({ capacitor: true, env: { TENS_RELEASE_PROFILE: profile, VITE_SENTRY_DSN: dsn } }).ERROR_REPORTING_ENABLED).toBe(true)
-    }
+    expect(resolveFeatureFlags({ capacitor: true, env: { TENS_RELEASE_PROFILE: 'alpha', VITE_SENTRY_DSN: dsn } }).ERROR_REPORTING_ENABLED).toBe(true)
+    expect(resolveFeatureFlags({ capacitor: true, env: { TENS_RELEASE_PROFILE: 'beta', VITE_SENTRY_DSN: dsn } }).ERROR_REPORTING_ENABLED).toBe(false)
+    expect(resolveFeatureFlags({ capacitor: true, env: { TENS_RELEASE_PROFILE: 'production', VITE_SENTRY_DSN: dsn } }).ERROR_REPORTING_ENABLED).toBe(false)
   })
 
-  it('defaults built web games to the same Beta features as future external iOS builds', () => {
+  it('uses the same core-only contract for Production web, Production native and external native Beta while retaining full Dev', () => {
     const staleAlpha = {
       TENS_IOS_INTERNAL_DEV_MODE: '1', VITE_TENS_ADS_ENABLED: 'true', VITE_TENS_IAP_ENABLED: 'true',
       VITE_TENS_GAME_SERVICES_ENABLED: 'true', VITE_TENS_WEB_ADS_TEST_ENABLED: 'true',
@@ -59,24 +60,29 @@ describe('versioned release profile', () => {
       VITE_SENTRY_DSN: 'https://key@o1.ingest.sentry.io/1',
     }
     const web = resolveFeatureFlags({ env: staleAlpha })
-    const native = resolveFeatureFlags({ capacitor: true, env: { ...staleAlpha, TENS_RELEASE_PROFILE: 'beta' } })
+    const native = resolveFeatureFlags({ capacitor: true, env: { ...staleAlpha, TENS_RELEASE_PROFILE: 'production' } })
+    expect(resolveFeatureFlags({ capacitor: true, env: { ...staleAlpha, TENS_RELEASE_PROFILE: 'beta' } })).toEqual(native)
+    const internalDev = resolveFeatureFlags({ capacitor: true, env: staleAlpha })
+    expect(internalDev).toMatchObject({ DEV_MODE_ENABLED: true, ADS_ENABLED: true, IAP_ENABLED: true, GAME_SERVICES_ENABLED: true, CLOUD_SAVE_ENABLED: true, ICLOUD_ENABLED: true, ERROR_REPORTING_ENABLED: true, SPRINTS_ENABLED: true, NAV_ACCESSORY_ENABLED: true, MIN_IT_ENABLED: true, DARK_WEB_ENABLED: true, SANDBOX_ENABLED: true, SUPPORTER_REDEMPTION_ENABLED: true, IS_NATIVE_BUILD: true, WEB_ADS_ENABLED: false, HIDE_PAID_THEMES: false })
+    const contract = JSON.parse(readFileSync(join(root, 'release-features.json'), 'utf8'))
+    for (const gate of Object.values(contract)) expect(gate.beta).toBe(gate.production)
     expect(web).toEqual({ ...native, IS_NATIVE_BUILD: false })
     expect(web).toMatchObject({
       DEV_MODE_ENABLED: false, ADS_ENABLED: false, WEB_ADS_ENABLED: false, IAP_ENABLED: false,
       HIDE_PAID_THEMES: true, GAME_SERVICES_ENABLED: false, CLOUD_SAVE_ENABLED: false,
-      ICLOUD_ENABLED: false, SPRINTS_ENABLED: true, NAV_ACCESSORY_ENABLED: false, MIN_IT_ENABLED: false, DARK_WEB_ENABLED: false,
-      SANDBOX_ENABLED: false, SUPPORTER_REDEMPTION_ENABLED: false, ERROR_REPORTING_ENABLED: true,
+      ICLOUD_ENABLED: false, SPRINTS_ENABLED: false, NAV_ACCESSORY_ENABLED: false, MIN_IT_ENABLED: false, DARK_WEB_ENABLED: false,
+      SANDBOX_ENABLED: false, SUPPORTER_REDEMPTION_ENABLED: false, ERROR_REPORTING_ENABLED: false,
     })
-    expect(resolveReleaseProfile({ env: {} })).toBe('beta')
+    expect(resolveReleaseProfile({ env: {} })).toBe('production')
     expect(resolveReleaseProfile({ localDev: true })).toBe('')
     expect(resolveReleaseProfile({ capacitor: true })).toBe('')
     expect(resolveFeatureFlags({ localDev: true, env: {} })).toMatchObject({
       ICLOUD_ENABLED: true, SPRINTS_ENABLED: true, NAV_ACCESSORY_ENABLED: true, MIN_IT_ENABLED: true, DARK_WEB_ENABLED: true,
       SANDBOX_ENABLED: true, SUPPORTER_REDEMPTION_ENABLED: true,
     })
-    for (const requested of ['', 'alpha', 'production']) {
+    for (const requested of ['', 'alpha', 'beta', 'production']) {
       const env = { ...staleAlpha, CF_PAGES: '1', TENS_RELEASE_PROFILE: requested }
-      expect(resolveReleaseProfile({ env })).toBe('beta')
+      expect(resolveReleaseProfile({ env })).toBe('production')
       expect(resolveFeatureFlags({ env })).toEqual(web)
     }
     expect(() => resolveFeatureFlags({ env: { TENS_RELEASE_PROFILE: 'typo' } })).toThrow(/Unknown TENS_RELEASE_PROFILE/)
@@ -86,7 +92,7 @@ describe('versioned release profile', () => {
     const sha = 'a'.repeat(40)
     const env = { CF_PAGES: '1', CF_PAGES_COMMIT_SHA: sha, TENS_RELEASE_PROFILE: 'alpha', VITE_FIREBASE_API_KEY: 'private-test' }
     const proof = webReleaseManifest({ env })
-    expect(proof).toEqual({ profile: 'beta', sourceSha: sha, features: resolveFeatureFlags({ env }) })
+    expect(proof).toEqual({ profile: 'production', sourceSha: sha, features: resolveFeatureFlags({ env }) })
     expect(JSON.stringify(proof)).not.toContain('private-test')
     const plugin = createViteConfig({ env }).plugins.find(p => p.name === 'tens-web-release-manifest')
     const emitFile = vi.fn()
@@ -99,12 +105,34 @@ describe('versioned release profile', () => {
     expect(webReleaseManifest({ env: {} }).sourceSha).toBeNull()
   })
 
-  it('keeps automatic web deployment and selects Beta only for future noninternal TestFlight', () => {
+  it('keeps automatic Production web deployment separate from native TestFlight', () => {
     const web = readFileSync(join(root, '.github/workflows/deploy.yml'), 'utf8')
     expect(web).toContain('push:')
-    expect(web).toContain('TENS_RELEASE_PROFILE: beta')
+    expect(web).toContain('TENS_RELEASE_PROFILE: production')
     const ios = readFileSync(join(root, '.github/workflows/store-release.yml'), 'utf8')
     expect(ios).toContain("inputs.ios_release_profile == 'production' && 'production' || (needs.testflight-preflight.outputs.lane != 'internal' && 'beta' || '')")
+  })
+
+  it('production web fails closed for third-party provider chunks and permits only self connections', () => {
+    const boundary = productionWebBoundaryPlugin()
+    const html = boundary.transformIndexHtml(readFileSync(join(root, 'index.html'), 'utf8'))
+    expect(html).toMatch(/connect-src 'self';/)
+    expect(html).not.toMatch(/googleapis\.com|ingest\.sentry/)
+    expect(() => boundary.transformIndexHtml('<html/>')).toThrow(/connect-src/)
+    const error = message => { throw Error(message) }
+    const bundle = id => ({ chunk: { type: 'chunk', modules: { [id]: {} } } })
+    expect(() => boundary.generateBundle.call({ error }, null, bundle('/src/game/engine.js'))).not.toThrow()
+    for (const id of [
+      '/node_modules/@firebase/auth/dist/index.js', '/node_modules/firebase/app.js',
+      '/node_modules/@sentry/react/build/index.js', '/node_modules/@revenuecat/purchases-capacitor/dist/web.js',
+      '/node_modules/@capacitor-community/admob/dist/index.js', '/src/services/gameServices/nativeAdapter.js',
+    ]) expect(() => boundary.generateBundle.call({ error }, null, bundle(id))).toThrow(/provider module/)
+    const name = 'tens-production-web-boundary'
+    expect(pluginNames(createViteConfig({ env: {} }))).toContain(name)
+    expect(pluginNames(createViteConfig({ capacitor: true, env: { TENS_RELEASE_PROFILE: 'production' } }))).not.toContain(name)
+    expect(pluginNames(createViteConfig({ localDev: true, env: {} }))).not.toContain(name)
+    expect(pluginNames(createViteConfig({ env: { TENS_RELEASE_PROFILE: 'beta' } }))).toContain(name)
+    expect(pluginNames(createViteConfig({ env: { TENS_RELEASE_PROFILE: 'alpha' } }))).not.toContain(name)
   })
 
   it('keeps the Release Candidate workflow out of listing, submit and automatic group delivery', () => {

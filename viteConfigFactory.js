@@ -23,11 +23,11 @@ export const resolveReleaseProfile = ({ capacitor = false, localDev = false, env
   if (requested && !['alpha', 'beta', 'production'].includes(requested)) {
     throw new Error(`Unknown TENS_RELEASE_PROFILE: ${requested}`)
   }
-  // All Cloudflare builds are public Beta candidates, even if a stale hosting
-  // variable asks for Alpha. Ordinary built web games default to the same
-  // profile; explicit local Alpha builds and the dev server remain testable.
-  if (!capacitor && env.CF_PAGES === '1') return 'beta'
-  return requested || (!capacitor && !localDev ? 'beta' : '')
+  // Cloudflare hosts the production game only, even if a stale hosting
+  // variable asks for Alpha or Beta. Ordinary built web games default to
+  // Production; explicit private Alpha previews and the dev server remain testable.
+  if (!capacitor && env.CF_PAGES === '1') return 'production'
+  return requested || (!capacitor && !localDev ? 'production' : '')
 }
 
 export const resolveFeatureFlags = ({ capacitor = false, localDev = false, env = {} } = {}) => {
@@ -42,7 +42,7 @@ export const resolveFeatureFlags = ({ capacitor = false, localDev = false, env =
     ADS_ENABLED: permits('ads') && capacitor && env.VITE_TENS_ADS_ENABLED === 'true',
     WEB_ADS_ENABLED: !capacitor && (!profile || profile === 'alpha') && env.VITE_TENS_WEB_ADS_TEST_ENABLED === 'true' && /^ca-pub-\d{16}$/.test(env.VITE_TENS_WEB_ADS_PUBLISHER_ID ?? ''),
     IAP_ENABLED: iapEnabled,
-    HIDE_PAID_THEMES: (profile === 'beta' || (profile === 'production' && capacitor)) && !iapEnabled,
+    HIDE_PAID_THEMES: (profile === 'beta' || profile === 'production') && !iapEnabled,
     GAME_SERVICES_ENABLED: permits('gameServices') && capacitor && env.VITE_TENS_GAME_SERVICES_ENABLED === 'true',
     CLOUD_SAVE_ENABLED: permits('cloudSave') && Boolean(env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID && env.VITE_FIREBASE_APP_ID),
     ERROR_REPORTING_ENABLED: permits('errorReporting') && sentryIngestOrigin(env.VITE_SENTRY_DSN) !== null,
@@ -112,6 +112,24 @@ export const sentrySourceMapOptions = ({ features, env = {}, version = packageJs
     },
   }
 }
+
+/** Production web play is a local, self-hosted game: no third-party connections or provider SDK chunks. */
+export const productionWebBoundaryPlugin = () => ({
+  name: 'tens-production-web-boundary',
+  transformIndexHtml(html) {
+    const connectSrc = /(http-equiv="Content-Security-Policy" content="[^"]*?connect-src)[^;"]*/
+    if (!connectSrc.test(html)) throw new Error('Production web game is missing its connect-src policy')
+    return html.replace(connectSrc, "$1 'self'")
+  },
+  generateBundle(_options, bundle) {
+    const forbidden = /(?:^|\/)node_modules\/(?:firebase|@firebase|@sentry|@revenuecat|@capacitor-community\/admob)(?:\/|$)|\/services\/(?:monetization\/(?:admobAdapter|webRewardedAdapter|revenueCatAdapter)\.js|gameServices\/nativeAdapter\.js|cloudSave\/firebaseBackend\.js|errorReporting\/sentryAdapter\.js)/
+    for (const output of Object.values(bundle)) {
+      if (output.type !== 'chunk') continue
+      const unexpected = Object.keys(output.modules).find(id => forbidden.test(id.replaceAll('\\', '/')))
+      if (unexpected) this.error(`Production web game unexpectedly includes a provider module: ${unexpected}`)
+    }
+  },
+})
 
 /** Lets the page reach the Sentry ingest host — only in builds that report errors. */
 const sentryCspPlugin = origin => ({
@@ -266,6 +284,7 @@ export function createViteConfig({
       tensChangelogPlugin(path.resolve(srcPath, '..',
         capacitor && env.TENS_RELEASE_PROFILE === 'production' ? 'docs/store-drafts/premiere/player-release-notes.txt' : 'CHANGELOG.md')),
       devServerCspPlugin(),
+      ...(!capacitor && !localDev && ['production', 'beta'].includes(resolveReleaseProfile({ capacitor, localDev, env })) ? [productionWebBoundaryPlugin()] : []),
       ...(features.WEB_ADS_ENABLED ? [{ name: 'tens-h5-test-csp', transformIndexHtml: addH5TestCsp }] : []),
       ...(webSite ? [{
         name: 'tens-web-canonical',
