@@ -48,7 +48,7 @@ export const getNavAccessory = (state, { available, primary, secondary, blocked 
     const lane = lanes.sort((a, b) => a.remainingSeconds - b.remainingSeconds)[0]
     if (lane) {
       const tier = lane.queue[0]
-      const duration = getComputeBoostTierDurationSeconds(lane.type, tier)
+      const duration = getComputeBoostTierDurationSeconds(lane.type, tier, state)
       return item(`boost:${lane.type}:${tier}`, 'boosters', 'bolt.fill', '⚡', lanes.length > 1 ? `Power · ${lanes.length} boosts` : 'Power Boost',
         `${formatChallengeTime(Math.ceil(lane.remainingSeconds))} left`, lane.remainingSeconds / duration, { boostTierIndex: tier })
     }

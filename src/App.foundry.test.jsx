@@ -8,7 +8,6 @@ import { applyAutobuyerMilestones, createInitialGameState, getAutobuyerIntervalM
 import {
   BITS_PER_BYTE,
   COMPUTE_BOOST_MAX_STACKS,
-  COMPUTE_BOOST_PRESETS,
   COMPUTE_CORES_PER_NODE,
   COMPUTE_ENTITY_CAP,
   COMPUTE_ENTITY_AUTO_MERGE_CAP,
@@ -1878,7 +1877,7 @@ describe('Byte Foundry Compute Boost', () => {
     expect(saved.intro.computeCores).toBe(2)
     expect(saved.intro.computeBoosts.burst.queue).toEqual([1])
     expect(screen.getByLabelText(/^active turbo compute boost$/i)).toHaveTextContent(
-      new RegExp(`×${COMPUTE_BOOST_PRESETS.burst.multiplier}`)
+      /×22/ // First activation earns Turbo button immediately.
     )
   })
 
@@ -1896,12 +1895,12 @@ describe('Byte Foundry Compute Boost', () => {
 
     // Same multiplier → queue (the preset button becomes a queue button).
     const queueTurbo = screen.getByRole('button', { name: /^queue turbo compute boost$/i })
-    expect(queueTurbo).toHaveAccessibleDescription(/runs after the current one, ×20 production, 10m\. Costs 1 Cell per Boost/)
+    expect(queueTurbo).toHaveAccessibleDescription(/runs after the current one, ×22 production, 11m\. Costs 1 Cell per Boost/)
     fireEvent.click(queueTurbo)
     let saved = JSON.parse(localStorage.getItem('tens_game_state'))
     expect(saved.intro.computeBoosts.burst.queue).toEqual([1, 1])
     expect(saved.intro.computeCores).toBe(2)
-    expect(screen.getByLabelText(/^active turbo compute boost$/i)).toHaveTextContent(/^2x\s*KB.*×20/)
+    expect(screen.getByLabelText(/^active turbo compute boost$/i)).toHaveTextContent(/^2x\s*KB.*×22/)
 
     // Pop refunds the queued one (no confirm); the Balanced lane is untouched and offers Forfeit.
     fireEvent.click(screen.getByRole('button', { name: /pop one queued turbo compute boost/i }))

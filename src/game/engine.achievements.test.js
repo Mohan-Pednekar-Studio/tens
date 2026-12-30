@@ -19,7 +19,7 @@ import {
   getAutobuyerIntervalSeconds, getPurchasedAutobuyerIntervalSeconds, getAutobuyerIntervalMaxLevel, getAutobuyerBulkLevels, getAutomationIntervalSeconds, getPurchasedAutomationIntervalSeconds, getTierTickspeedIntervalSeconds, isOverflowModeUnlocked,
   buyTickspeedMultiplier, createInitialGameState, detectAchievements, eraGame, getCompletedAchievementGroups,
   getLevelMultiplierBase, getScaleUpRequirement, getOverclockRequirement, getOverclockRequirementStep, getPurchaseMilestoneMultiplier, getTierCostExponent, buyGlobalTickspeedMultiplier, isAchievementEarned, consumeXpForLastTierTickspeed, restageManually, overclockGame, purgeGame, resetByteFoundry, scaleUpGame, tapIntroBit, tickGame,
-  activateComputeBoost, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
+  activateComputeBoost, canActivateComputeBoost, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeBoostPoolMultiplier, getComputeBoostMultiplier, getFactoryTierBoostMultiplier, getComputeBoostMaxStacks, tickComputeBoost, reclaimComputeBoost, normalizePausedFactory, applyOfflineProgress, getMaxOfflineSeconds, AUTOBUYER_UNIT_BATCH, buyTierQuantity, getPurgeGoalBits, isAchievementRevealed, stackComputeBoost, withManualPurchaseMark,
 } from './engine'
 import { loadGameState } from './storage'
 import { getLevelPowerAchievementLevel, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, CHALLENGE_DEFINITIONS, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_TIER_FIELDS, MONEY_ID, PURGE_THRESHOLD, REMIND_ME_LATER_SECONDS, TIER_DEFINITIONS, SECRET_ONION_LAYERS, SECRET_TEAR_ONE_LEAKS, SECRET_PAYMENT_REQUIRED_TAPS, ACHIEVEMENT_EFFECT_KINDS, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, PING_OF_DEATH_DECAY_RATE, PING_ACHIEVEMENT_TAP_BONUS_PERCENT, BROADBAND_REFORMATS, PRESS_ANY_KEY_PINGS } from './layers'
@@ -772,6 +772,45 @@ describe('achievement reward effects (getAchievementEffect)', () => {
     expect(getRunningUpgradeDraw(seeded.intro, seeded).rate).toBe(b.rate)
     ACHIEVEMENTS_FEATURE.enabled = false
     expect(getRunningUpgradeDraw(state.intro, state).rate).toBe(b.rate)
+  })
+  it('Power reward effects reflect real duration, strength and coverage; seeded trials stay at base', () => {
+    const state = withEarned(['powerUser', 'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion'])
+    const initial = { ...state, intro: { ...state.intro, computeCores: 25, computeNodes: 25 } }
+    const turbo = activateComputeBoost('burst', 2)(initial)
+    expect(turbo.intro.computeNodes).toBe(24)
+    expect(turbo.intro.computeBoosts.burst.remainingSeconds).toBe(660)
+    expect(getComputeBoostMultiplier(turbo.intro, turbo)).toBe(22)
+    expect(getFactoryTierBoostMultiplier(turbo.intro, 2, turbo)).toBe(22)
+    expect(getFactoryTierBoostMultiplier(turbo.intro, 3, turbo)).toBe(1)
+    expect(getComputeBoostPoolMultiplier(turbo.intro, 2, turbo)).toBeCloseTo(3.2)
+    expect(getComputeBoostPoolMultiplier(turbo.intro, 3, turbo)).toBe(1)
+    const balanced = activateComputeBoost('standard', 1)(turbo)
+    expect(balanced.intro.computeBoosts.standard.remainingSeconds).toBe(3960)
+    expect(getComputeBoostMultiplier(balanced.intro, balanced)).toBeCloseTo(27.5)
+    expect(getComputeBoostTierMultiplier('sustain', 1, state)).toBeCloseTo(2.2)
+    expect(getComputeBoostMaxStacks(state)).toBe(20)
+    const seeded = { ...state, runLevers: {} }
+    expect(getComputeBoostTierDurationSeconds('burst', 1, seeded)).toBe(600)
+    expect(getComputeBoostTierMultiplier('burst', 1, seeded)).toBe(20)
+    expect(getComputeBoostTierMultiplier('standard', 1, seeded)).toBe(5)
+    expect(getComputeBoostPoolMultiplier(turbo.intro, 2, seeded)).toBe(3)
+    expect(getComputeBoostMaxStacks(seeded)).toBe(10)
+  })
+  it('extended Boost queue uses paid tokens, advances at earned duration and keeps the old record threshold', () => {
+    const state = withEarned(['powerUser', 'stackOverflow'])
+    let queued = { ...state, intro: { ...state.intro, computeCores: 25 } }
+    for (let i = 0; i < 20; i += 1) queued = activateComputeBoost('burst', 1)(queued)
+    expect(queued.intro.computeCores).toBe(5)
+    expect(queued.intro.computeBoosts.burst.queue).toHaveLength(20)
+    expect(queued.achievements.counters.maxBoostStack).toBe(1)
+    expect(canActivateComputeBoost(queued, 'burst', 1)).toBe(false)
+    expect(activateComputeBoost('burst', 1)(queued)).toBe(queued)
+    const restored = reclaimComputeBoost('burst')(queued)
+    expect(restored.intro.computeCores).toBe(6)
+    expect(restored.intro.computeBoosts.burst.queue).toHaveLength(19)
+    const advanced = tickComputeBoost(661)(queued)
+    expect(advanced.intro.computeBoosts.burst.queue).toHaveLength(19)
+    expect(advanced.intro.computeBoosts.burst.remainingSeconds).toBe(659)
   })
   it('Trial runs (runLevers) ignore every reward', () => {
     const all = ACHIEVEMENT_DEFINITIONS.map(def => def.id)

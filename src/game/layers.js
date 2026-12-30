@@ -353,6 +353,11 @@ export const ACHIEVEMENT_EFFECT_KINDS = {
   tierAutobuyerInterval: { base: 1, combine: 'multiply' },
   globalAutomationInterval: { base: 1, combine: 'multiply' },
   foundryUpgradeRate: { base: 1, combine: 'add' },
+  boostDuration: { base: 1, combine: 'max' },
+  boostPoolBonus: { base: 1, combine: 'max' },
+  boostTurboPower: { base: 1, combine: 'max' },
+  boostStackCapacity: { base: 1, combine: 'max' },
+  boostBalancedEcoPower: { base: 1, combine: 'max' },
   sleepSpeed: { base: OFFLINE_PROGRESS_SPEED_MULTIPLIER, combine: 'max' },
   sleepFullSpeed: { base: OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, combine: 'max' },
   ...Object.fromEntries(TIER_DEFINITIONS.slice(1).map(tier => [`${tier.id}Output`, { base: 1, combine: 'max' }])),
@@ -446,11 +451,11 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'overclockStep2', name: 'Overclock fast', group: 'overclockStep', short: `Purge with ≤${OVERCLOCK_FAST_SCALE_UP_CAP} Scale Ups per Overclock`, shortBonus: 'Overclock step −1', trigger: `Purge with ≤${OVERCLOCK_FAST_SCALE_UP_CAP} Scale Ups per Overclock`, bonus: 'Overclock step +3 → +2', details: `After earning Patient Overclock, reach Overclock readiness and Purge. The Scale Up counter must stay at ${OVERCLOCK_FAST_SCALE_UP_CAP} or less in each stretch, including the stretch before Purge. Each Overclock starts a new count. Scale Up Head Start counts; Accelerate is allowed.`, condition: { kind: 'counter', key: 'acceleratelessOverclocks', min: 1 } },
   { id: 'overclockStep3', name: 'Beyond Googol', group: 'overclockStep', short: `DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `After DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+ levels`, bonus: 'Overclock step +2 → +1', details: 'Counts only after Overclock fast. Levels are completed last-tier levels.', condition: { kind: 'counter', key: 'overflowDeepOverclock', min: 1 } },
   // Power group (#1051). Stack Overflow / Turbo button are recorded by activateComputeBoost.
-  { id: 'powerUser', name: 'Power user', group: 'power', trigger: 'Unlock Power (find it under the Data tab)', short: 'Unlock Power', condition: { kind: 'powerPageUnlocked' } },
-  { id: 'batteriesIncluded', name: 'Batteries included', group: 'power', trigger: 'Build your first Battery', short: 'First Battery', condition: { kind: 'computeEntityBuilt', fromIndex: 1 } },
-  { id: 'turboButton', name: 'Turbo button', group: 'power', trigger: 'Activate your first Turbo Boost', short: 'First Turbo', condition: { kind: 'counter', key: 'turboBoosts', min: 1 } },
-  { id: 'stackOverflow', name: 'Stack Overflow', group: 'power', trigger: 'Stack a Boost to its maximum', short: 'Max Boost stack', condition: { kind: 'counter', key: 'maxBoostStack', min: 1 } },
-  { id: 'coldFusion', name: 'Cold fusion', group: 'power', trigger: 'Build your first Fusion', short: 'First Fusion', condition: { kind: 'computeEntityBuilt', fromIndex: 9 } },
+  { id: 'powerUser', name: 'Power user', group: 'power', trigger: 'Unlock Power (find it under the Data tab)', short: 'Unlock Power', shortBonus: 'Boost duration +10%', bonus: 'New Power Boosts last 10% longer', effect: { kind: 'boostDuration', value: 1.1 }, condition: { kind: 'powerPageUnlocked' } },
+  { id: 'batteriesIncluded', name: 'Batteries included', group: 'power', trigger: 'Build your first Battery', short: 'First Battery', shortBonus: 'Pool Boost bonus +10%', bonus: 'Power Boost pool bonuses are multiplied by 1.1', effect: { kind: 'boostPoolBonus', value: 1.1 }, condition: { kind: 'computeEntityBuilt', fromIndex: 1 } },
+  { id: 'turboButton', name: 'Turbo button', group: 'power', trigger: 'Activate your first Turbo Boost', short: 'First Turbo', shortBonus: 'Turbo ×22', bonus: 'Turbo production ×20 → ×22', effect: { kind: 'boostTurboPower', value: 1.1 }, condition: { kind: 'counter', key: 'turboBoosts', min: 1 } },
+  { id: 'stackOverflow', name: 'Stack Overflow', group: 'power', trigger: 'Stack a Boost to its maximum', short: 'Max Boost stack', shortBonus: '20 Boosts per lane', bonus: 'Boost lane capacity 10 → 20', effect: { kind: 'boostStackCapacity', value: 2 }, condition: { kind: 'counter', key: 'maxBoostStack', min: 1 } },
+  { id: 'coldFusion', name: 'Cold fusion', group: 'power', trigger: 'Build your first Fusion', short: 'First Fusion', shortBonus: 'Balanced & Eco ×1.1', bonus: 'Balanced and Eco production +10%', effect: { kind: 'boostBalancedEcoPower', value: 1.1 }, condition: { kind: 'computeEntityBuilt', fromIndex: 9 } },
   // First Purge and after (#1051). Lifetime Purge counts survive Reboot (`purge.count` does not).
   { id: 'justGoogolIt', name: 'Just Googol it', group: 'firstPurge', trigger: 'Reach 1 Googol Bytes', short: '1 Googol Bytes', shortBonus: 'Sleep mode runs at 60% speed', bonus: 'Long absences run at 60% instead of 50%.', effect: { kind: 'sleepSpeed', value: GOOGOL_SLEEP_SPEED_MULTIPLIER }, reveal: { kind: 'storageUnlocked' }, condition: { kind: 'googolReached' } },
   // Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are secrets (Dark web); the

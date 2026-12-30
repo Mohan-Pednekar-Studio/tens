@@ -457,3 +457,5 @@ App.jsx                 ← root; owns the single `useIncrementalGame()` call, w
                           only on a save's very first cycle. Detail: MAINPAGE_REFERENCE "App.jsx routing and the Foundry gate"
 index.jsx, reportWebVitals.js ← ReactDOM entry; optional web-vitals reporter (no-op, no callback)
 ```
+
+Power achievement effects (#1349) use getComputeBoostTierMultiplier/DurationSeconds, getComputeBoostPoolBonusPercent and getComputeBoostMaxStacks with the full state for both live and displayed rates. Running remainingSeconds stays authoritative; future queued heads receive the earned duration. Base ten is still the achievement trigger.

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - First-purchase achievements for Megabytes through Quettabytes permanently increase that tier’s own output by 10%.
 - Script kiddie, Cron job, DevOps and while (true) now shorten their automation intervals by 10% each.
 - rm -rf and Broadband each add 10% to Foundry upgrade draw speed.
+- Five Power achievements improve Boost duration, multipliers, pool benefits and queue capacity.
 
 ### Changed
 

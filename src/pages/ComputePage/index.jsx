@@ -1,7 +1,7 @@
 import BoostTimerBar, { COMPUTE_BOOST_DISPLAY, describeCoveredTiers, formatPresetDuration } from 'components/BoostTimerBar'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
-import { formatAmount, formatOfflineDuration, getComputeBoostLane, getComputeBoostLanes, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeFieldEffectiveCap, getComputeMergeDurationSeconds, getChargerUnlockProgress, getComputeReserveHeld, getVisibleStoragePoolCount, isDataLakePoolReady, isComputeBoostTurnAvailable } from 'game/engine'
-import { COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_ENTITY_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_TIER_SINGULAR_LABELS, TIER_DEFINITIONS } from 'game/layers'
+import { formatAmount, formatOfflineDuration, getComputeBoostLane, getComputeBoostLanes, getComputeBoostMaxStacks, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeFieldEffectiveCap, getComputeMergeDurationSeconds, getChargerUnlockProgress, getComputeReserveHeld, getVisibleStoragePoolCount, isDataLakePoolReady, isComputeBoostTurnAvailable } from 'game/engine'
+import { COMPUTE_BOOST_PRESETS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_ENTITY_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_TIER_SINGULAR_LABELS, TIER_DEFINITIONS } from 'game/layers'
 import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import PageHeader from 'components/PageHeader'
@@ -678,8 +678,8 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
       {!embedded && <ArmedStatusText title={boostCost}>{`${COST_ICON} 1 ${armedRow.symbol}`}</ArmedStatusText>}
       <BoostRow $inCard={embedded} role="group" aria-label="compute boost">
         {Object.keys(COMPUTE_BOOST_PRESETS).map(boostType => {
-          const multiplier = getComputeBoostTierMultiplier(boostType, armedTierIndex)
-          const durationSeconds = getComputeBoostTierDurationSeconds(boostType, armedTierIndex)
+          const multiplier = getComputeBoostTierMultiplier(boostType, armedTierIndex, state)
+          const durationSeconds = getComputeBoostTierDurationSeconds(boostType, armedTierIndex, state)
           const nextLabel = COMPUTE_BOOST_DISPLAY[boostType].label
           // A preset whose multiplier is already running queues behind it (strongest first); a different
           // multiplier runs in parallel and adds up.
@@ -699,7 +699,7 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
               onClick={() => actions.activateComputeBoost(boostType, armedTierIndex)}
               title={
                 queues
-                  ? `Queue ${nextLabel}: runs after the current one, ${spendText}. ${boostCost} — up to ${COMPUTE_BOOST_MAX_STACKS}x`
+                  ? `Queue ${nextLabel}: runs after the current one, ${spendText}. ${boostCost} — up to ${getComputeBoostMaxStacks(state)}x`
                   : `${nextLabel}: ${spendText}. ${boostCost} — runs alongside other boosts and adds up`
               }
               type="button"
