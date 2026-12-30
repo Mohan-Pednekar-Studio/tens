@@ -407,7 +407,7 @@ describe('Progress achievements subtab', () => {
       'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'nap', 'siesta', 'sweetDreams',
       'startAllOver', 'tenTypes',
       'lossless', 'middleOut', 'zipBomb', 'f1ForHelp', 'f5f5f5', 'outOfMemory', 'notABug',
-      'bit64', 'rmRf', 'broadband',
+      'bit64',
     ]
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)
   })

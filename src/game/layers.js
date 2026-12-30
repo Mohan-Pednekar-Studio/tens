@@ -352,6 +352,7 @@ export const ACHIEVEMENT_EFFECT_KINDS = {
   hyperscalerRate: { base: 1, combine: 'add' },
   tierAutobuyerInterval: { base: 1, combine: 'multiply' },
   globalAutomationInterval: { base: 1, combine: 'multiply' },
+  foundryUpgradeRate: { base: 1, combine: 'add' },
   sleepSpeed: { base: OFFLINE_PROGRESS_SPEED_MULTIPLIER, combine: 'max' },
   sleepFullSpeed: { base: OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, combine: 'max' },
   ...Object.fromEntries(TIER_DEFINITIONS.slice(1).map(tier => [`${tier.id}Output`, { base: 1, combine: 'max' }])),
@@ -498,8 +499,8 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'someoneElsesComputer', name: "The cloud is just someone else's computer", group: 'latePurge', trigger: 'Buy your first Supercloud', short: 'First Supercloud', reveal: { kind: 'computeFlopsPageUnlocked' }, shortBonus: 'Flops rate +10%', bonus: 'Owned Compute units accrue Flops 10% faster', effect: { kind: 'flopsRate', value: 0.1 }, condition: { kind: 'superCloudOwned' } },
   // Reboot (#1051).
   { id: 'offAndOn', name: 'Have you tried turning it off and on again?', group: 'reboot', trigger: 'Reboot for the first time', short: 'Reboot', shortBonus: 'Hyperscaler rate +10%', bonus: 'Hyperscalers accrue Flops 10% faster', effect: { kind: 'hyperscalerRate', value: 0.1 }, condition: { kind: 'eraCount', min: 1 } },
-  { id: 'rmRf', name: 'rm -rf', group: 'reboot', trigger: 'Reformat the Byte Foundry', short: 'Reformat Foundry', condition: { kind: 'counter', key: 'reformats', min: 1 } },
-  { id: 'broadband', name: 'Broadband', group: 'reboot', trigger: `Reformat the Byte Foundry ${BROADBAND_REFORMATS} times`, short: `Reformat Foundry ×${BROADBAND_REFORMATS}`, condition: { kind: 'counter', key: 'reformats', min: BROADBAND_REFORMATS } },
+  { id: 'rmRf', name: 'rm -rf', group: 'reboot', trigger: 'Reformat the Byte Foundry', short: 'Reformat Foundry', shortBonus: 'Foundry upgrades 10% faster', bonus: 'Foundry upgrade draw +10%', effect: { kind: 'foundryUpgradeRate', value: 0.1 }, condition: { kind: 'counter', key: 'reformats', min: 1 } },
+  { id: 'broadband', name: 'Broadband', group: 'reboot', trigger: `Reformat the Byte Foundry ${BROADBAND_REFORMATS} times`, short: `Reformat Foundry ×${BROADBAND_REFORMATS}`, shortBonus: 'Foundry upgrades 10% faster', bonus: 'Foundry upgrade draw +10%', effect: { kind: 'foundryUpgradeRate', value: 0.1 }, condition: { kind: 'counter', key: 'reformats', min: BROADBAND_REFORMATS } },
   { id: 'kernelPanic', name: 'Kernel panic', group: 'secrets', secret: true, trigger: 'Reboot twice within an hour of play', short: 'Reboot ×2 in 1 h', shortBonus: "A rubber duck in crisis counselling", condition: { kind: 'counter', key: 'quickReboots', min: 1 } },
   // Secrets: earned by curiosity; shown as ??? until earned; their reward text is fictional, with no gameplay effects. RTFM: an achievement's ⓘ opened the Manual (`manualLinks`).
   { id: 'blinkOfAnEye', name: 'Blink of an eye', group: 'secrets', secret: true, short: 'Upgrade any autobuyer to 100 ms or less', shortBonus: "A photo of your eyelids, from the inside", condition: { kind: 'counter', key: 'fastAutobuyerUpgrade', min: 1 } },
