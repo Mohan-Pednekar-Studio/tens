@@ -260,3 +260,15 @@ describe('Purge Dividend', () => {
       .toEqual({ ...createPurgeDividend(1), shortest: 5, bestAward: 10, bestSeconds: 6, progress: 0.3, cycleSeconds: null })
   })
 })
+
+import * as portableDividend from '../../packages/tens-engine/src/economy/purgeDividend.js'
+import * as portableRules from '../../packages/tens-engine/src/economy/purgeDividendRules.js'
+import * as legacyDividend from './purgeDividend.js'
+import * as legacyLayers from './layers.js'
+import golden from '../../packages/tens-engine/test/dividend-baseline-vectors.json'
+
+it('retains exact portable dividend exports and source-derived settlement results through app paths', () => {
+  for (const [name,value] of Object.entries(portableDividend)) expect(legacyDividend[name]).toBe(value)
+  for (const [name,value] of Object.entries(portableRules)) expect(legacyLayers[name]).toBe(value)
+  for (const v of golden.tickCases) expect(legacyDividend.tickPurgeDividend(v.before,v.elapsed)).toEqual(v.expected)
+})
