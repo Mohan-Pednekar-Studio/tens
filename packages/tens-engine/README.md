@@ -66,3 +66,16 @@ callers provide context, with elapsed seconds and run IDs. Existing `era` and
 legacy museum save shapes, bounded history, counts and damaged-record recovery
 all retain their previous behavior. `npm test` replays source-derived reset
 sequences plus 338 events of capped-history validation without UI or storage.
+
+## Pure Purge Dividend contract
+
+`./economy/purge-dividend` owns only payout terms, legacy record normalization,
+whole-PP settlement and elapsed-time state transitions. The two exact literal
+rules remain shared via `./economy/purge-dividend-rules` and legacy app
+re-exports. The original kernel differs only by its internal import path;
+caller-level unlocks, purchase admission, Challenge and reset gating remain
+app logic. No independent clock, storage or provider is read. Every completed
+interval settles whole PP without carrying a fractional remainder into later
+intervals; pending accrual is solely the unfinished interval, including an
+existing mid-interval rate change. Standalone tests replay 117 source-derived
+record/rule and 176 tick cases, plus explicit whole-credit and finite guards.
