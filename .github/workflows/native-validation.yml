@@ -45,7 +45,7 @@ jobs:
           validation-workflow: native-validation.yml
       # A pre-regression signed receipt has no runtime test target. Retain
       # the last verified Nightly instead of promoting a compile-only build.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ !inputs.capture_watch && steps.pin.outputs.sha != '' }}
         with:
           ref: ${{ steps.pin.outputs.sha }}
@@ -103,7 +103,7 @@ jobs:
           DEV_RUN_ID: ${{ needs.pin.outputs.run_id }}
         run: |
           jq -n --arg repo "$GITHUB_REPOSITORY" --arg sha "$SOURCE_SHA" --arg version "$VERSION" --arg build "$BUILD" --arg run_id "$DEV_RUN_ID" --arg validation_run_id "$GITHUB_RUN_ID" '{repo:$repo,sha:$sha,version:$version,build:$build,run_id:$run_id,validation_run_id:$validation_run_id}' > validated-dev-receipt.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: validated-dev-receipt
           path: validated-dev-receipt.json
