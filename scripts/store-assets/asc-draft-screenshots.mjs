@@ -7,7 +7,8 @@ import { isAppStoreDateVersion } from '../bump-version.mjs'
 import { PRODUCTION_SLOTS, preflightProductionDraft, sha256, verifyProductionScreenshotReadback } from './production-draft.mjs'
 
 const API = 'https://api.appstoreconnect.apple.com'
-const REPO = 'mohanpednekar/tens'
+const REPOS = new Set(['mohanpednekar/tens', 'Mohan-Pednekar-Studio/tens'])
+const REPO_ID = '342028987'
 const APP_ID = '6841083265'
 const BUNDLE = 'com.mohanpednekar.tens'
 const LOCALE = 'en-US'
@@ -34,10 +35,10 @@ const write = (type, attributes, relationships) => ({ data: { type, attributes, 
 const q = values => `?${new URLSearchParams(values)}`
 
 export function assertDispatch(env) {
-  if (env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || env.GITHUB_REPOSITORY !== REPO ||
+  if (env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || !REPOS.has(env.GITHUB_REPOSITORY) || env.GITHUB_REPOSITORY_ID !== REPO_ID ||
       env.GITHUB_REF !== 'refs/heads/main' || env.GITHUB_ACTOR !== 'mohanpednekar' ||
       env.GITHUB_TRIGGERING_ACTOR !== 'mohanpednekar' ||
-      env.GITHUB_WORKFLOW_REF !== `${REPO}/.github/workflows/asc-draft-screenshots.yml@refs/heads/main` ||
+      env.GITHUB_WORKFLOW_REF !== `${env.GITHUB_REPOSITORY}/.github/workflows/asc-draft-screenshots.yml@refs/heads/main` ||
       !['plan', 'apply'].includes(env.TENS_DRAFT_MODE) ||
       !HASH.test(env.TENS_DRAFT_MANIFEST_SHA256 ?? '') ||
       !isAppStoreDateVersion(env.TENS_DRAFT_VERSION) ||

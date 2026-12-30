@@ -289,7 +289,7 @@ progress). **Named by feature, never by version** — versions are computed at r
 future number can't be promised. Interactive sessions and Planning (#53) assign player-facing
 feature/economy issues to the matching milestone; process/infrastructure `claude-task` issues typically
 stay off one. Don't rely on a remembered list: read the current ones with
-`gh api 'repos/mohanpednekar/tens/milestones?state=all'`. `scripts/sync-release-milestones.sh` keeps milestones and
+`gh api 'repos/Mohan-Pednekar-Studio/tens/milestones?state=all'`. `scripts/sync-release-milestones.sh` keeps milestones and
 assignments idempotent on every `autonomous-maintenance.yml` run.
 
 ## Automation workflows

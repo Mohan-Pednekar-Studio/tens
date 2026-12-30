@@ -514,7 +514,7 @@ Record the final approval and release against that same identity. Example:
 Git `v1.0.0` → App Store `26.12.16` → build `NNN`, pinned to the source
 commit and Production switches. The date example is not a reservation.
 
-**Implementation status:** [the production workflow PR](https://github.com/mohanpednekar/tens/pull/1685)
+**Implementation status:** [the production workflow PR](https://github.com/Mohan-Pednekar-Studio/tens/pull/1685)
 (merged) added the separate iOS marketing-version input and the receipt written
 after Apple processes the build; see the Tens RC steps near the top of
 this file. The lane only accepts a shipping version of 1.0.0 or newer, so it
