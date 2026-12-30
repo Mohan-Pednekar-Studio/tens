@@ -1,0 +1,3560 @@
+[
+  {
+    "raw": {},
+    "adapt": {
+      "ok": true,
+      "payload": {}
+    },
+    "reason": null,
+    "migrate": {}
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {}
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 1
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {}
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 2
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {}
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": 4
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 4
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3"
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": "3"
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": "3"
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": null
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": null
+    }
+  },
+  {
+    "raw": {
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": 4,
+        "intro": {
+          "mainGameUnlocked": true
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": "3",
+        "intro": {
+          "mainGameUnlocked": true
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": null,
+        "intro": {
+          "mainGameUnlocked": true
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "resources": {
+        "Ones": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_money_id"
+    },
+    "reason": "legacy_money_id",
+    "migrate": {
+      "resources": {
+        "Ones": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "resources": {
+        "Ones": 1
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "resources": {
+          "Ones": 1
+        }
+      }
+    },
+    "reason": "legacy_money_id",
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "resources": {
+        "Ones": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "resources": {
+        "Ones": 1
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "resources": {
+          "Ones": 1
+        }
+      }
+    },
+    "reason": "legacy_money_id",
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "resources": {
+        "Ones": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "resources": {
+        "Ones": 1
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "resources": {
+          "Ones": 1
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "resources": {
+        "Ones": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "resources": {
+        "Ones": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_money_id"
+    },
+    "reason": "legacy_money_id",
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "resources": {
+        "Ones": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "resources": {
+        "Ones": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_money_id"
+    },
+    "reason": "legacy_money_id",
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "resources": {
+        "Ones": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "resources": {
+        "Ones": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_money_id"
+    },
+    "reason": "legacy_money_id",
+    "migrate": {
+      "saveSchemaVersion": null,
+      "resources": {
+        "Ones": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "resources": {
+        "base": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "missing_intro"
+    },
+    "reason": "missing_intro",
+    "migrate": {
+      "resources": {
+        "base": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "resources": {
+        "base": 1
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "resources": {
+          "base": 1
+        }
+      }
+    },
+    "reason": "missing_intro",
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "resources": {
+        "base": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "resources": {
+        "base": 1
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "resources": {
+          "base": 1
+        }
+      }
+    },
+    "reason": "missing_intro",
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "resources": {
+        "base": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "resources": {
+        "base": 1
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "resources": {
+          "base": 1
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "resources": {
+        "base": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "resources": {
+        "base": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "missing_intro"
+    },
+    "reason": "missing_intro",
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "resources": {
+        "base": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "resources": {
+        "base": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "missing_intro"
+    },
+    "reason": "missing_intro",
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "resources": {
+        "base": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "resources": {
+        "base": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "missing_intro"
+    },
+    "reason": "missing_intro",
+    "migrate": {
+      "saveSchemaVersion": null,
+      "resources": {
+        "base": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "intro": {
+        "completed": true
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_intro_gate"
+    },
+    "reason": "legacy_intro_gate",
+    "migrate": {
+      "intro": {
+        "completed": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "completed": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "completed": true
+        }
+      }
+    },
+    "reason": "legacy_intro_gate",
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "completed": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "completed": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "completed": true
+        }
+      }
+    },
+    "reason": "legacy_intro_gate",
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "completed": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "completed": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "completed": true
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "completed": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "completed": true
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_intro_gate"
+    },
+    "reason": "legacy_intro_gate",
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "completed": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "completed": true
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_intro_gate"
+    },
+    "reason": "legacy_intro_gate",
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "completed": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "completed": true
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_intro_gate"
+    },
+    "reason": "legacy_intro_gate",
+    "migrate": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "completed": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "intro": {
+        "storageBanks": {}
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_storage_fields"
+    },
+    "reason": "legacy_storage_fields",
+    "migrate": {
+      "intro": {
+        "storageBanks": {}
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "storageBanks": {}
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "storageBanks": {}
+        }
+      }
+    },
+    "reason": "legacy_storage_fields",
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "storageBanks": {}
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "storageBanks": {}
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "storageBanks": {}
+        }
+      }
+    },
+    "reason": "legacy_storage_fields",
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "storageBanks": {}
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "storageBanks": {}
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "storageBanks": {}
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "storageBanks": {}
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "storageBanks": {}
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_storage_fields"
+    },
+    "reason": "legacy_storage_fields",
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "storageBanks": {}
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "storageBanks": {}
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_storage_fields"
+    },
+    "reason": "legacy_storage_fields",
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "storageBanks": {}
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "storageBanks": {}
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_storage_fields"
+    },
+    "reason": "legacy_storage_fields",
+    "migrate": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "storageBanks": {}
+      }
+    }
+  },
+  {
+    "raw": {
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "pp": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_prestige_xp"
+    },
+    "reason": "legacy_prestige_xp",
+    "migrate": {
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "pp": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "pp": 1
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "purge": {
+          "pp": 1
+        }
+      }
+    },
+    "reason": "legacy_prestige_xp",
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "pp": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "pp": 1
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "purge": {
+          "pp": 1
+        }
+      }
+    },
+    "reason": "legacy_prestige_xp",
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "pp": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "pp": 1
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "prestige": {
+          "pp": 1
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "pp": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "pp": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_prestige_xp"
+    },
+    "reason": "legacy_prestige_xp",
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "pp": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "pp": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_prestige_xp"
+    },
+    "reason": "legacy_prestige_xp",
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "pp": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "pp": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_prestige_xp"
+    },
+    "reason": "legacy_prestige_xp",
+    "migrate": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "pp": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "level": 2
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_prestige_count"
+    },
+    "reason": "legacy_prestige_count",
+    "migrate": {
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "level": 2
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "level": 2
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "purge": {
+          "level": 2
+        }
+      }
+    },
+    "reason": "legacy_prestige_count",
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "level": 2
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "level": 2
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "purge": {
+          "level": 2
+        }
+      }
+    },
+    "reason": "legacy_prestige_count",
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "level": 2
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "level": 2
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "prestige": {
+          "level": 2
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "level": 2
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "level": 2
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_prestige_count"
+    },
+    "reason": "legacy_prestige_count",
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "level": 2
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "level": 2
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_prestige_count"
+    },
+    "reason": "legacy_prestige_count",
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "level": 2
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "level": 2
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_prestige_count"
+    },
+    "reason": "legacy_prestige_count",
+    "migrate": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "purge": {
+        "level": 2
+      }
+    }
+  },
+  {
+    "raw": {
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_boolean_autobuyers"
+    },
+    "reason": "legacy_boolean_autobuyers",
+    "migrate": {
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "autobuyers": {
+          "tier01": true
+        }
+      }
+    },
+    "reason": "legacy_boolean_autobuyers",
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "autobuyers": {
+          "tier01": true
+        }
+      }
+    },
+    "reason": "legacy_boolean_autobuyers",
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "autobuyers": {
+          "tier01": true
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_boolean_autobuyers"
+    },
+    "reason": "legacy_boolean_autobuyers",
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_boolean_autobuyers"
+    },
+    "reason": "legacy_boolean_autobuyers",
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_boolean_autobuyers"
+    },
+    "reason": "legacy_boolean_autobuyers",
+    "migrate": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autobuyers": {
+        "tier01": true
+      }
+    }
+  },
+  {
+    "raw": {
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPrestige": true
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_boolean_auto_prestige"
+    },
+    "reason": "legacy_boolean_auto_prestige",
+    "migrate": {
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPurge": true
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPrestige": true
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "autoPurge": true
+      }
+    },
+    "reason": "legacy_boolean_auto_prestige",
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPurge": true
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPrestige": true
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "autoPurge": true
+      }
+    },
+    "reason": "legacy_boolean_auto_prestige",
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPurge": true
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPrestige": true
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "autoPrestige": true
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPurge": true
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPrestige": true
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_boolean_auto_prestige"
+    },
+    "reason": "legacy_boolean_auto_prestige",
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPurge": true
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPrestige": true
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_boolean_auto_prestige"
+    },
+    "reason": "legacy_boolean_auto_prestige",
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPurge": true
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPrestige": true
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_boolean_auto_prestige"
+    },
+    "reason": "legacy_boolean_auto_prestige",
+    "migrate": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "autoPurge": true
+    }
+  },
+  {
+    "raw": {
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_tier_ids"
+    },
+    "reason": "legacy_tier_ids",
+    "migrate": {
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "owned": {
+          "Tens": 1
+        }
+      }
+    },
+    "reason": "legacy_tier_ids",
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "owned": {
+          "Tens": 1
+        }
+      }
+    },
+    "reason": "legacy_tier_ids",
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "owned": {
+          "Tens": 1
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_tier_ids"
+    },
+    "reason": "legacy_tier_ids",
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_tier_ids"
+    },
+    "reason": "legacy_tier_ids",
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    },
+    "adapt": {
+      "ok": false,
+      "reason": "legacy_tier_ids"
+    },
+    "reason": "legacy_tier_ids",
+    "migrate": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "owned": {
+        "Tens": 1
+      }
+    }
+  },
+  {
+    "raw": {
+      "reboot": {
+        "points": 9,
+        "count": 4
+      },
+      "autoReboot": 3,
+      "autoRebootEnabled": false,
+      "autoRebootAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "reboot": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "rebootNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "automationIntervalLevels": {
+          "speedUp": 2,
+          "purge": 5
+        },
+        "automationAttemptBudgets": {
+          "speedUp": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 3
+            }
+          ]
+        },
+        "purge": {
+          "points": 9,
+          "count": 4
+        },
+        "autoPurge": 3,
+        "autoPurgeEnabled": false,
+        "autoPurgeAttemptBudget": 0.5
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "reboot": {
+        "points": 9,
+        "count": 4
+      },
+      "autoReboot": 3,
+      "autoRebootEnabled": false,
+      "autoRebootAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "reboot": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "rebootNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "automationIntervalLevels": {
+          "speedUp": 2,
+          "purge": 5
+        },
+        "automationAttemptBudgets": {
+          "speedUp": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 3
+            }
+          ]
+        },
+        "purge": {
+          "points": 9,
+          "count": 4
+        },
+        "autoPurge": 3,
+        "autoPurgeEnabled": false,
+        "autoPurgeAttemptBudget": 0.5
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "reboot": {
+        "points": 9,
+        "count": 4
+      },
+      "autoReboot": 3,
+      "autoRebootEnabled": false,
+      "autoRebootAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "reboot": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "rebootNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "automationIntervalLevels": {
+          "speedUp": 2,
+          "purge": 5
+        },
+        "automationAttemptBudgets": {
+          "speedUp": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 3
+            }
+          ]
+        },
+        "purge": {
+          "points": 9,
+          "count": 4
+        },
+        "autoPurge": 3,
+        "autoPurgeEnabled": false,
+        "autoPurgeAttemptBudget": 0.5
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "reboot": {
+        "points": 9,
+        "count": 4
+      },
+      "autoReboot": 3,
+      "autoRebootEnabled": false,
+      "autoRebootAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "reboot": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "rebootNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "reboot": {
+          "points": 9,
+          "count": 4
+        },
+        "autoReboot": 3,
+        "autoRebootEnabled": false,
+        "autoRebootAttemptBudget": 0.5,
+        "automationIntervalLevels": {
+          "latency": 2,
+          "reboot": 5
+        },
+        "automationAttemptBudgets": {
+          "latency": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "rebootNumber": 3
+            }
+          ]
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "reboot": {
+        "points": 9,
+        "count": 4
+      },
+      "autoReboot": 3,
+      "autoRebootEnabled": false,
+      "autoRebootAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "reboot": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "rebootNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": 4,
+        "automationIntervalLevels": {
+          "speedUp": 2,
+          "purge": 5
+        },
+        "automationAttemptBudgets": {
+          "speedUp": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 3
+            }
+          ]
+        },
+        "purge": {
+          "points": 9,
+          "count": 4
+        },
+        "autoPurge": 3,
+        "autoPurgeEnabled": false,
+        "autoPurgeAttemptBudget": 0.5
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "reboot": {
+        "points": 9,
+        "count": 4
+      },
+      "autoReboot": 3,
+      "autoRebootEnabled": false,
+      "autoRebootAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "reboot": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "rebootNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": "3",
+        "automationIntervalLevels": {
+          "speedUp": 2,
+          "purge": 5
+        },
+        "automationAttemptBudgets": {
+          "speedUp": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 3
+            }
+          ]
+        },
+        "purge": {
+          "points": 9,
+          "count": 4
+        },
+        "autoPurge": 3,
+        "autoPurgeEnabled": false,
+        "autoPurgeAttemptBudget": 0.5
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "reboot": {
+        "points": 9,
+        "count": 4
+      },
+      "autoReboot": 3,
+      "autoRebootEnabled": false,
+      "autoRebootAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "reboot": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "rebootNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": null,
+        "automationIntervalLevels": {
+          "speedUp": 2,
+          "purge": 5
+        },
+        "automationAttemptBudgets": {
+          "speedUp": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 3
+            }
+          ]
+        },
+        "purge": {
+          "points": 9,
+          "count": 4
+        },
+        "autoPurge": 3,
+        "autoPurgeEnabled": false,
+        "autoPurgeAttemptBudget": 0.5
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": null,
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPrestige": 3,
+      "autoPrestigeEnabled": false,
+      "autoPrestigeAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "prestige": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "prestigeNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "automationIntervalLevels": {
+          "speedUp": 2,
+          "purge": 5
+        },
+        "automationAttemptBudgets": {
+          "speedUp": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 3
+            }
+          ]
+        },
+        "purge": {
+          "points": 9,
+          "count": 4,
+          "xp": 0
+        },
+        "autoPurge": 3,
+        "autoPurgeEnabled": false,
+        "autoPurgeAttemptBudget": 0.5
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPrestige": 3,
+      "autoPrestigeEnabled": false,
+      "autoPrestigeAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "prestige": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "prestigeNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "automationIntervalLevels": {
+          "speedUp": 2,
+          "purge": 5
+        },
+        "automationAttemptBudgets": {
+          "speedUp": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 3
+            }
+          ]
+        },
+        "purge": {
+          "points": 9,
+          "count": 4,
+          "xp": 0
+        },
+        "autoPurge": 3,
+        "autoPurgeEnabled": false,
+        "autoPurgeAttemptBudget": 0.5
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPrestige": 3,
+      "autoPrestigeEnabled": false,
+      "autoPrestigeAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "prestige": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "prestigeNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "automationIntervalLevels": {
+          "speedUp": 2,
+          "purge": 5
+        },
+        "automationAttemptBudgets": {
+          "speedUp": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 3
+            }
+          ]
+        },
+        "purge": {
+          "points": 9,
+          "count": 4,
+          "xp": 0
+        },
+        "autoPurge": 3,
+        "autoPurgeEnabled": false,
+        "autoPurgeAttemptBudget": 0.5
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPrestige": 3,
+      "autoPrestigeEnabled": false,
+      "autoPrestigeAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "prestige": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "prestigeNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "prestige": {
+          "points": 9,
+          "count": 4,
+          "xp": 0
+        },
+        "autoPrestige": 3,
+        "autoPrestigeEnabled": false,
+        "autoPrestigeAttemptBudget": 0.5,
+        "automationIntervalLevels": {
+          "latency": 2,
+          "prestige": 5
+        },
+        "automationAttemptBudgets": {
+          "latency": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "prestigeNumber": 3
+            }
+          ]
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPrestige": 3,
+      "autoPrestigeEnabled": false,
+      "autoPrestigeAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "prestige": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "prestigeNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": 4,
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "automationIntervalLevels": {
+          "speedUp": 2,
+          "purge": 5
+        },
+        "automationAttemptBudgets": {
+          "speedUp": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 3
+            }
+          ]
+        },
+        "purge": {
+          "points": 9,
+          "count": 4,
+          "xp": 0
+        },
+        "autoPurge": 3,
+        "autoPurgeEnabled": false,
+        "autoPurgeAttemptBudget": 0.5
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPrestige": 3,
+      "autoPrestigeEnabled": false,
+      "autoPrestigeAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "prestige": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "prestigeNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": "3",
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "automationIntervalLevels": {
+          "speedUp": 2,
+          "purge": 5
+        },
+        "automationAttemptBudgets": {
+          "speedUp": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 3
+            }
+          ]
+        },
+        "purge": {
+          "points": 9,
+          "count": 4,
+          "xp": 0
+        },
+        "autoPurge": 3,
+        "autoPurgeEnabled": false,
+        "autoPurgeAttemptBudget": 0.5
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "prestige": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPrestige": 3,
+      "autoPrestigeEnabled": false,
+      "autoPrestigeAttemptBudget": 0.5,
+      "automationIntervalLevels": {
+        "latency": 2,
+        "prestige": 5
+      },
+      "automationAttemptBudgets": {
+        "latency": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "prestigeNumber": 3
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": null,
+        "intro": {
+          "mainGameUnlocked": true
+        },
+        "automationIntervalLevels": {
+          "speedUp": 2,
+          "purge": 5
+        },
+        "automationAttemptBudgets": {
+          "speedUp": 0.25
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 3
+            }
+          ]
+        },
+        "purge": {
+          "points": 9,
+          "count": 4,
+          "xp": 0
+        },
+        "autoPurge": 3,
+        "autoPurgeEnabled": false,
+        "autoPurgeAttemptBudget": 0.5
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": null,
+      "intro": {
+        "mainGameUnlocked": true
+      },
+      "automationIntervalLevels": {
+        "speedUp": 2,
+        "purge": 5
+      },
+      "automationAttemptBudgets": {
+        "speedUp": 0.25
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 3
+          }
+        ]
+      },
+      "purge": {
+        "points": 9,
+        "count": 4,
+        "xp": 0
+      },
+      "autoPurge": 3,
+      "autoPurgeEnabled": false,
+      "autoPurgeAttemptBudget": 0.5
+    }
+  },
+  {
+    "raw": {
+      "purge": {
+        "points": 1
+      },
+      "reboot": {
+        "points": 99
+      },
+      "prestige": {
+        "points": 999
+      },
+      "autoPurge": 0,
+      "autoReboot": 2,
+      "autoPrestige": 3,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "latency": 2,
+        "purge": 1,
+        "reboot": 5,
+        "prestige": 6
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0,
+            "rebootNumber": 8,
+            "prestigeNumber": 9
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "purge": {
+          "points": 1
+        },
+        "autoPurge": 0,
+        "automationIntervalLevels": {
+          "speedUp": 0,
+          "purge": 1
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 0
+            }
+          ]
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "purge": {
+        "points": 1
+      },
+      "autoPurge": 0,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "purge": 1
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 1,
+      "purge": {
+        "points": 1
+      },
+      "reboot": {
+        "points": 99
+      },
+      "prestige": {
+        "points": 999
+      },
+      "autoPurge": 0,
+      "autoReboot": 2,
+      "autoPrestige": 3,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "latency": 2,
+        "purge": 1,
+        "reboot": 5,
+        "prestige": 6
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0,
+            "rebootNumber": 8,
+            "prestigeNumber": 9
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "purge": {
+          "points": 1
+        },
+        "autoPurge": 0,
+        "automationIntervalLevels": {
+          "speedUp": 0,
+          "purge": 1
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 0
+            }
+          ]
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 1,
+      "purge": {
+        "points": 1
+      },
+      "autoPurge": 0,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "purge": 1
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 2,
+      "purge": {
+        "points": 1
+      },
+      "reboot": {
+        "points": 99
+      },
+      "prestige": {
+        "points": 999
+      },
+      "autoPurge": 0,
+      "autoReboot": 2,
+      "autoPrestige": 3,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "latency": 2,
+        "purge": 1,
+        "reboot": 5,
+        "prestige": 6
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0,
+            "rebootNumber": 8,
+            "prestigeNumber": 9
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "purge": {
+          "points": 1
+        },
+        "autoPurge": 0,
+        "automationIntervalLevels": {
+          "speedUp": 0,
+          "purge": 1
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 0
+            }
+          ]
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 2,
+      "purge": {
+        "points": 1
+      },
+      "autoPurge": 0,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "purge": 1
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 3,
+      "purge": {
+        "points": 1
+      },
+      "reboot": {
+        "points": 99
+      },
+      "prestige": {
+        "points": 999
+      },
+      "autoPurge": 0,
+      "autoReboot": 2,
+      "autoPrestige": 3,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "latency": 2,
+        "purge": 1,
+        "reboot": 5,
+        "prestige": 6
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0,
+            "rebootNumber": 8,
+            "prestigeNumber": 9
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "purge": {
+          "points": 1
+        },
+        "reboot": {
+          "points": 99
+        },
+        "prestige": {
+          "points": 999
+        },
+        "autoPurge": 0,
+        "autoReboot": 2,
+        "autoPrestige": 3,
+        "automationIntervalLevels": {
+          "speedUp": 0,
+          "latency": 2,
+          "purge": 1,
+          "reboot": 5,
+          "prestige": 6
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 0,
+              "rebootNumber": 8,
+              "prestigeNumber": 9
+            }
+          ]
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 3,
+      "purge": {
+        "points": 1
+      },
+      "autoPurge": 0,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "purge": 1
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": 4,
+      "purge": {
+        "points": 1
+      },
+      "reboot": {
+        "points": 99
+      },
+      "prestige": {
+        "points": 999
+      },
+      "autoPurge": 0,
+      "autoReboot": 2,
+      "autoPrestige": 3,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "latency": 2,
+        "purge": 1,
+        "reboot": 5,
+        "prestige": 6
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0,
+            "rebootNumber": 8,
+            "prestigeNumber": 9
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": 4,
+        "purge": {
+          "points": 1
+        },
+        "autoPurge": 0,
+        "automationIntervalLevels": {
+          "speedUp": 0,
+          "purge": 1
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 0
+            }
+          ]
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": 4,
+      "purge": {
+        "points": 1
+      },
+      "autoPurge": 0,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "purge": 1
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": "3",
+      "purge": {
+        "points": 1
+      },
+      "reboot": {
+        "points": 99
+      },
+      "prestige": {
+        "points": 999
+      },
+      "autoPurge": 0,
+      "autoReboot": 2,
+      "autoPrestige": 3,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "latency": 2,
+        "purge": 1,
+        "reboot": 5,
+        "prestige": 6
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0,
+            "rebootNumber": 8,
+            "prestigeNumber": 9
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": "3",
+        "purge": {
+          "points": 1
+        },
+        "autoPurge": 0,
+        "automationIntervalLevels": {
+          "speedUp": 0,
+          "purge": 1
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 0
+            }
+          ]
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": "3",
+      "purge": {
+        "points": 1
+      },
+      "autoPurge": 0,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "purge": 1
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "raw": {
+      "saveSchemaVersion": null,
+      "purge": {
+        "points": 1
+      },
+      "reboot": {
+        "points": 99
+      },
+      "prestige": {
+        "points": 999
+      },
+      "autoPurge": 0,
+      "autoReboot": 2,
+      "autoPrestige": 3,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "latency": 2,
+        "purge": 1,
+        "reboot": 5,
+        "prestige": 6
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0,
+            "rebootNumber": 8,
+            "prestigeNumber": 9
+          }
+        ]
+      }
+    },
+    "adapt": {
+      "ok": true,
+      "payload": {
+        "saveSchemaVersion": null,
+        "purge": {
+          "points": 1
+        },
+        "autoPurge": 0,
+        "automationIntervalLevels": {
+          "speedUp": 0,
+          "purge": 1
+        },
+        "prestigeMuseum": {
+          "history": [
+            {
+              "id": "x",
+              "purgeNumber": 0
+            }
+          ]
+        }
+      }
+    },
+    "reason": null,
+    "migrate": {
+      "saveSchemaVersion": null,
+      "purge": {
+        "points": 1
+      },
+      "autoPurge": 0,
+      "automationIntervalLevels": {
+        "speedUp": 0,
+        "purge": 1
+      },
+      "prestigeMuseum": {
+        "history": [
+          {
+            "id": "x",
+            "purgeNumber": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "raw": null,
+    "adapt": {
+      "ok": false,
+      "reason": "invalid_payload"
+    },
+    "reason": null
+  },
+  {
+    "raw": [],
+    "adapt": {
+      "ok": false,
+      "reason": "invalid_payload"
+    },
+    "reason": null
+  },
+  {
+    "raw": [
+      1
+    ],
+    "adapt": {
+      "ok": false,
+      "reason": "invalid_payload"
+    },
+    "reason": null
+  },
+  {
+    "raw": 42,
+    "adapt": {
+      "ok": false,
+      "reason": "invalid_payload"
+    },
+    "reason": null
+  },
+  {
+    "raw": "save",
+    "adapt": {
+      "ok": false,
+      "reason": "invalid_payload"
+    },
+    "reason": null
+  },
+  {
+    "raw": true,
+    "adapt": {
+      "ok": false,
+      "reason": "invalid_payload"
+    },
+    "reason": null
+  }
+]

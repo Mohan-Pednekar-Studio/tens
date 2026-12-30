@@ -7,9 +7,11 @@
   "exports": {
     ".": "./src/index.js",
     "./numeric/foundry-fill": "./src/numeric/foundryFillCurve.js",
-    "./economy/factory-tuning": "./src/economy/factoryTuning.js"
+    "./economy/factory-tuning": "./src/economy/factoryTuning.js",
+    "./state/save-migration": "./src/state/save-migration/index.js",
+    "./state/history": "./src/state/history/index.js"
   },
   "scripts": {
-    "test": "node --test test/mechanics.node-check.mjs"
+    "test": "node --test test/*.node-check.mjs"
   }
 }

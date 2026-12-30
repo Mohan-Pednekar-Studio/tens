@@ -105,3 +105,21 @@ describe('adaptSaveForCurrentSchema', () => {
     expect(payload).not.toHaveProperty('reboot')
   })
 })
+
+import * as standaloneMigration from '../../packages/tens-engine/src/state/save-migration/index.js'
+import * as legacyConstants from './constants.js'
+import * as legacyDetect from './detectLegacy.js'
+import * as legacyMigrate from './migrateToV3.js'
+import baseline from '../../packages/tens-engine/test/save-baseline-vectors.json'
+
+it('retains identical exported functions in the portable state module and old app imports', () => {
+  expect(standaloneMigration.adaptSaveForCurrentSchema).toBe(adaptSaveForCurrentSchema)
+  expect(standaloneMigration.getSaveIncompatibilityReason).toBe(getSaveIncompatibilityReason)
+  expect(standaloneMigration.getSaveIncompatibilityReason).toBe(legacyDetect.getSaveIncompatibilityReason)
+  expect(standaloneMigration.SAVE_SCHEMA_VERSION).toBe(legacyConstants.SAVE_SCHEMA_VERSION)
+  expect(standaloneMigration.migrateToV3).toBe(legacyMigrate.migrateToV3)
+  for (const v of baseline) {
+    expect(adaptSaveForCurrentSchema(v.raw)).toEqual(v.adapt)
+    expect(getSaveIncompatibilityReason(v.raw)).toEqual(v.reason)
+  }
+})

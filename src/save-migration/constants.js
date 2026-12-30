@@ -1,2 +1,1 @@
-/** Target on-disk save envelope version — stamped by `storage.js` on every write after migration. */
-export const SAVE_SCHEMA_VERSION = 3
+export * from '../../packages/tens-engine/src/state/save-migration/constants.js'
