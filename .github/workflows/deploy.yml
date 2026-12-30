@@ -16,16 +16,11 @@ jobs:
 
       - uses: ./.github/actions/setup-node-yarn
 
-      # Sentry error reporting is compiled in only when repo variable VITE_SENTRY_DSN is set
-      # (docs/NATIVE_APPS_REFERENCE.md "Error reporting"). Never publish a Dev Mode build.
-      # With the SENTRY_AUTH_TOKEN secret too, the build uploads hidden source maps to Sentry and
-      # leaves them out of dist/; without it the upload is skipped.
-      - name: Build (public Beta → dist/)
+      # Web production is the core-only, local-save profile. No provider credentials.
+      - name: Build (public Production → dist/)
         run: yarn build
         env:
-          TENS_RELEASE_PROFILE: beta
-          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          TENS_RELEASE_PROFILE: production
 
       - name: Deploy to gh-pages
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0

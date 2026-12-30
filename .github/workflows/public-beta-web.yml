@@ -35,5 +35,5 @@ jobs:
       - uses: ./.github/actions/setup-node-yarn
       - name: Install pinned Chromium
         run: yarn playwright install --with-deps chromium
-      - name: Verify actual public Beta builds
+      - name: Verify actual public Production builds
         run: node scripts/test-public-beta-web.mjs

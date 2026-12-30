@@ -7,12 +7,12 @@ Setup status: see the pinned [maintainer checklist](https://github.com/Mohan-Ped
 
 Tens is a React incremental game built entirely around the theme of 10. Every mechanic — costs, production, prestige bonuses — uses powers of ten, multiples of ten, or 10% increments.
 
-Play free [on the web](https://tens.mohanpednekar.com/web/), or visit the [iOS beta](https://tens.mohanpednekar.com/ios/) and [Android](https://tens.mohanpednekar.com/android/) pages. The web game is single-player, including solo Challenges and Sprints. Multiplayer is planned for the native apps, with separate Game Center and Google Play Games rankings. It is not available yet.
+Play free [on the web](https://tens.mohanpednekar.com/web/), or visit the [iOS beta](https://tens.mohanpednekar.com/ios/) and [Android](https://tens.mohanpednekar.com/android/) pages. The production web game contains the core single-player game and solo Factory Challenges, with progress saved in your browser. It does not include ads, purchases, online accounts, Sprints or multiplayer.
 
 ## Scripts
 
 - `yarn start` / `yarn dev` — start the Vite development server on `127.0.0.1` (app at `/tens/`).
-- `yarn build` — create the public Beta web build. Automatic web deployments use the same public-feature profile as future iOS beta builds.
+- `yarn build` — create the core-only Production web build. Automatic web deployments use Production; local development and private preview builds remain separate.
 - `node scripts/test-public-beta-web.mjs` — verify both built web layouts in Chromium.
 - `yarn test` — run the Vitest test suite once.
 - `yarn test:watch` — run Vitest in watch mode on `127.0.0.1`.

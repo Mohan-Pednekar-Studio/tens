@@ -13,10 +13,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { finishHackathonRun, getWeekId, getWeekPoints, needsHackathonClock, playHackathonRun, recordHackathonTimeSync, startHackathonRun, tickHackathon } from './hackathon'
 import { syncTime } from 'services/timeSync'
 import { ensureArenaAccount, reportHackathon } from 'services/gameServices'
-import { forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, startDailyRun, syncDailyViewing } from './dailyChallenges'
+import { forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, startDailyRun } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyAutobuyerJumpStart, buyPurgeDividend, buyFactoryTuning, buyScaleUpHeadStart, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getOfflineProgressPlan, activateComputeBoost, applyLoginAutoBoost, applyOfflineProgress, recordSleepAbsence, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, installStarterDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setDefaultComputeBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
-import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp } from './gameSession'
-import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SUPPORTED, SANDBOX_ENABLED } from 'services/config'
+import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp, syncEnabledSprintViewing } from './gameSession'
+import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SUPPORTED, SANDBOX_ENABLED, SPRINTS_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { webAdPauseState } from 'services/monetization/webAdPause'
 import { canonicalSandboxStore, onlineSandboxSupported, clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
@@ -78,12 +78,13 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const viewedTrialRef = useRef(null)
     const trialPageHiddenRef = useRef(false)
     const getViewedTrial = useCallback(() =>
-      !trialPageHiddenRef.current && document.visibilityState === 'visible' ? viewedTrialRef.current : null, [])
+      SPRINTS_ENABLED && !trialPageHiddenRef.current && document.visibilityState === 'visible' ? viewedTrialRef.current : null, [])
     const confirmedOnlineTime = () => {
       const active = onlineSession?.view()
       return active?.status === 'ready' ? active.liveWindow.observedMs : null
     }
     const canonicalSprint = intent => {
+      if (!SPRINTS_ENABLED) return false
       const now = confirmedOnlineTime()
       if (now === null) return false
       if (['start', 'restart'].includes(intent.type) &&
@@ -91,6 +92,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       return setState(reduceOnlineSprint(intent, now))
     }
     const setTrialViewing = useCallback((formatId, viewing) => {
+      if (!SPRINTS_ENABLED) return false
       if (experiments && experiments.view().generation !== experimentGeneration) return
       if (!viewing && viewedTrialRef.current !== formatId) return
       viewedTrialRef.current = viewing ? formatId : null
@@ -99,7 +101,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
         const now = confirmedOnlineTime()
         if (now !== null) setState(reduceOnlineSprint({ type: 'view', viewed: getViewedTrial() }, now))
         // A view mounted while a start is settling is picked up by the next heartbeat.
-      } else setState(syncDailyViewing(getViewedTrial(), Date.now()))
+      } else setState(syncEnabledSprintViewing(getViewedTrial(), Date.now()))
     }, [getViewedTrial, setState, experiments, experimentGeneration])
     const [offlineProgress, setOfflineProgress] = useState(initial.offlineProgress)
     const [incompatibleSaveReason, setIncompatibleSaveReason] = useState(initial.incompatibleSaveReason)
@@ -349,7 +351,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
             const pause = getManualProductionPause(previous, mono, true)
             const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), { isActivePlay: true, observeFoundryBuffers: true, productionPause: pause })(previous)
             const advanced = addActivePlaySeconds(elapsed)(next)
-            return syncDailyViewing(getViewedTrial(), onlineSession.view().liveWindow.observedMs, { fromLastTick: true })(advanced)
+            return syncEnabledSprintViewing(getViewedTrial(), onlineSession.view().liveWindow.observedMs, { fromLastTick: true })(advanced)
           })
           if (onlineSandboxAvailable) {
             const observed = onlineSession.view().liveWindow.observedMs
@@ -367,7 +369,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
                 advanced = visible ? addActivePlaySeconds(elapsed)(next) : next
                 if (visible && !pause && !getViewedTrial()) advanced = withTierBalanceFeedback(before, advanced, mono)
               }
-              return syncDailyViewing(visible ? getViewedTrial() : null, observed, { fromLastTick: true })(advanced)
+              return syncEnabledSprintViewing(visible ? getViewedTrial() : null, observed, { fromLastTick: true })(advanced)
             }, observed, TICK_RATE_MS, ONLINE_MAX_LIVE_WINDOW_MS)
           }
           dispatchTick((initial, elapsedMs, buyUnit, trustedThroughMs) => {
@@ -389,7 +391,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
               state = isolated || productionPause || getViewedTrial() ? advanced : withTierBalanceFeedback(prev, advanced, mono)
             }
             const viewed = isolated ? null : getViewedTrial()
-            const next = syncDailyViewing(viewed, trustedThroughMs, { fromLastTick: true })(state)
+            const next = syncEnabledSprintViewing(viewed, trustedThroughMs, { fromLastTick: true })(state)
             const beforeRun = viewed && state.daily?.runs?.[viewed]
             const afterRun = viewed && next.daily?.runs?.[viewed]
             return beforeRun && afterRun && beforeRun.startedAt === afterRun.startedAt
@@ -493,7 +495,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
           sleepBegan = { slotId: getActiveSlotId(), at: now }
           noteSleepBegan(now, sleepBegan.slotId)
         }
-        const stop = syncDailyViewing(null, now)
+        const stop = syncEnabledSprintViewing(null, now)
         setState(prev => stop(clearTierBalanceFeedback(clearManualFeedback(prev))))
       }
       const handleVisibilityChange = () => {
@@ -514,7 +516,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
           // Coming back to the game is a login, even when a hidden tab kept ticking and left no catch-up gap.
           // Queued after runTick's catch-up; a no-op when a Boost is already running.
           setState(applyLoginAutoBoost)
-          setState(syncDailyViewing(getViewedTrial(), Date.now()))
+          setState(syncEnabledSprintViewing(getViewedTrial(), Date.now()))
         } else {
           pauseViewedTrial()
           setState(clearPurgeWait)
@@ -543,7 +545,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     useEffect(() => {
       // Sprints and competitive settlement still need their trusted online
       // clock/reward event integration. Fail closed in this dormant mode.
-      if (onlineAuthoritative) return undefined
+      if (onlineAuthoritative || !SPRINTS_ENABLED) return undefined
       const id = window.setInterval(() => {
         const now = Date.now()
         // The Hackathon's clock (join, active problem run, weekly settlement) runs beside the Sprints', on host time,
@@ -560,10 +562,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
         }
         const offset = hostOffsetRef.current
         const hackathon = !MULTIPLAYER_PLATFORM_SUPPORTED || !HACKATHON_FEATURE.enabled || offset === null ? state => state : tickHackathon(now + offset)
-        tickBackgroundGame(state => hackathon(syncDailyViewing(null, now, { fromLastTick: true })(state)))
+        tickBackgroundGame(state => hackathon(syncEnabledSprintViewing(null, now, { fromLastTick: true })(state)))
         const viewed = getViewedTrial()
         setState(state => {
-          const next = hackathon(syncDailyViewing(viewed, now, { fromLastTick: true })(state))
+          const next = hackathon(syncEnabledSprintViewing(viewed, now, { fromLastTick: true })(state))
           const beforeRun = viewed && state.daily?.runs?.[viewed]
           const afterRun = viewed && next.daily?.runs?.[viewed]
           return beforeRun && afterRun && beforeRun.startedAt === afterRun.startedAt
@@ -596,7 +598,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const [reportRetry, setReportRetry] = useState(0)
     const reportFailures = useRef(0)
     useEffect(() => {
-      if (onlineAuthoritative || !MULTIPLAYER_PLATFORM_SUPPORTED || !HACKATHON_FEATURE.enabled || !hostSynced || !hackathonJoined || sandboxId || devModeActive || hostOffsetRef.current === null) return undefined
+      if (onlineAuthoritative || !SPRINTS_ENABLED || !MULTIPLAYER_PLATFORM_SUPPORTED || !HACKATHON_FEATURE.enabled || !hostSynced || !hackathonJoined || sandboxId || devModeActive || hostOffsetRef.current === null) return undefined
       const weekId = getWeekId(Date.now() + hostOffsetRef.current)
       let cancelled = false
       let retryTimer = null
@@ -764,18 +766,19 @@ const GAME_SERVICES_MAX_RETRIES = 10
       enterChallenge: id => setState(enterChallenge(id)),
       exitChallenge: () => setState(exitChallenge),
       purge: () => manualAction('purge', purgeGame),
-      dailyStart: (formatId, setup) => onlineAuthoritative
+      dailyStart: (formatId, setup) => !SPRINTS_ENABLED ? false : onlineAuthoritative
         ? canonicalSprint({ type: 'start', formatId, expectedPeriod: setup?.period, automations: setup?.automations, viewed: formatId })
         : setState(startDailyRun(formatId, Date.now(), setup)),
       setTrialViewing,
-      setTrialAutoPause: (formatId, enabled) => onlineAuthoritative
+      setTrialAutoPause: (formatId, enabled) => !SPRINTS_ENABLED ? false : onlineAuthoritative
         ? canonicalSprint({ type: 'autoPause', formatId, enabled, viewed: getViewedTrial() })
         : setState(setDailyAutoPause(formatId, enabled, getViewedTrial(), Date.now())),
-      dailyForfeit: formatId => onlineAuthoritative ? canonicalSprint({ type: 'forfeit', formatId }) : setState(forfeitDailyRun(formatId)),
-      dailyRestart: (formatId, expectedPeriod) => onlineAuthoritative
+      dailyForfeit: formatId => !SPRINTS_ENABLED ? false : onlineAuthoritative ? canonicalSprint({ type: 'forfeit', formatId }) : setState(forfeitDailyRun(formatId)),
+      dailyRestart: (formatId, expectedPeriod) => !SPRINTS_ENABLED ? false : onlineAuthoritative
         ? canonicalSprint({ type: 'restart', formatId, expectedPeriod })
         : setState(restartDailyRun(formatId, Date.now())),
       dailyPlay: (formatId, actionName, arg) => {
+        if (!SPRINTS_ENABLED) return false
         const now = onlineAuthoritative ? confirmedOnlineTime() : Date.now()
         if (now === null) return false
         const at = performance.now()
@@ -791,7 +794,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
             : next
         })
       },
-      dailyRepair: () => onlineAuthoritative ? canonicalSprint({ type: 'repair' }) : setState(repairDailyStreak(Date.now())),
+      dailyRepair: () => !SPRINTS_ENABLED ? false : onlineAuthoritative ? canonicalSprint({ type: 'repair' }) : setState(repairDailyStreak(Date.now())),
       // Every start (attempt or Practice) syncs with the game's host first; resolves to syncTime's result
       // (`{ ok: false, reason }` when the sync failed and nothing started).
       // The request stays with the save it came from: a slot, Sandbox or Dev Mode switch while syncing drops it.
@@ -800,7 +803,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       hackathonStart: async ({ practice = false } = {}) => {
         if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
         if (!MULTIPLAYER_PLATFORM_SUPPORTED) return { ok: false, reason: 'platform_unavailable' }
-        if (!HACKATHON_FEATURE.enabled) return { ok: false, reason: 'feature_unavailable' }
+        if (!SPRINTS_ENABLED || !HACKATHON_FEATURE.enabled) return { ok: false, reason: 'feature_unavailable' }
         const origin = getSaveIdentity()
         if (!(await ensureArenaAccount())) return { ok: false, reason: 'account_required' }
         if (getSaveIdentity() !== origin) return { ok: false, reason: 'save_changed' }
@@ -816,10 +819,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
         return sync
       },
       hackathonPlay: (actionName, arg) => {
-        if (!onlineAuthoritative && MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(playHackathonRun(actionName, arg, Date.now() + hostOffsetRef.current))
+        if (SPRINTS_ENABLED && !onlineAuthoritative && MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(playHackathonRun(actionName, arg, Date.now() + hostOffsetRef.current))
       },
       hackathonFinish: () => {
-        if (!onlineAuthoritative && MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(finishHackathonRun(Date.now() + hostOffsetRef.current))
+        if (SPRINTS_ENABLED && !onlineAuthoritative && MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(finishHackathonRun(Date.now() + hostOffsetRef.current))
       },
       scaleUp: () => manualAction('scaleUp', scaleUpGame),
       overclock: () => manualAction('overclock', overclockGame),

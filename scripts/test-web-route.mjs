@@ -79,6 +79,10 @@ try {
     localStorage.setItem('tens_whats_new_seen', '999.0.0')
   }, SEEDS.s3())
   const expectGame = async p => {
+    const notice = p.getByRole('dialog', { name: 'Web version', exact: true })
+    await expect(notice).toBeVisible()
+    await notice.getByRole('button', { name: 'Continue', exact: true }).click()
+    await expect(notice).toHaveCount(0)
     await expect(p.getByRole('navigation', { name: 'main navigation' })).toBeVisible()
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge.count), 1)
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge.points), 12)

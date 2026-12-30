@@ -12,22 +12,29 @@ feature; it does not grant Apple entitlements or enable an unconfigured service.
 An unset native profile preserves the existing Internal Only development pipeline.
 Future noninternal iOS TestFlight builds use Beta explicitly; the separate signed
 Production candidate continues using Production. The public web builds on GitHub
-Pages and Cloudflare also use Beta starting with the next deployment, regardless
-of stale Alpha hosting variables. Ordinary built web games default to Beta; local
-development and explicit private non-hosted Alpha builds remain available.
+Pages and Cloudflare use Production: the core single-player game, local browser
+saves, no accounts, cloud save, competitive services, ads, purchases, Sprints or
+telemetry. Ordinary built web games default to Production; Cloudflare forces it
+even if a stale hosting variable requests Alpha or Beta. Local development and
+explicit private non-hosted Alpha builds remain available. Beta retains a separate
+review/distribution path but now uses the same reviewed feature values as Production.
+Only Internal Dev (unset native profile) or an explicit private Alpha build offers
+the full set of capabilities, subject to the existing individual prerequisites.
 
-Beta allows Sprints and configured error reporting, not Dev Mode, Ads, IAP,
-native games services, cloud/iCloud sync, Min It, Dark Web, Sandbox or new free
-Supporter redemption. Dark Web stays off until real adult-only safeguarding is
+Beta and Production disable Sprints, error reporting, Dev Mode, Ads, IAP, native
+game services, cloud/iCloud sync, Min It, Dark Web, Sandbox and new free Supporter
+redemption. The single versioned table is the shared public release contract; enable
+a feature there only after the corresponding independent review and approval. Dark Web stays off until real adult-only safeguarding is
 verified. Paid themes are withheld when purchases are unavailable: Display lists
 Tens, Classic and High Contrast. A saved paid style falls back without erasing
 its preference; previously granted Supporter metadata/slots and detached Sandbox
-data are not wiped. With the new paid-extra gates off, previously revealed locked placeholder tool rows and bulk erasure of hidden slots are suppressed in both Beta and future core-only Production builds. Existing core mechanics, including Factory Challenges, are
-not new Beta gates; any future internal-only feature must receive a release-table
-switch before merging. Web and future external iOS share this feature policy,
-not necessarily identical source or binaries to the currently installed public
-TestFlight build, which remains the exact Apple-submitted build. The frozen
-premiere binary and Production release rules are unchanged.
+data are not wiped. Hidden saved Sprint runs and pending rewards remain unchanged while
+Sprints are disabled; already-earned Sprint bonuses stay in the player’s progression. With the new paid-extra gates off, previously revealed locked placeholder tool rows and bulk erasure of hidden slots are suppressed in both Beta and future core-only Production builds. Existing core mechanics, including Factory Challenges, are
+not optional public gates; any future internal-only feature must receive a release-table
+switch before merging. This web Production delivery does not select or change
+a native binary. The currently installed public TestFlight build remains the
+exact Apple-submitted build. The frozen premiere binary and Production release
+rules are unchanged.
 
 Every built web game emits `release-features.json` with the effective profile,
 hosting commit SHA when provided, and compiled boolean flags (no secrets).
