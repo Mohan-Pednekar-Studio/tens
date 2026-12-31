@@ -1,3 +1,5 @@
+import { isComputeEntityAutoMergeUnlocked, getComputeEntityFieldRoom, tickComputeCharges, createComputeMergeBoundaryTicker } from '../../packages/tens-engine/src/compute/mergeTransitions.js'
+export { isComputeEntityAutoMergeUnlocked, getComputeFieldEffectiveCap, getComputeEntityFieldRoom, getComputeReserveHeld, getComputeChargeSeconds, isComputeCharging, getComputeChargeTransfers, isComputeChargeAvailable, startComputeCharge, tickComputeCharges, getChargerUnlockProgress, mergeComputeCoresIntoNode, mergeComputeNodesIntoCluster, mergeComputeClustersIntoNetwork, mergeComputeNetworksIntoGrid, mergeComputeGridsIntoFabric, mergeComputeFabricsIntoCloud, mergeComputeCloudsIntoDatacenter, mergeComputeDatacentersIntoSupercomputer, mergeComputeSupercomputersIntoMegacomputer, isComputeMergeStartAvailableAtBoundary, enableAutoMergeCoresIntoNode, isAutoMergeCoresIntoNodeUnlockAvailable, startComputeCoresMerge, isComputeCoresMergeStartAvailable, enableAutoMergeNodesIntoCluster, isAutoMergeNodesIntoClusterUnlockAvailable, startComputeNodesMerge, isComputeNodesMergeStartAvailable, enableAutoMergeClustersIntoNetwork, isAutoMergeClustersIntoNetworkUnlockAvailable, startComputeClustersMerge, isComputeClustersMergeStartAvailable, enableAutoMergeNetworksIntoGrid, isAutoMergeNetworksIntoGridUnlockAvailable, startComputeNetworksMerge, isComputeNetworksMergeStartAvailable, enableAutoMergeGridsIntoFabric, isAutoMergeGridsIntoFabricUnlockAvailable, startComputeGridsMerge, isComputeGridsMergeStartAvailable, enableAutoMergeFabricsIntoCloud, isAutoMergeFabricsIntoCloudUnlockAvailable, startComputeFabricsMerge, isComputeFabricsMergeStartAvailable, enableAutoMergeCloudsIntoDatacenter, isAutoMergeCloudsIntoDatacenterUnlockAvailable, startComputeCloudsMerge, isComputeCloudsMergeStartAvailable, enableAutoMergeDatacentersIntoSupercomputer, isAutoMergeDatacentersIntoSupercomputerUnlockAvailable, startComputeDatacentersMerge, isComputeDatacentersMergeStartAvailable, enableAutoMergeSupercomputersIntoMegacomputer, isAutoMergeSupercomputersIntoMegacomputerUnlockAvailable, startComputeSupercomputersMerge, isComputeSupercomputersMergeStartAvailable } from '../../packages/tens-engine/src/compute/mergeTransitions.js'
 import { getAchievementEffect, getTierAchievementOutputMultiplier, getTierAchievementDeliveryMultiplier } from './engine/achievementEffects.js'
 export { getAchievementEffect, getTierAchievementOutputMultiplier, getTierAchievementDeliveryMultiplier } from './engine/achievementEffects.js'
 import { getFactoryTuningCost, getFactoryTuningLevel, normalizeFactoryTuning, normalizeFactoryTuningLevel } from './factoryTuning.js'
@@ -11,7 +13,7 @@ import {
 } from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
 export { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
-import { AUTOBUYER_JUMP_START_COST, PURGE_DIVIDEND_UNLOCK_PURGES, SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, MOORES_LAW_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, DEFAULT_COMPUTE_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_TAPE_DRIVE_SIZES, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_BITRATE_BASIS_STEP, FIRST_RUN_PRODUCTION_MULTIPLIER, INTRO_CAPACITY_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_UNIT_STEP, SPEED_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_FAST_SCALE_UP_CAP, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, PREMIUM_TIER_COST_MULTIPLIER, ADDRESS_SPACE_TIER_COUNT, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, NOISY_NEIGHBOUR_PERIOD_STEP, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS } from './layers.js'
+import { AUTOBUYER_JUMP_START_COST, PURGE_DIVIDEND_UNLOCK_PURGES, SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, MOORES_LAW_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, DEFAULT_COMPUTE_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_TAPE_DRIVE_SIZES, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_BITRATE_BASIS_STEP, FIRST_RUN_PRODUCTION_MULTIPLIER, INTRO_CAPACITY_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_UNIT_STEP, SPEED_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_FAST_SCALE_UP_CAP, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, PREMIUM_TIER_COST_MULTIPLIER, ADDRESS_SPACE_TIER_COUNT, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, NOISY_NEIGHBOUR_PERIOD_STEP, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS } from './layers.js'
 import { clampNonNegative } from './engine/core.js'
 import { formatAmount } from './engine/format.js'
 export { formatAmount, formatCurrency, formatBytes, formatMoneyBalance } from './engine/format.js'
@@ -6312,105 +6314,6 @@ export const getBoosterPurchaseCost = tierIndex => state => {
   return (lake.purchased ?? 0) + 1
 }
 
-// Whether tierIndex's own OUTBOUND merge boundary (tierIndex 1..9, Cores..Supercomputers — tier 10
-// Megacomputer has none) has auto-merge unlocked — the gate for whether this tier's own effective
-// cap is COMPUTE_ENTITY_CAP (10) or the extended COMPUTE_ENTITY_AUTO_MERGE_CAP (18, 10 primary + 8
-// gradually-filled reserve — see layers.js).
-export const isComputeEntityAutoMergeUnlocked = (state, tierIndex) => {
-  const boundary = COMPUTE_MERGE_BOUNDARIES[tierIndex - 1]
-  return Boolean(boundary) && (state.intro?.[boundary.autoFlagField] ?? false)
-}
-
-const getComputeEntityEffectiveCap = (state, tierIndex) =>
-  isComputeEntityAutoMergeUnlocked(state, tierIndex) ? COMPUTE_ENTITY_AUTO_MERGE_CAP : COMPUTE_ENTITY_CAP
-
-// Same effective cap, keyed by the entity's intro field (e.g. 'computeNodes') — what every merge's
-// OUTPUT is capped at, so a lower-tier merge can fill the output tier's own reserve (10→18) once
-// that output tier's outbound auto-merge is unlocked, instead of stalling the chain at 10.
-export const getComputeFieldEffectiveCap = (state, field) =>
-  getComputeEntityEffectiveCap(state, COMPUTE_BOOST_TIER_FIELDS.indexOf(field) + 1)
-
-// Boosters pause once their own compute-ladder entity is already at its effective cap — COMPUTE_ENTITY_CAP
-// (10) normally, or the extended COMPUTE_ENTITY_AUTO_MERGE_CAP (18) once that tier's own outbound
-// merge boundary has auto-merge unlocked, since the "extra" 8 held past 10 there are the boundary's
-// own gradually-filling reserve (see layers.js) — freeing back up only once the entity is spent
-// back down (a merge, a Compute Boost activation or stack — forfeit/reclaim don't; forfeit never
-// touches the field and reclaim refunds a token back onto it). An earlier version let buyBooster
-// mint past this cap entirely, uncapped by anything but the lake's own escalating cost — see
-// docs/DESIGN_HISTORY.md. Returns 0 for an out-of-range tierIndex (no matching field), same as "no room."
-export const getComputeEntityFieldRoom = (state, tierIndex) => {
-  const field = COMPUTE_BOOST_TIER_FIELDS[tierIndex - 1]
-  if (!field) return 0
-  return Math.max(0, getComputeEntityEffectiveCap(state, tierIndex) - (state.intro?.[field] ?? 0))
-}
-
-// How much of tierIndex's own held count sits in its outbound boundary's gradually-filling reserve
-// (0..COMPUTE_MERGE_RESERVE_CAP) — everything past the primary COMPUTE_ENTITY_CAP (10) slots, i.e.
-// `held - COMPUTE_ENTITY_CAP` clamped to the reserve's own width. While a merge is actively in
-// flight (that boundary's own timer > 0), the reserve reads as fully committed (COMPUTE_MERGE_RESERVE_CAP)
-// regardless of the live held count, which by then has already dropped back toward 10 and may be
-// accumulating the NEXT batch — the in-flight reserve and "next batch already forming" are
-// different things, and only the timer distinguishes them (ComputePage's own countdown display).
-// Returns 0 wherever auto-merge isn't unlocked for this tier (no reserve concept applies yet).
-export const getComputeReserveHeld = (state, tierIndex) => {
-  if (!isComputeEntityAutoMergeUnlocked(state, tierIndex)) return 0
-  const boundary = COMPUTE_MERGE_BOUNDARIES[tierIndex - 1]
-  if ((state.intro?.[boundary.timerField] ?? 0) > 0) return COMPUTE_MERGE_RESERVE_CAP
-  const field = COMPUTE_BOOST_TIER_FIELDS[tierIndex - 1]
-  const held = state.intro?.[field] ?? 0
-  // The bottom row = units held past the primary 10, plus any moved down so far by a manual Charge.
-  return Math.min(COMPUTE_MERGE_RESERVE_CAP, Math.max(0, held - COMPUTE_ENTITY_CAP) + getComputeChargeTransfers(state, tierIndex - 1))
-}
-
-// --- Manual Charge (#1033) ---------------------------------------------------------------
-// seconds elapsed on a boundary's Charge, or null when idle.
-export const getComputeChargeSeconds = (state, boundaryIndex) => {
-  const seconds = state.intro?.computeChargeSeconds?.[boundaryIndex]
-  return Number.isFinite(seconds) && seconds >= 0 ? seconds : null
-}
-export const isComputeCharging = (state, boundaryIndex) => getComputeChargeSeconds(state, boundaryIndex) !== null
-// Units already moved from the top row to the bottom row by this boundary's Charge (one per COMPUTE_CHARGE_TRANSFER_SECONDS).
-export const getComputeChargeTransfers = (state, boundaryIndex) => {
-  const seconds = getComputeChargeSeconds(state, boundaryIndex)
-  return seconds === null ? 0 : Math.floor(seconds / COMPUTE_CHARGE_TRANSFER_SECONDS + TICK_ACCUMULATION_EPSILON)
-}
-// Legacy post-unlock manual action entry points: Auto-charge owns the boundary entirely now,
-// regardless of the global pause switch. Pre-unlock Charger construction still uses mergeComputeEntities.
-export const isComputeChargeAvailable = () => false
-export const startComputeCharge = () => state => state
-
-// Finish a manual Charge already in flight in an older save rather than discarding it. No new
-// manual Charges can start. Since inputs aren't committed until completion, cancel if input is
-// insufficient or output has filled meanwhile.
-export const tickComputeCharges = elapsedSeconds => state => {
-  const charges = state.intro?.computeChargeSeconds
-  const keys = charges ? Object.keys(charges) : []
-  if (keys.length === 0) return state
-  const nextCharges = { ...charges }
-  let intro = { ...state.intro }
-  for (const key of keys) {
-    const boundaryIndex = Number(key)
-    const boundary = COMPUTE_MERGE_BOUNDARIES[boundaryIndex]
-    const seconds = getComputeChargeSeconds(state, boundaryIndex)
-    const input = boundary ? (intro[boundary.inputField] ?? 0) : 0
-    if (!boundary || seconds === null || input < COMPUTE_MERGE_RATIO) { delete nextCharges[key]; continue }
-    // An output that filled up mid-charge cancels it right away (units untouched).
-    if ((intro[boundary.outputField] ?? 0) >= getComputeFieldEffectiveCap({ ...state, intro }, boundary.outputField)) { delete nextCharges[key]; continue }
-    const nextSeconds = seconds + elapsedSeconds
-    const natural = Math.max(0, input - COMPUTE_ENTITY_CAP)
-    if (natural + Math.floor(nextSeconds / COMPUTE_CHARGE_TRANSFER_SECONDS + TICK_ACCUMULATION_EPSILON) < COMPUTE_MERGE_RESERVE_CAP) {
-      nextCharges[key] = nextSeconds
-      continue
-    }
-    delete nextCharges[key]
-    const output = intro[boundary.outputField] ?? 0
-    const cap = getComputeFieldEffectiveCap({ ...state, intro }, boundary.outputField)
-    if (output >= cap) continue
-    intro = { ...intro, [boundary.inputField]: input - COMPUTE_MERGE_RATIO, [boundary.outputField]: Math.max(output, Math.min(output + 1, cap)) }
-  }
-  return { ...state, intro: { ...intro, computeChargeSeconds: nextCharges } }
-}
-
 // Tape Drives themselves are never broken. Before tapes unlock, the smaller disks also must
 // make exact change. Once tapes unlock, the displayed staging row combines those smaller
 // denominations into one spendable amount. Returns the exact split, or null if unaffordable.
@@ -7072,180 +6975,6 @@ export const doubleDataLakeCapacity = tierIndex => state => {
 export const isComputeCoreConversionUnlocked = state =>
   Math.max(state.intro?.capacity ?? 0, state.intro?.foundryResetCaps?.capacity ?? 0) >= INTRO_COMPUTE_CORE_UNLOCK_CAPACITY
 
-// Shared shape for the 9-boundary Core → Node → Cluster → Network → Grid → Fabric → Cloud →
-// Datacenter → Supercomputer → Megacomputer merge chain below (see ComputePage and issues
-// #280/#321) — before that boundary's own auto-merge is unlocked (autoFlagField below), this is
-// the ONLY way that boundary's tokens ever move: an explicit player click, converting every
-// complete group of COMPUTE_MERGE_RATIO (8) of the input entity into 1 of the output entity in a
-// single, instant call, capped at whatever room remains under the output's effective cap
-// (getComputeFieldEffectiveCap — 18 once the output's own auto-merge is unlocked) —
-// the same "batch, but cap-bounded, surplus left unconverted" shape every tick-based conversion in
-// this file uses. A same-reference no-op below one full group of 8 of the input, once the output
-// is already at cap, OR — the key change from issue #321 — once autoFlagField has ever flipped
-// true: merging that boundary then moves to the auto-merge slots below (timed automatic merge via
-// startComputeMergeReserve/tickComputeMergeReserveTimer), and this pre-unlock path retires
-// permanently for it (an engine-level guard, not just a UI one — see "Security notes" in
-// CLAUDE.md).
-// Charges made at a boundary toward its Charger (Auto-charge), 0..COMPUTE_ENTITY_CAP (#1141 follow-up):
-// before a boundary is automated, its first COMPUTE_ENTITY_CAP manual 8→1 charges build the Charger
-// instead of producing an output unit; at COMPUTE_ENTITY_CAP the Charger unlocks automatically, with no
-// sacrifice. Stored per auto flag in intro.chargerUnlockProgress; permanent like the flags themselves.
-export const getChargerUnlockProgress = (state, autoFlagField) => {
-  const raw = Number(state.intro?.chargerUnlockProgress?.[autoFlagField] ?? 0)
-  return Number.isFinite(raw) ? Math.max(0, Math.min(COMPUTE_ENTITY_CAP, Math.floor(raw))) : 0
-}
-
-const mergeComputeEntities = (inputField, outputField, autoFlagField) => state => {
-  if (state.intro?.[autoFlagField]) return state
-  const input = state.intro?.[inputField] ?? 0
-  // Charges go into the Charger first: no output room needed, and the merge stops at the unlock.
-  const progress = getChargerUnlockProgress(state, autoFlagField)
-  const chargerMerges = Math.min(COMPUTE_ENTITY_CAP - progress, Math.floor(input / COMPUTE_MERGE_RATIO))
-  if (chargerMerges > 0) {
-    const nextProgress = progress + chargerMerges
-    return {
-      ...state,
-      intro: {
-        ...state.intro,
-        [inputField]: input - chargerMerges * COMPUTE_MERGE_RATIO,
-        chargerUnlockProgress: { ...(state.intro?.chargerUnlockProgress ?? {}), [autoFlagField]: nextProgress },
-        ...(nextProgress >= COMPUTE_ENTITY_CAP ? { [autoFlagField]: true } : {}),
-      },
-    }
-  }
-  const output = state.intro?.[outputField] ?? 0
-  const roomForOutput = Math.max(0, getComputeFieldEffectiveCap(state, outputField) - output)
-  const outputGained = Math.min(roomForOutput, Math.floor(input / COMPUTE_MERGE_RATIO))
-  if (outputGained <= 0) return state
-
-  return {
-    ...state,
-    intro: {
-      ...state.intro,
-      [inputField]: input - outputGained * COMPUTE_MERGE_RATIO,
-      [outputField]: output + outputGained,
-    },
-  }
-}
-
-// 8 Compute Cores → 1 Compute Node. Player-triggered (ComputePage's own merge button) while
-// auto-merge for this boundary isn't yet unlocked — the player decides whether to merge Cores
-// upward or keep spending/holding them (see activateComputeBoost). Formerly always-automatic
-// every tick (tickComputeNodeConversion, since removed — see issue #321); Core → Node is now just
-// the first of the 9 uniformly-shaped merge boundaries below.
-export const mergeComputeCoresIntoNode = mergeComputeEntities('computeCores', 'computeNodes', 'autoMergeCoresIntoNode')
-// 8 Compute Nodes → 1 Compute Cluster. Same posture as mergeComputeCoresIntoNode above.
-export const mergeComputeNodesIntoCluster = mergeComputeEntities('computeNodes', 'computeClusters', 'autoMergeNodesIntoCluster')
-// 8 Compute Clusters → 1 Compute Network. Same posture as the merges above.
-export const mergeComputeClustersIntoNetwork = mergeComputeEntities('computeClusters', 'computeNetworks', 'autoMergeClustersIntoNetwork')
-// 8 Compute Networks → 1 Compute Grid. Same posture as the merges above.
-export const mergeComputeNetworksIntoGrid = mergeComputeEntities('computeNetworks', 'computeGrids', 'autoMergeNetworksIntoGrid')
-// 8 Compute Grids → 1 Compute Fabric. Same posture as the merges above.
-export const mergeComputeGridsIntoFabric = mergeComputeEntities('computeGrids', 'computeFabrics', 'autoMergeGridsIntoFabric')
-// 8 Compute Fabrics → 1 Compute Cloud. Same posture as the merges above.
-export const mergeComputeFabricsIntoCloud = mergeComputeEntities('computeFabrics', 'computeClouds', 'autoMergeFabricsIntoCloud')
-// 8 Compute Clouds → 1 Compute Datacenter. Same posture as the merges above.
-export const mergeComputeCloudsIntoDatacenter = mergeComputeEntities('computeClouds', 'computeDatacenters', 'autoMergeCloudsIntoDatacenter')
-// 8 Compute Datacenters → 1 Compute Supercomputer. Same posture as the merges above.
-export const mergeComputeDatacentersIntoSupercomputer = mergeComputeEntities('computeDatacenters', 'computeSupercomputers', 'autoMergeDatacentersIntoSupercomputer')
-// 8 Compute Supercomputers → 1 Compute Megacomputer — the top of the merge chain today (see issue
-// #280's "Out of scope": nothing spends a Megacomputer yet). Same posture as the merges above.
-export const mergeComputeSupercomputersIntoMegacomputer = mergeComputeEntities('computeSupercomputers', 'computeMegacomputers', 'autoMergeSupercomputersIntoMegacomputer')
-
-// --- Compute auto-merge automation & reserve-merge timers --- see issues #316/#321/#377. Each of
-// the 9 manual merges above can be permanently automated, one tier boundary at a time: its first
-// COMPUTE_ENTITY_CAP (10) manual charges build the Charger (getChargerUnlockProgress / mergeComputeEntities)
-// and the 10th flips the flag; the legacy route sacrifices exactly 10 of the OUTPUT entity instead — e.g.
-// enableAutoMergeNodesIntoCluster spends 10 Clusters to flip autoMergeNodesIntoCluster on.
-// Once enabled, the INPUT entity's own effective cap rises from COMPUTE_ENTITY_CAP to
-// COMPUTE_ENTITY_AUTO_MERGE_CAP (18 — see getComputeEntityEffectiveCap/isComputeEntityAutoMergeUnlocked
-// above and layers.js), and the AUTOMATIC merge at that boundary uses a timed RESERVE pool (see
-// COMPUTE_MERGE_RESERVE_CAP / getComputeMergeDurationSeconds in layers.js / below).
-// An automatic start moves COMPUTE_MERGE_RATIO (8) tokens out of the input
-// entity, then counts down that boundary's duration (8 normal-disk fills of the input tier's own
-// pool — snapshotted at start, then clamped down (never up) to the live duration each tick) before
-// granting 1 of the output entity (cap-checked) and clearing the timer — at most one merge in
-// flight per boundary at a time. Auto-triggers only once the input reaches the FULL extended cap
-// (18, not just the primary 10), so automation only ever mops up an entity the player has let
-// fill all the way past its primary slots.
-
-// The auto-trigger (threshold COMPUTE_ENTITY_AUTO_MERGE_CAP, 18) — a same-reference no-op while
-// auto-merge isn't unlocked for this boundary, a merge is already in flight (timerField > 0), input
-// is below `threshold`, or output is already at its effective cap. Otherwise moves exactly
-// COMPUTE_MERGE_RATIO out of the input entity and starts the timer at `durationSeconds`.
-const startComputeMergeReserve = (inputField, outputField, autoFlagField, timerField, durationSeconds, threshold) => state => {
-  if (!(state.intro?.[autoFlagField] ?? false)) return state
-  if ((state.intro?.[timerField] ?? 0) > 0) return state
-  if ((state.intro?.[inputField] ?? 0) < threshold) return state
-  if ((state.intro?.[outputField] ?? 0) >= getComputeFieldEffectiveCap(state, outputField)) return state
-  if (!(durationSeconds > 0)) return state
-  return {
-    ...state,
-    intro: {
-      ...state.intro,
-      [inputField]: (state.intro?.[inputField] ?? 0) - COMPUTE_MERGE_RATIO,
-      [timerField]: durationSeconds,
-    },
-  }
-}
-
-// Counts an in-flight reserve merge's remaining duration down by `elapsedSeconds`, frozen or not
-// (same posture as every other Byte Foundry mechanic) — a same-reference no-op while no merge is
-// in flight (timerField === 0). On completion (remaining <= 0), grants 1 of the output entity
-// (capped at its effective cap, but never LOWERING a count that grew past that cap some other way
-// in the meantime) and clears the timer back to 0, freeing the reserve for the next merge.
-const tickComputeMergeReserveTimer = (elapsedSeconds, timerField, outputField) => state => {
-  const remaining = state.intro?.[timerField] ?? 0
-  if (remaining <= 0) return state
-
-  const nextRemaining = remaining - elapsedSeconds
-  if (nextRemaining > 0) {
-    return { ...state, intro: { ...state.intro, [timerField]: nextRemaining } }
-  }
-
-  return {
-    ...state,
-    intro: {
-      ...state.intro,
-      [timerField]: 0,
-      // Capped at the output's effective cap, but never LOWERED: the output may have grown past
-      // its primary 10 into its own reserve (Boosters) while this merge was in flight.
-      [outputField]: Math.max(
-        state.intro?.[outputField] ?? 0,
-        Math.min(getComputeFieldEffectiveCap(state, outputField), (state.intro?.[outputField] ?? 0) + 1),
-      ),
-    },
-  }
-}
-
-// Combines one boundary's auto-trigger (threshold COMPUTE_ENTITY_AUTO_MERGE_CAP, 18 — the input
-// entity's own extended cap once this boundary's auto-merge is unlocked, not just the primary 10)
-// with its timer countdown — the single per-boundary function tickGame's own AUTO_MERGE_TICKERS
-// pipeline calls every tick (see further down this file). Duration is read live from state at
-// auto-start. An in-flight timer keeps its snapshot but is never allowed to exceed the current live
-// duration: if the pool's Bandwidth grows mid-merge the remaining time shrinks to match, and a
-// timer snapshotted under the old, much longer Core-earn ×10 chain (#755) is brought down on the
-// first tick its pool has Bandwidth. It never lengthens. Applied every tick (not just on load) so a
-// reload can't shorten a merge any more than simply waiting would.
-const tickComputeMergeBoundary = (elapsedSeconds, inputField, outputField, autoFlagField, timerField, boundaryIndex) => state => {
-  const remaining = state.intro?.[timerField] ?? 0
-  // Only compute the (Bandwidth-derived) duration when this boundary needs it — a timer to clamp or
-  // an auto-start to evaluate — so idle boundaries stay cheap in long offline replays.
-  const mayAutoStart = Boolean(state.intro?.[autoFlagField]) &&
-    (state.computeAutoChargeEnabled ?? true) &&
-    !isComputeCharging(state, boundaryIndex) &&
-    (state.intro?.[inputField] ?? 0) >= COMPUTE_ENTITY_AUTO_MERGE_CAP
-  if (!(remaining > 0) && !mayAutoStart) return state
-  const durationSeconds = getComputeMergeDurationSeconds(state, boundaryIndex)
-  const clamped = durationSeconds > 0 && remaining > durationSeconds
-    ? { ...state, intro: { ...state.intro, [timerField]: durationSeconds } }
-    : state
-  const afterAutoStart = mayAutoStart
-    ? startComputeMergeReserve(inputField, outputField, autoFlagField, timerField, durationSeconds, COMPUTE_ENTITY_AUTO_MERGE_CAP)(clamped)
-    : clamped
-  return tickComputeMergeReserveTimer(elapsedSeconds, timerField, outputField)(afterAutoStart)
-}
-
 // Effective timed-merge duration for boundaryIndex (0 = Core→Node, …): the time COMPUTE_MERGE_RATIO
 // (8) of the input tier's own pool's smallest ("normal") disks take to fill. Cores map to pool 1,
 // Nodes to pool 2, … (the same tier ↔ pool pairing Data Lakes/Boosters use). One disk fills in one
@@ -7264,94 +6993,18 @@ export const getComputeMergeDurationSeconds = (state, boundaryIndex) => {
   return COMPUTE_MERGE_RATIO * getDiskReadCacheFlushSeconds(state, normalDiskBits)
 }
 
-// UI mirror of enableAutoMerge's own gate — whether sacrificing the output entity right now would
-// actually unlock automation for this tier boundary.
-const isAutoMergeUnlockAvailable = (state, outputField, autoFlagField) =>
-  !(state.intro?.[autoFlagField] ?? false) && (state.intro?.[outputField] ?? 0) >= COMPUTE_ENTITY_CAP
-
-// A same-reference no-op below isAutoMergeUnlockAvailable's own gate (already enabled, or fewer
-// than COMPUTE_ENTITY_CAP of the output entity currently held). Sacrifices exactly
-// COMPUTE_ENTITY_CAP (10) of the output entity — NOT the field's entire live count. The output
-// entity can independently hold up to COMPUTE_ENTITY_AUTO_MERGE_CAP (18) once ITS OWN outbound
-// boundary already has auto-merge unlocked (its gradually-filling reserve, see
-// getComputeReserveHeld); zeroing the whole field here would silently destroy that reserve
-// progress the instant a player unlocks the boundary BELOW it. Subtracting only the flat 10-unit
-// cost leaves any such excess intact.
-const enableAutoMerge = (outputField, autoFlagField) => state => {
-  if (!isAutoMergeUnlockAvailable(state, outputField, autoFlagField)) return state
-  return {
-    ...state,
-    intro: {
-      ...state.intro,
-      [outputField]: (state.intro?.[outputField] ?? 0) - COMPUTE_ENTITY_CAP,
-      [autoFlagField]: true,
-    },
-  }
-}
-
-// Legacy post-unlock instant-merge entry points also retire. Keep them inert so stale controls
-// cannot spend Cells, including while Auto-charge is paused.
-const startRetiredManualMerge = state => state
-export const isComputeMergeStartAvailableAtBoundary = () => false
-
-// One block per tier boundary, lowest first — every export below (tickAutoMerge*/enableAutoMerge*/
-// isAutoMerge*UnlockAvailable/startCompute*Merge/isCompute*MergeStartAvailable) follows the exact
-// same 5-export shape, differing only in which intro fields/boundary index it closes over, so the
-// 9 boundaries stay uniform even though ES module exports must be individually named.
+// Bind the pure merge transitions to the app-side live Bandwidth duration.
+const tickComputeMergeBoundary = createComputeMergeBoundaryTicker(getComputeMergeDurationSeconds)
 
 export const tickAutoMergeCoresIntoNode = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeCores', 'computeNodes', 'autoMergeCoresIntoNode', 'computeCoresMergeRemainingSeconds', 0)
-export const enableAutoMergeCoresIntoNode = enableAutoMerge('computeNodes', 'autoMergeCoresIntoNode')
-export const isAutoMergeCoresIntoNodeUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeNodes', 'autoMergeCoresIntoNode')
-export const startComputeCoresMerge = startRetiredManualMerge
-export const isComputeCoresMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
-
 export const tickAutoMergeNodesIntoCluster = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeNodes', 'computeClusters', 'autoMergeNodesIntoCluster', 'computeNodesMergeRemainingSeconds', 1)
-export const enableAutoMergeNodesIntoCluster = enableAutoMerge('computeClusters', 'autoMergeNodesIntoCluster')
-export const isAutoMergeNodesIntoClusterUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeClusters', 'autoMergeNodesIntoCluster')
-export const startComputeNodesMerge = startRetiredManualMerge
-export const isComputeNodesMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
-
 export const tickAutoMergeClustersIntoNetwork = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeClusters', 'computeNetworks', 'autoMergeClustersIntoNetwork', 'computeClustersMergeRemainingSeconds', 2)
-export const enableAutoMergeClustersIntoNetwork = enableAutoMerge('computeNetworks', 'autoMergeClustersIntoNetwork')
-export const isAutoMergeClustersIntoNetworkUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeNetworks', 'autoMergeClustersIntoNetwork')
-export const startComputeClustersMerge = startRetiredManualMerge
-export const isComputeClustersMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
-
 export const tickAutoMergeNetworksIntoGrid = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeNetworks', 'computeGrids', 'autoMergeNetworksIntoGrid', 'computeNetworksMergeRemainingSeconds', 3)
-export const enableAutoMergeNetworksIntoGrid = enableAutoMerge('computeGrids', 'autoMergeNetworksIntoGrid')
-export const isAutoMergeNetworksIntoGridUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeGrids', 'autoMergeNetworksIntoGrid')
-export const startComputeNetworksMerge = startRetiredManualMerge
-export const isComputeNetworksMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
-
 export const tickAutoMergeGridsIntoFabric = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeGrids', 'computeFabrics', 'autoMergeGridsIntoFabric', 'computeGridsMergeRemainingSeconds', 4)
-export const enableAutoMergeGridsIntoFabric = enableAutoMerge('computeFabrics', 'autoMergeGridsIntoFabric')
-export const isAutoMergeGridsIntoFabricUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeFabrics', 'autoMergeGridsIntoFabric')
-export const startComputeGridsMerge = startRetiredManualMerge
-export const isComputeGridsMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
-
 export const tickAutoMergeFabricsIntoCloud = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeFabrics', 'computeClouds', 'autoMergeFabricsIntoCloud', 'computeFabricsMergeRemainingSeconds', 5)
-export const enableAutoMergeFabricsIntoCloud = enableAutoMerge('computeClouds', 'autoMergeFabricsIntoCloud')
-export const isAutoMergeFabricsIntoCloudUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeClouds', 'autoMergeFabricsIntoCloud')
-export const startComputeFabricsMerge = startRetiredManualMerge
-export const isComputeFabricsMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
-
 export const tickAutoMergeCloudsIntoDatacenter = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeClouds', 'computeDatacenters', 'autoMergeCloudsIntoDatacenter', 'computeCloudsMergeRemainingSeconds', 6)
-export const enableAutoMergeCloudsIntoDatacenter = enableAutoMerge('computeDatacenters', 'autoMergeCloudsIntoDatacenter')
-export const isAutoMergeCloudsIntoDatacenterUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeDatacenters', 'autoMergeCloudsIntoDatacenter')
-export const startComputeCloudsMerge = startRetiredManualMerge
-export const isComputeCloudsMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
-
 export const tickAutoMergeDatacentersIntoSupercomputer = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeDatacenters', 'computeSupercomputers', 'autoMergeDatacentersIntoSupercomputer', 'computeDatacentersMergeRemainingSeconds', 7)
-export const enableAutoMergeDatacentersIntoSupercomputer = enableAutoMerge('computeSupercomputers', 'autoMergeDatacentersIntoSupercomputer')
-export const isAutoMergeDatacentersIntoSupercomputerUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeSupercomputers', 'autoMergeDatacentersIntoSupercomputer')
-export const startComputeDatacentersMerge = startRetiredManualMerge
-export const isComputeDatacentersMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
-
 export const tickAutoMergeSupercomputersIntoMegacomputer = elapsedSeconds => tickComputeMergeBoundary(elapsedSeconds, 'computeSupercomputers', 'computeMegacomputers', 'autoMergeSupercomputersIntoMegacomputer', 'computeSupercomputersMergeRemainingSeconds', 8)
-export const enableAutoMergeSupercomputersIntoMegacomputer = enableAutoMerge('computeMegacomputers', 'autoMergeSupercomputersIntoMegacomputer')
-export const isAutoMergeSupercomputersIntoMegacomputerUnlockAvailable = state => isAutoMergeUnlockAvailable(state, 'computeMegacomputers', 'autoMergeSupercomputersIntoMegacomputer')
-export const startComputeSupercomputersMerge = startRetiredManualMerge
-export const isComputeSupercomputersMergeStartAvailable = isComputeMergeStartAvailableAtBoundary
 
 // Every tickAutoMerge* above, lowest tier first — tickGame reduces state through this array,
 // each called with the tick's own elapsedSeconds, in order so a single tick can cascade both

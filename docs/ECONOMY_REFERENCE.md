@@ -745,6 +745,10 @@ after the permanent 1 KB unlock.
 
 #### Compute Cores / Nodes (Power)
 
+The pure Power ladder metadata, capacities, Charger and timed-reserve transitions are owned by
+`packages/tens-engine/src/compute/`; the app retains its live Bandwidth-derived duration and
+ordered tick orchestration. Existing mechanics and save fields are unchanged.
+
 9. **Compute Cores/Nodes** (`intro.computeCores`/`intro.computeCoresEverEarned`/`intro.computeNodes`,
    all PERMANENT, carried over every real Prestige exactly like the Byte generator/Disks above) —
    earlier versions of this mechanic gated conversion on every Disk array size being built and full

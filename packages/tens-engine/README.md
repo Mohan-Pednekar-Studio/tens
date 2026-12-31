@@ -133,3 +133,17 @@ changes. App import names and object/Set identities are unchanged. Source-derive
 fixtures use exact pre-extraction `cf0182ac661a35ee6f333e428c20a7533c5d8aa7`
 run-state selectors and transitions (private original functions were exposed
 only in a temporary baseline test copy, not the app).
+
+## Power merge and Charger transitions
+
+The shared Cell-to-Fusion ladder and nine merge-boundary metadata objects
+live in `./compute/merge-rules`. `./compute/merge-transitions` owns capacity,
+reserve/Charger queries, legacy Charge settlement, manual Charger construction
+and unlocks, and timed reserve starts/settlement. The timed boundary factory
+accepts only the existing live-duration calculation; the app binds its own
+Bandwidth and normal-disk/cache duration, retaining the exact named tick
+wrappers and cascading tick order. No independent clock or provider is read.
+All legacy state keys, registry identities, no-op identities and formulas
+remain unchanged. Golden vectors from exact pre-extraction
+`57f0ddb5f20f438609ae870a746329714742c643` exercise all nine boundaries, including
+the real app duration as an explicit input for independent Node tests.

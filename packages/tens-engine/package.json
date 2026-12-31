@@ -23,7 +23,9 @@
     "./economy/currency-rules": "./src/economy/currencyRules.js",
     "./challenges/definitions": "./src/challenges/challengeDefinitions.js",
     "./challenges/rules": "./src/challenges/challengeRules.js",
-    "./challenges/transitions": "./src/challenges/challengeTransitions.js"
+    "./challenges/transitions": "./src/challenges/challengeTransitions.js",
+    "./compute/merge-rules": "./src/compute/mergeRules.js",
+    "./compute/merge-transitions": "./src/compute/mergeTransitions.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"
