@@ -130,14 +130,8 @@ export const ACHIEVEMENT_GROUPS = [
 // thresholds, so a save past a trigger earns it on load). Mandatory per definition (test-enforced): `group`, the witty
 // `name`, `short` (requirement) and `shortBonus` (reward; `bonus` adds the full text). `trigger` (long requirement) is optional.
 const TIER_ACHIEVEMENT_NAMES = ['Kilo-what?', 'Mega bite', 'Giga-what now', 'Tera-fying', 'Peta-fied', 'Exa-ggerated', 'Zetta slow', 'Yotta be kidding me', 'Ronna-way process', 'Quetta while']
-// Distinct pools that must have been compacted for each Reclamation level (the last is every pool).
-export const RECLAMATION_POOL_THRESHOLDS = [1, 3, 6, 8, TIER_DEFINITIONS.length] // last = every pool (one Data Lake / Storage pool per tier)
-// Per-level rewards, derived from the number of distinct pools compacted (engine.js getReclamationLevel), so they apply
-// the moment a pool is compacted. `arrayStepGain`: the share of the remaining gap to 1.0 that each within-pool disk-size
-// step closes when that step has no Compact Pool upgrade (base 1%; the level's value replaces it, not stacks).
-// `lakeSpeed`: added to every Data Lake's speed multiplier (a fraction of its pool's Bandwidth, like the +0.1 per flush).
-// `syncedBitrate` (the grand reward): Bitrate always matches Capacity — the separate Upgrade Bitrate disappears and one Upgrade does both.
-export const RECLAMATION_LEVEL_REWARDS = [{ arrayStepGain: 0.02 }, { arrayStepGain: 0.03 }, { lakeSpeed: 0.05 }, { lakeSpeed: 0.05 }, { syncedBitrate: true }]
+import { RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS } from '../../packages/tens-engine/src/storage/foundryBitrateRules.js'
+export { RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS } from '../../packages/tens-engine/src/storage/foundryBitrateRules.js'
 const formatReclamationPercent = fraction => `${Math.round(fraction * 1000) / 10}%`
 // Short + full player text for one level's reward (a level may carry several rewards).
 const describeReclamationReward = ({ arrayStepGain, lakeSpeed, syncedBitrate }) => {
@@ -171,10 +165,8 @@ const describeReclamationReward = ({ arrayStepGain, lakeSpeed, syncedBitrate }) 
 export const BUY_MAX_ACHIEVEMENT_ID = 'buyMaxRush'
 export const BUY_MAX_RUSH_CLICKS = 10
 export const BUY_MAX_RUSH_WINDOW_MS = 1000
-// Bitrate scale: Speed = (basis in Bytes) ^ exponent × 2^gainLevel bits/s. A fresh save starts at gain level 0 — 1 bit/s for the
-// first combined Byte — and each Bitrate-gain achievement (Capacity reaching 10 / 100 / 1000 B) doubles it, reaching the
-// full 8 bits (1 Byte) per root-Byte by 1 KB, i.e. the sqrt(Bytes) B/s pacing the rest of the game is built on.
-export const BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS = [10, 100, 1000].map(bytes => bytes * BITS_PER_BYTE)
+import { BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS } from '../../packages/tens-engine/src/storage/foundryBitrateRules.js'
+export { BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS } from '../../packages/tens-engine/src/storage/foundryBitrateRules.js'
 // Base Ping values that achievement rewards change (read the live value through getAchievementEffect in engine.js):
 // the Storage consumer bonus one Ping adds and its fade per second.
 export const FILL_MULTIPLIER_TAP_BONUS_PERCENT = 5
@@ -420,9 +412,7 @@ export const INTRO_BITRATE_UPGRADE_SECONDS = 6
 // Each Upgrade Capacity multiplies by this, so Capacity is always a power of ten Bytes (1 B → 10 B → 100 B → 1 KB …),
 // and costs the Capacity you had. See getNextIntroCapacity in engine.js.
 export const INTRO_CAPACITY_STEP = 10
-// Each Upgrade Bitrate multiplies the binary Bitrate basis by this (1, 4, 16, 64, 256 B, 1 KiB …), so Speed, its
-// square root, doubles (1, 2, 4, 8 B/s …). It costs the SI counterpart of twice the basis (2, 8, 32, 125, 500 B …).
-export const INTRO_BITRATE_BASIS_STEP = 4
+export { INTRO_BITRATE_BASIS_STEP } from '../../packages/tens-engine/src/storage/foundryBitrateRules.js'
 // Kilobytes output multiplier for the first Factory run only: it ends at the first Scale Up (see isFirstFactoryRun).
 export const FIRST_RUN_PRODUCTION_MULTIPLIER = 10
 // Sizes and costs step in 1 KB = 1,000 Bytes; data rates step in 1 KiB/s = 1,024 Bytes per second.
@@ -477,18 +467,7 @@ export const getStoragePoolMemoryBounds = (poolIndex = 1) => {
     endBits: (BITS_PER_BYTE / DISK_BUILD_COST_MULTIPLIER) * (POOL_CAPACITY_SI_STEP ** (index + 1)),
   }
 }
-// Data Stream Speed is DERIVED from the Speed basis (see getIntroProductionRate in engine.js), not
-// independently priced: Speed = (basis in Bytes) ^ exponent B/s, and the basis can never exceed
-// Capacity, so base Speed <= Capacity ^ exponent. The exponent (getDataStreamSpeedExponent in engine.js)
-// starts at DATA_STREAM_SPEED_EXPONENT_BASE. Every new Storage pool closes 10% of the remaining
-// gap to 1.0. Within each pool, disk sizes initially close 10% of the gap to the *next pool's*
-// exponent (equivalent to retaining 99% of the gap to 1.0 per array step). The first two
-// successful Compact Pool resets permanently upgrade that pool's respective array steps to
-// close 10% of the gap to 1.0 instead. See getDataStreamSpeedExponent in engine.js.
-// Pool Bandwidth is capped by Capacity ^ the same exponent. At the starting Capacity (1 Byte) Speed is exactly 1 Byte/sec
-// (8 bits/sec), matching a manual tap's own base amount (see tapIntroBit/getIntroProductionRate).
-export const DATA_STREAM_SPEED_EXPONENT_BASE = 0.5
-export const DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED = 0.9
+export { DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED } from '../../packages/tens-engine/src/storage/foundryBitrateRules.js'
 // One-time cost, in bits, to combine your first 8 tapped bits into the Byte generator (see
 // combineIntroByte in engine.js) — equal to the starting capacity, since that's exactly how many
 // bits tapping alone can hold before the Byte exists to start producing more.

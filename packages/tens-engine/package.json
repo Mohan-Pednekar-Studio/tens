@@ -40,7 +40,9 @@
     "./state/offline-rules": "./src/state/offlineRules.js",
     "./state/offline-policy": "./src/state/offlinePolicy.js",
     "./economy/tier-tickspeed-rules": "./src/economy/tierTickspeedRules.js",
-    "./economy/tier-tickspeed": "./src/economy/tierTickspeed.js"
+    "./economy/tier-tickspeed": "./src/economy/tierTickspeed.js",
+    "./storage/foundry-bitrate-rules": "./src/storage/foundryBitrateRules.js",
+    "./storage/foundry-bitrate": "./src/storage/foundryBitrate.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"
