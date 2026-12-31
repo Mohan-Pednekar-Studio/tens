@@ -1,0 +1,76 @@
+# Dormant deterministic source separation only. No callers or schedules yet.
+# A separately reviewed issue-maintenance caller must replace the old agent
+# workflow's duplicate hygiene calls before enabling writes.
+name: Deterministic issue hygiene
+on:
+  workflow_call:
+    inputs:
+      enabled:
+        description: Explicit reviewed deterministic maintenance enable
+        type: boolean
+        default: false
+      apply:
+        description: Explicit reviewed issue writes; default is read-only dry-run
+        type: boolean
+        default: false
+      expected-sha:
+        description: Exact protected caller source SHA
+        type: string
+        required: true
+permissions: {}
+concurrency:
+  group: deterministic-issue-hygiene-${{ github.repository }}
+  cancel-in-progress: false
+jobs:
+  dry-run:
+    if: >-
+      inputs.enabled && !inputs.apply &&
+      github.repository == 'Mohan-Pednekar-Studio/tens' &&
+      github.repository_id == '342028987' &&
+      github.ref == 'refs/heads/main' &&
+      github.workflow_ref == 'Mohan-Pednekar-Studio/tens/.github/workflows/issue-maintenance.yml@refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+      inputs.expected-sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact current source
+        env:
+          EXPECTED_SHA: ${{ inputs.expected-sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          main_ref=$(git ls-remote https://github.com/Mohan-Pednekar-Studio/tens.git refs/heads/main)
+          test "$main_ref" = "$EXPECTED_SHA"$'\trefs/heads/main'
+          test -x scripts/backlog-issue-hygiene.sh
+          test -x scripts/epic-407-issue-hygiene.sh
+          test -x scripts/sync-release-milestones.sh
+      - name: Preview existing issue and milestone rules without writes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Mohan-Pednekar-Studio/tens
+          GH_HOST: github.com
+          GH_PROMPT_DISABLED: '1'
+          GH_NO_UPDATE_NOTIFIER: '1'
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN"
+          # Backlog hygiene already invokes the epic-specific rules.
+          node scripts/issue-hygiene-read-guard.mjs
+  apply:
+    if: inputs.enabled && inputs.apply
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Reject writes until separate protected migration
+        run: |
+          echo "::error::Issue-writing mode deliberately unavailable; a reviewed guarded writer and removal of duplicate legacy writes are required."
+          exit 1
