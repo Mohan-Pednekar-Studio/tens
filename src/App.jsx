@@ -22,7 +22,7 @@ import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, COMPUTE_MERGE_BOUNDARIES, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS, TIER_DEFINITIONS } from 'game/layers'
 import { useResetConfirmation } from 'components/ResetConfirmation'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
-import AppNav, { UtilityNav } from 'components/AppNav'
+import AppNav from 'components/AppNav'
 import { useNavigationStyle } from 'components/AppNav/preference'
 import NotchCurrencies from 'components/NotchCurrencies'
 import { useNotchShoulders } from 'pages/MainPage/balancesLayout'
@@ -915,11 +915,7 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
               )}
             </SandboxBar>
           )}
-          utilityNavigation={!rail && !minuteRoundActive && (
-            <ScopedThemeProvider theme={currentPage === 'darkweb' ? withDarkWebColors : keepTheme}>
-              <UtilityNav currentPage={currentPage} onNavigate={navigate} showDev={showDev} />
-            </ScopedThemeProvider>
-          )}
+          utilities={rail || minuteRoundActive ? null : { currentPage, onNavigate: navigate, showDev }}
           navigation={!minuteRoundActive && (
             <ScopedThemeProvider theme={currentPage === 'darkweb' ? withDarkWebColors : keepTheme}>
               <AppNav

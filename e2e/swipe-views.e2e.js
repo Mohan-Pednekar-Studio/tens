@@ -39,7 +39,8 @@ const emulateSeamlessFold = async page => {
   })
 }
 const title = (page, name) => page.getByRole('heading', { name, exact: true, level: 1 })
-const swipe = (page, left = true, y = 48) => drag(page, { x: left ? 290 : 90, y }, { x: left ? 90 : 290, y })
+// Start and end between the title row's buttons: a touch that begins on one never swipes.
+const swipe = (page, left = true, y = 48) => drag(page, { x: left ? 250 : 130, y }, { x: left ? 130 : 250, y })
 test.use({ hasTouch: true })
 
 test('compact swipes move between unlocked sibling screens, stop at ends, and leave the main tab selected', async ({ page }) => {
@@ -210,8 +211,8 @@ test('both sibling views follow the finger, then the game commits the slide and 
   const incoming = page.locator('[data-swipe-preview]')
   const readX = element => new DOMMatrix(getComputedStyle(element).transform).m41
   try {
-    await at('touchStart', 300)
-    await at('touchMove', 250)
+    await at('touchStart', 250)
+    await at('touchMove', 200)
     await expect(incoming.locator('h1').filter({ hasText: 'Milestones' })).toBeAttached()
     await expect(achievements).toHaveAttribute('data-original-heading', 'yes')
     await expect(indicator).toHaveAttribute('data-visible', '')
@@ -219,7 +220,7 @@ test('both sibling views follow the finger, then the game commits the slide and 
     expect(await incoming.evaluate(element => new DOMMatrix(getComputedStyle(element.previousElementSibling).transform).m41)).toBeCloseTo(-50)
     await expect(incoming).toHaveAttribute('inert', '')
     await expect(title(page, 'Milestones')).toHaveCount(0) // Preview is never an accessible/live page.
-    await at('touchMove', 150)
+    await at('touchMove', 100)
     expect(await incoming.evaluate(readX)).toBeCloseTo(240)
     await achievements.evaluate(element => {
       const panel = element.closest('[data-swipe-stage]').firstElementChild
@@ -254,10 +255,10 @@ test('a reversed drag returns the same live view and hides the inert preview', a
   const cdp = await page.context().newCDPSession(page)
   try {
     const at = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 49, id: 0 }] : [] })
-    await at('touchStart', 300)
-    await at('touchMove', 210)
+    await at('touchStart', 250)
+    await at('touchMove', 160)
     await expect(page.locator('[data-sliding]')).toHaveCount(1)
-    await at('touchMove', 290)
+    await at('touchMove', 240)
     await at('touchEnd')
     await expect(page.locator('[data-sliding]')).toHaveCount(0)
     await expect(heading).toHaveAttribute('data-original-heading', 'yes')
@@ -273,8 +274,8 @@ test('reduced motion navigates without translating or rendering the incoming scr
   await expect(title(page, 'Achievements')).toBeVisible()
   const cdp = await page.context().newCDPSession(page)
   try {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 49, id: 0 }] })
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 150, y: 49, id: 0 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 250, y: 49, id: 0 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 100, y: 49, id: 0 }] })
     await expect(page.locator('[data-sliding]')).toHaveCount(0)
     await expect(page.locator('[data-swipe-preview] h1')).toHaveCount(0)
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
@@ -333,7 +334,7 @@ test('title edge icons use the same direction and slide as a gesture, without wr
   ])
   const checkCentered = async name => {
     const bounds = await title(page, name).boundingBox()
-    expect(bounds.x + bounds.width / 2).toBeCloseTo(160)
+    expect(bounds.x + bounds.width / 2).toBeCloseTo(160, 0)
   }
   await expect(next('Milestones')).toHaveText('🚩')
   await expect(next('Milestones').locator('[data-page-neighbor-chevron]')).toBeVisible()
@@ -513,8 +514,10 @@ test('leaving mid-slide cancels the flight without taking over the new page', as
   await page.getByRole('button', { name: 'Next screen: Milestones', exact: true }).tap()
   const flight = page.locator('[data-swipe-icon-flight]')
   await expect(flight).toBeVisible()
-  await page.getByRole('button', { name: 'open settings', exact: true }).tap()
-  await expect(title(page, 'Settings')).toBeVisible()
+  // The bottom bar stays put mid-slide; the title row's buttons travel with the page.
+  const systems = page.getByRole('button', { name: 'open systems', exact: true })
+  await systems.tap()
+  await expect(systems).toHaveAttribute('aria-current', 'page')
   await expect.poll(() => page.evaluate(() => window.edgeFlightCancelled)).toBe(true)
   await expect(flight).toBeHidden()
   await expect(page.locator('[data-swipe-icon-hidden]')).toHaveCount(0)

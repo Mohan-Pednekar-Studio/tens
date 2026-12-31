@@ -139,3 +139,12 @@ export async function dismissStartupAchievementToasts(page, { quietMs = 0 } = {}
     await next.click()
   }
 }
+
+// Compact screens with their own "?" (How it works) link the Manual from inside it.
+export async function openManual(page) {
+  const direct = page.getByRole('button', { name: 'open manual', exact: true })
+  const help = page.getByRole('button', { name: 'How it works', exact: true })
+  await expect(direct.or(help).first()).toBeVisible()
+  if (!await direct.isVisible()) await help.click()
+  await direct.click()
+}

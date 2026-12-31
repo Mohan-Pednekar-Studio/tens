@@ -1,4 +1,5 @@
 import { AttentionDot } from 'components/AppNav/AttentionDot'
+import { NAV_UTILITIES } from 'components/AppNav/groups'
 import Button, { VisuallyHidden } from 'components/Button'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
 import { createContext, useCallback, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
@@ -57,6 +58,35 @@ const TitleRow = styled.div`
 
   > h1 { grid-column: 2; grid-row: 1; }
   ${p => p.$wide && '> button, > div > button { width: 36px; }'}
+
+  /* Compact layouts: settings and help sit at the two ends of the title's own row. */
+  ${p => p.$utility && css`
+    grid-template-columns: minmax(${p.$neighbors ? 88 : 44}px, 1fr) minmax(0, auto) minmax(${p.$neighbors ? 88 : 44}px, 1fr);
+    margin-inline: -0.5rem;
+    /* The 44px row is taller than the title, so give back a little of the gap below it. */
+    margin-bottom: -2px;
+    width: calc(100% + 1rem);
+
+    > h1 { font-size: clamp(1.1rem, 5vw, 1.5rem); letter-spacing: 0.02em; }
+
+    @media (max-width: 359px) {
+      grid-template-columns: minmax(${p.$neighbors ? 80 : 44}px, 1fr) minmax(0, auto) minmax(${p.$neighbors ? 80 : 44}px, 1fr);
+      > h1 { font-size: 1rem; }
+      > div > [data-page-neighbor] { width: 36px; }
+    }
+  `}
+`
+
+// One end of a compact title row: page arrows stay at the screen edges (the swipe icon flies in
+// from there), with the utility button just inside.
+const TitleSide = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: ${p => p.$start ? 'flex-start' : 'flex-end'};
+  grid-column: ${p => p.$start ? 1 : 3};
+  grid-row: 1;
+
+  > [data-page-neighbor] { width: 44px; }
 `
 
 const NeighborButton = styled.button`
@@ -174,11 +204,11 @@ const HelpButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 32px;
+  flex: 0 0 ${p => p.$utility ? 44 : 32}px;
   font: inherit;
   height: 44px;
   padding: 0;
-  width: 32px;
+  width: ${p => p.$utility ? 44 : 32}px;
 
   > span {
     border: 1.5px solid currentColor;
@@ -192,6 +222,7 @@ const HelpButton = styled.button`
     line-height: 1;
   }
   &:hover, &[aria-expanded='true'] { color: ${p => p.theme.color.text}; }
+  &[aria-current='page'] { color: ${p => p.theme.color.accent}; }
   &:focus-visible { outline: 2px solid ${p => p.theme.color.accent}; outline-offset: -2px; }
 `
 
@@ -210,6 +241,11 @@ const HelpRow = styled.div`
   width: 100%;
 `
 
+const ManualLink = styled(Button)`
+  margin-top: 0.6rem;
+  width: 100%;
+`
+
 const HelpList = styled.dl`
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -220,14 +256,14 @@ const HelpList = styled.dl`
   dd { margin: 0; color: ${props => props.theme.color.textMuted}; }
 `
 
-const PageHelp = ({ items }) => {
+const PageHelp = ({ items, utility = false, onOpenManual }) => {
   const [open, setOpen] = useState(false)
   const buttonRef = useRef(null)
   const id = useId()
   const close = useCallback(() => setOpen(false), [])
   return (
     <>
-      <HelpButton ref={buttonRef} type="button" aria-label="How it works" title="How it works" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(value => !value)}>
+      <HelpButton ref={buttonRef} type="button" $utility={utility} data-utility={utility ? 'help' : undefined} aria-label="How it works" title="How it works" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(value => !value)}>
         <span aria-hidden="true">?</span>
       </HelpButton>
       {open && (
@@ -235,11 +271,50 @@ const PageHelp = ({ items }) => {
           <HelpList>
             {items.map(([term, text]) => [<dt key={`${term}-term`}>{term}</dt>, <dd key={`${term}-text`}>{text}</dd>])}
           </HelpList>
+          {onOpenManual && <ManualLink type="button" variant="neutral" aria-label="open manual" onClick={event => { close(); onOpenManual(event) }}>Open Manual</ManualLink>}
         </SpeedDetailsPopover>
       )}
     </>
   )
 }
+
+// Compact layouts provide this; headers then carry the utility buttons. Wide layouts keep them in the rail.
+export const PageUtilityContext = createContext(null)
+
+const UTILITY = Object.fromEntries(NAV_UTILITIES.map(item => [item.id, item]))
+
+// A keyboard or assistive-tech activation unmounts the header holding the button, so the destination's
+// matching button takes focus once it mounts.
+let utilityLanding = null
+
+const Utility = ({ id, currentPage, onNavigate }) => {
+  const item = UTILITY[id]
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    if (utilityLanding !== id || currentPage !== id) return
+    utilityLanding = null
+    if (document.activeElement === document.body) ref.current.focus({ preventScroll: true })
+  })
+  return (
+    <HelpButton ref={ref} type="button" $utility data-utility={id} aria-label={item.ariaLabel} title={item.label}
+      aria-current={currentPage === id ? 'page' : undefined}
+      onClick={event => { utilityLanding = event.detail === 0 ? id : null; onNavigate(id) }}>
+      <span aria-hidden="true">{item.icon}</span>
+    </HelpButton>
+  )
+}
+
+// Dev Mode (internal builds only) is offered beside the gear on Settings and itself, so it never
+// narrows any other screen's title.
+const StartUtilities = ({ utilities }) => <>
+  <Utility id="settings" {...utilities} />
+  {utilities.showDev && ['settings', 'dev'].includes(utilities.currentPage) && <Utility id="dev" {...utilities} />}
+</>
+
+// One "?" per screen: the screen's own "How it works" (which links to the Manual), else the Manual.
+const EndUtility = ({ utilities, help }) => help
+  ? <PageHelp utility items={help} onOpenManual={event => { utilityLanding = event.detail === 0 ? 'info' : null; utilities.onNavigate('info') }} />
+  : <Utility id="info" {...utilities} />
 
 /**
  * @param {object} props
@@ -253,6 +328,7 @@ const PageHeader = ({ title, icon, hidden = false, children, iconAction, help })
   const nested = useContext(NestedPageContext)
   const inheritedIcon = useContext(PageIconContext)
   const neighbors = useContext(PageNeighborContext)
+  const utilities = useContext(PageUtilityContext)
   const titleRef = useRef(null)
   const focusSource = neighbors?.focusSource
   const clearFocus = neighbors?.clearFocus
@@ -276,7 +352,8 @@ const PageHeader = ({ title, icon, hidden = false, children, iconAction, help })
   }
   // A standalone compact view still needs to identify itself when a status bar appears:
   // its fixed group tab cannot identify this screen in place of the header.
-  if (hidden && !inheritedIcon) {
+  // With utility buttons the title row exists anyway, so the title stays visible in it.
+  if (hidden && !inheritedIcon && !utilities) {
     const hiddenTitle = <VisuallyHidden as="h1">{title}</VisuallyHidden>
     return help ? <HelpRow>{hiddenTitle}<PageHelp items={help} /></HelpRow> : hiddenTitle
   }
@@ -293,6 +370,24 @@ const PageHeader = ({ title, icon, hidden = false, children, iconAction, help })
     </PageTitle>
   )
   const hasNeighbors = Boolean(neighbors?.previous?.icon || neighbors?.next?.icon)
+  if (utilities) {
+    return (
+      <Header>
+        <TitleRow $utility $neighbors={hasNeighbors}>
+          <TitleSide $start>
+            {hasNeighbors && <Neighbor page={neighbors.previous} previous onNavigate={neighbors.onNavigate} attention={neighbors.previousAttention} />}
+            <StartUtilities utilities={utilities} />
+          </TitleSide>
+          {heading}
+          <TitleSide>
+            <EndUtility utilities={utilities} help={help} />
+            {hasNeighbors && <Neighbor page={neighbors.next} onNavigate={neighbors.onNavigate} attention={neighbors.nextAttention} />}
+          </TitleSide>
+        </TitleRow>
+        {children}
+      </Header>
+    )
+  }
   return (
     <Header>
       {hasNeighbors || help ? (

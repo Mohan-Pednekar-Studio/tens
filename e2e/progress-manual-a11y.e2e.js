@@ -1,4 +1,4 @@
-import { expect, test } from './player-test.js'
+import { expect, test, openManual as clickManual } from './player-test.js'
 import { createInitialGameState, detectAchievements } from '../src/game/engine.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 
@@ -53,8 +53,7 @@ test('Progress groups and Stats sections have touch-sized headers and preserve k
 test('Manual search counts only visible topics and nested disclosures are touch-sized', async ({ page }) => {
   await page.setViewportSize({ width: 430, height: 932 })
   await load(page)
-  const tools = page.getByRole('button', { name: 'open manual', exact: true })
-  await tools.click()
+  await clickManual(page)
 
   const search = page.getByRole('searchbox', { name: 'Search unlocked topics' })
   await search.fill('bitrate')
@@ -92,8 +91,7 @@ test('an achievement’s Manual link moves focus to its exact matching entry', a
 test('the hidden Manual shortcut opens the first unlocked hit without changing ordinary search', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await load(page)
-  const tools = page.getByRole('button', { name: 'open manual', exact: true })
-  await tools.click()
+  await clickManual(page)
   const search = page.getByRole('searchbox', { name: 'Search unlocked topics' })
   const status = page.getByRole('status').filter({ hasText: /unlocked topic/ })
   const firstTopic = page.getByRole('button', { name: 'Overview topic', exact: true })
