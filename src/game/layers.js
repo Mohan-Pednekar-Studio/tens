@@ -595,17 +595,8 @@ export const INTRO_DISK_UNLOCK_CAPACITY = BITS_PER_BYTE * MEMORY_UNIT_STEP
 // sum to the full cost above. Paying in passes rather than the full lump sum means a pool's buffer
 // only ever needs to hold one pass at a time, not the whole build cost at once.
 export const DISK_BUILD_COST_MULTIPLIER = 10
-// Smallest buildable Disk size, in bits — 1 KB Byte-accurate (same face value tier01's own level-1
-// unit cost × BITS_PER_BYTE). See getDiskLadderSizeBits / getDiskSize in engine.js.
-export const DISK_LADDER_BASE_SIZE_BITS = BITS_PER_BYTE * 1000
-// Each ladder step multiplies the previous size by this — the pure formula covers every
-// Byte-scale power-of-ten size with no gaps (1 KB → 10 KB → 100 KB → 1 MB → 10 MB → …, issue #368,
-// fixing an earlier ladder that walked tier01's level-cost sequence instead and skipped sizes
-// whenever cost-epoch exponents jumped — 100 KB → 10 MB, never 1 MB). `getDiskSize` (engine.js)
-// only actually WALKS this formula up to getMaxActiveDiskLadderStep(state) in engine.js — three
-// sizes per currently-unlocked storage pool, with each newly unlocked pool extending the active
-// ladder by another 1/10/100 × tier of disk sizes.
-export const DISK_LADDER_SIZE_MULTIPLIER = 10
+export { DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER } from '../../packages/tens-engine/src/storage/dataLakeRules.js'
+
 // How many disks must ever be built at the current ladder size before getDiskSize advances to the
 // next (×DISK_LADDER_SIZE_MULTIPLIER) size. Driven by intro.disksBuiltTotal — cumulative, never
 // decremented by redeeming — so the ladder only ever advances. Deliberately decoupled from any
@@ -667,7 +658,7 @@ export const INTRO_COMPUTE_CORE_UNLOCK_CAPACITY = INTRO_CAPACITY_CAP_BITS
 // the same ratio via COMPUTE_MERGE_RATIO below instead (see issue #321). Both intro.computeCores
 // and intro.computeNodes are permanent counters, carried over every real
 // Prestige exactly like the Byte generator/Disks themselves — see purgeGame.
-export const COMPUTE_CORES_PER_NODE = 8
+export { COMPUTE_CORES_PER_NODE } from '../../packages/tens-engine/src/storage/dataLakeRules.js'
 export { COMPUTE_ENTITY_CAP, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_BOOST_TIER_FIELDS } from '../../packages/tens-engine/src/compute/mergeRules.js'
 
 // --- Byte Foundry Compute Boost --- see getComputeBoostMultiplier/activateComputeBoost/
@@ -751,18 +742,7 @@ export const COMPUTE_BOOST_MAX_STACKS = 10
 // before any ×10 slot, every ×10 slot before any ×100 slot — so "how many of each size are
 // currently full" is a pure function of the lake's own deposited total (see getDataLakeDiskCounts
 // in engine.js), the same way DiskArrayRow's own built/full counts are a pure function of state.
-export const DATA_LAKE_TIER_COUNT = 10
-export const DATA_LAKE_SUB_SIZES = [1, 10, 100]
-export const DATA_LAKE_SUB_SIZE_DISK_CAPS = [9, 9, 9]
-// Lakes alone have Tape Drives. Each Flush still adds the first drive's worth of capacity.
-export const DATA_LAKE_THOUSAND_SIZE = 1000
-export const DATA_LAKE_TAPE_DRIVE_SIZES = [DATA_LAKE_THOUSAND_SIZE, 10_000, 100_000]
-export const DATA_LAKE_CONSOLIDATION_SIZES = [...DATA_LAKE_SUB_SIZES, ...DATA_LAKE_TAPE_DRIVE_SIZES]
-export const DATA_LAKE_TIER_LABELS = ['KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB', 'RB', 'QB']
-export const DATA_LAKE_MAX_DISK_LADDER_STEP = DATA_LAKE_TIER_COUNT * DATA_LAKE_SUB_SIZES.length
-export const DATA_LAKE_CAPACITY_MAX_LEVEL = 3
-// Index i = capacity at capacityLevel i. Plain decade-power-of-10 ladder — see the comment above.
-export const DATA_LAKE_CAPACITY_BY_LEVEL = [1, 10, 100, 1000]
+export { DATA_LAKE_TIER_COUNT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_TAPE_DRIVE_SIZES, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_TIER_LABELS, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CAPACITY_BY_LEVEL } from '../../packages/tens-engine/src/storage/dataLakeRules.js'
 
 // --- Data Lake overflow feed --- see tickDataLakeOverflowFill in engine.js, folded into
 // tickPoolBufferFill. Once a pool's own local Memory buffer is completely full, its reserved

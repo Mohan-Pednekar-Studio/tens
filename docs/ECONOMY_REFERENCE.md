@@ -764,6 +764,10 @@ ordered tick orchestration. Existing mechanics and save fields are unchanged.
 
 #### Data Lakes
 
+Pure ladder geometry, denomination accounting, Booster payment and timed-transfer state are owned by
+`packages/tens-engine/src/storage/`; the app retains the unchanged live transfer rate, pool fill admission,
+auto-convert and capacity-upgrade orchestration. Existing mechanics and save fields are unchanged.
+
 #### Hierarchical lake disks
 
    **Hierarchical lake disks (#1087) — current mechanic; where the paragraphs below describe slot-by-slot

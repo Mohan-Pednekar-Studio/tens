@@ -25,7 +25,9 @@
     "./challenges/rules": "./src/challenges/challengeRules.js",
     "./challenges/transitions": "./src/challenges/challengeTransitions.js",
     "./compute/merge-rules": "./src/compute/mergeRules.js",
-    "./compute/merge-transitions": "./src/compute/mergeTransitions.js"
+    "./compute/merge-transitions": "./src/compute/mergeTransitions.js",
+    "./storage/data-lake-rules": "./src/storage/dataLakeRules.js",
+    "./storage/data-lake-transitions": "./src/storage/dataLakeTransitions.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"

@@ -147,3 +147,18 @@ All legacy state keys, registry identities, no-op identities and formulas
 remain unchanged. Golden vectors from exact pre-extraction
 `57f0ddb5f20f438609ae870a746329714742c643` exercise all nine boundaries, including
 the real app duration as an explicit input for independent Node tests.
+
+## Data Lake geometry, exact-payment and transfers
+
+The shared Disk/Lake ladder and capacity/denomination registry live in
+`./storage/data-lake-rules`; `./storage/data-lake-transitions` owns already-parsed
+Lake default state, tier projection, exact denomination payment, Booster
+purchase, paid-in-units accounting, buffer fill/overflow, and timed transfer
+state. The transfer ticker factory takes the existing live rate calculation:
+the app retains Storage pool Bandwidth/tap adjustment, manual fill precedence,
+auto-convert/production orchestration and capacity-upgrade admission. No
+independent clock, storage, provider, UI, payment or save-schema change.
+Existing registry/export identities remain shared. Source-derived cases from
+`23d7d463864ec79d25b7248fe65578ea9bd37613` exercise all ten lakes, smallest disks
+through Tape Drive consolidation, buffer and transfer accounting, and
+Booster cap/unlock/exact-payment rules.
