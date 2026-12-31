@@ -91,3 +91,13 @@ concerns. Golden tests replay all ten tier IDs, unknown/prototype-collision
 IDs, exact discrete cost exponents, bulk and block-size boundaries and overflow.
 The package's Node checks run independently; the assembled app's tests and
 Watch bundle validate their legacy import locations and existing behavior.
+
+## Eon/Kernel purchase contracts
+
+The exact Eon pricing, award, upgrade and auto-Hyperscaler purchase kernel is
+independent of the app's achievement gating, rate multipliers, formatting and
+Flops simulation. Existing Eon definition and index references are shared,
+including null-prototype behavior and per-level caps. The package tests use
+source-derived cost and state-transition vectors covering valid/unknown IDs,
+saturation, affordability, auto-purchase admission and no-op identity. Existing
+engine export names remain exact aliases, with no save format or policy change.

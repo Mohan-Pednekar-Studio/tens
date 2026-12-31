@@ -53,3 +53,19 @@ it('preserves legacy tier and engine consumer identities and exact tier-cost rul
   }
   for(const [level,expected] of tierGolden.blocks) expect(appEngine.getPurchaseBlockSize({purchaseLevels:{tier10:level,tier01:1001}})).toBe(expected)
 })
+
+import * as legacyMeta from './engine/metaProgression.js'
+import eonGolden from '../../packages/tens-engine/test/eons-baseline-vectors.json'
+
+it('maintains exact legacy Eon purchase interfaces and shared registry', () => {
+  for (const name of ['getEonsAwarded','getHyperscalerEonCost','canBuyHyperscaler','buyHyperscaler','getEonUpgradeLevel','getEonUpgradeCost','isEonUpgradeMaxed','canBuyEonUpgrade','buyEonUpgrade','canBuyAutoHyperscaler','buyAutoHyperscaler','setAutoHyperscalerEnabled','tickAutoHyperscaler']) {
+    expect(legacyMeta[name]).toBe(standalone[name])
+    expect(appEngine[name]).toBe(standalone[name])
+  }
+  for(const name of ['HYPERSCALER_EON_COST_BASE','HYPERSCALER_EON_COST_MULTIPLIER','EON_AMPLIFIER_AWARD_BASE','EON_UPGRADE_DEFINITIONS','EON_UPGRADE_BY_ID','AUTO_HYPERSCALER_EON_COST']) expect(appTierRules[name]).toBe(standalone[name])
+  for (const v of eonGolden.states) {
+    expect(appEngine.buyHyperscaler(v.state)).toEqual(v.hyperscaler)
+    expect(appEngine.tickAutoHyperscaler(v.state)).toEqual(v.autoTick)
+    for(const u of v.upgrades) expect(appEngine.buyEonUpgrade(u.id)(v.state)).toEqual(u.after)
+  }
+})
