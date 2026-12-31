@@ -2547,32 +2547,58 @@ test('no Global Accelerate panel appears before the second tier has ever been ow
   expect(screen.queryByLabelText(/^global accelerate panel$/i)).not.toBeInTheDocument()
 })
 
-test('an Enable Accelerate button appears at 1,000 Bytes and spends them to activate level 1', async () => {
-  const user = userEvent.setup()
-
+test('Enable Accelerate spends 1,000 Bytes, activates level 1 and earns the Tick tock speed reward on the next tick', () => {
+  // The first level starts at the base 1% step. The next simulation tick
+  // awards Tick tock (+10% of that step), so a real timer made the old
+  // assertion depend on whether 100ms had elapsed after buying.
+  vi.useFakeTimers()
   seedMainGameState({
     resources: { base: 8_000 },
   })
   render(<App />)
 
-  const globalTickspeedButton = screen.getByRole('button', { name: /enable accelerate for 1,000 b/i })
-  expect(globalTickspeedButton).toBeEnabled()
-
-  await user.click(globalTickspeedButton)
-
-  const upgradeButton = screen.getByRole('button', { name: /upgrade accelerate for 1e4 b/i })
-  expect(upgradeButton).toBeInTheDocument()
-  // The cumulative level/bonus shows only in the expanded description, never on the button
-  // itself or the heading — both stay compact regardless of level.
-  expect(upgradeButton).not.toHaveTextContent(/\+1%/i)
-  expect(screen.getByRole('heading', { level: 2, name: 'Accelerate' })).not.toHaveTextContent(/\+1%/i)
   const panel = screen.getByLabelText(/^global accelerate panel$/i)
-  // No level numbers anywhere — only the effect.
-  expect(panel).not.toHaveTextContent(/lv\./i)
-  // Level 1 is a regular (non-milestone) level, compounding the usual 1%.
-  expect(panel).toHaveTextContent(/\+1%/i)
-  // Accelerate spends Bits (1,000 B = 8,000 b) from the one shared balance.
+  expect(within(panel).getByText(/\+1%\/lvl/i)).toBeVisible()
+  expect(loadGameState().achievements.earned.tickTock).not.toBe(true)
+
+  const globalTickspeedButton = screen.getByRole('button', { name: /enable accelerate for 1,000 b/i })
+  expect(globalTickspeedButton).toBeVisible()
+  expect(globalTickspeedButton).toBeEnabled()
+  fireEvent.click(globalTickspeedButton)
+
+  // The manual purchase commits before the next tick: level 1, exact shared
+  // Bits debit, next ladder cost, and the unawarded regular 1% rate.
+  const purchased = loadGameState()
+  expect(purchased.globalTickspeedMultiplier).toBe(1)
+  expect(purchased.resources.base).toBe(0)
+  expect(purchased.achievements.earned.tickTock).not.toBe(true)
   expect(screen.getByLabelText(/^money display:/i)).toHaveTextContent('0 b')
+  expect(within(panel).getByText(/\+1%\/lvl/i)).toBeVisible()
+  expect(screen.getByRole('button', { name: /upgrade accelerate for 1e4 b.*currently \+1%/i })).toBeVisible()
+
+  act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
+
+  // Real gameplay, not a seeded achievement or a mocked effect: the first
+  // tick sees level 1 and grants its permanent step reward.
+  const earned = loadGameState()
+  expect(earned.globalTickspeedMultiplier).toBe(1)
+  expect(earned.achievements.earned.tickTock).toBe(true)
+  expect(earned.achievements.earned.warrantyVoid).not.toBe(true)
+  expect(within(panel).getByText(/\+1\.1%\/lvl/i)).toBeVisible()
+
+  const upgradeButton = screen.getByRole('button', { name: /upgrade accelerate for 1e4 b.*currently \+1\.1%/i })
+  const heading = screen.getByRole('heading', { level: 2, name: 'Accelerate' })
+  expect(upgradeButton).toBeVisible()
+  // The cumulative level/bonus is not visible on the button face or heading.
+  // The accessible name still reports the current bonus.
+  expect(upgradeButton).not.toHaveTextContent(/\+\d+(?:\.\d+)?%/)
+  expect(heading).not.toHaveTextContent(/\+\d+(?:\.\d+)?%/)
+  expect(panel).not.toHaveTextContent(/lv\./i)
+  const statusLine = within(panel).getByText('+1.1% faster ticks on every tier.')
+  expect(statusLine).not.toBeVisible()
+  expect(heading).toBeVisible()
+  fireEvent.click(heading)
+  expect(statusLine).toBeVisible()
 })
 
 test('the Accelerate panel\'s bonus line is collapsed until the heading is clicked, and clicking the revealed line does not collapse it', async () => {
