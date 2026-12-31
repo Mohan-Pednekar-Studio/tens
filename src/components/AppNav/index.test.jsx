@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ThemeProvider } from 'theme'
+import { useState } from 'react'
 import { vi } from 'vitest'
 import AppNav, { UtilityNav } from 'components/AppNav'
 import PageHeader, { PageUtilityContext } from 'components/PageHeader'
@@ -387,4 +388,21 @@ test('Dev Mode is offered beside the gear on Settings only when available', () =
 test('without the compact context the header has no utility buttons', () => {
   showHeader(<PageHeader title="Stats" />, null)
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
+})
+
+test('keyboard use of a title row button keeps focus on it at the destination', () => {
+  const Screens = () => {
+    const [page, setPage] = useState('stats')
+    return (
+      <ThemeProvider mode="dark">
+        <PageUtilityContext.Provider value={{ currentPage: page, onNavigate: setPage, showDev: false }}>
+          <PageHeader key={page} title={page} />
+        </PageUtilityContext.Provider>
+      </ThemeProvider>
+    )
+  }
+  render(<Screens />)
+  screen.getByRole('button', { name: 'open settings' }).focus()
+  fireEvent.click(screen.getByRole('button', { name: 'open settings' }))
+  expect(screen.getByRole('button', { name: 'open settings' })).toHaveFocus()
 })

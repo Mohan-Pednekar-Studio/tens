@@ -271,7 +271,7 @@ const PageHelp = ({ items, utility = false, onOpenManual }) => {
           <HelpList>
             {items.map(([term, text]) => [<dt key={`${term}-term`}>{term}</dt>, <dd key={`${term}-text`}>{text}</dd>])}
           </HelpList>
-          {onOpenManual && <ManualLink type="button" variant="neutral" aria-label="open manual" onClick={() => { close(); onOpenManual() }}>Open Manual</ManualLink>}
+          {onOpenManual && <ManualLink type="button" variant="neutral" aria-label="open manual" onClick={event => { close(); onOpenManual(event) }}>Open Manual</ManualLink>}
         </SpeedDetailsPopover>
       )}
     </>
@@ -283,11 +283,22 @@ export const PageUtilityContext = createContext(null)
 
 const UTILITY = Object.fromEntries(NAV_UTILITIES.map(item => [item.id, item]))
 
+// A keyboard or assistive-tech activation unmounts the header holding the button, so the destination's
+// matching button takes focus once it mounts.
+let utilityLanding = null
+
 const Utility = ({ id, currentPage, onNavigate }) => {
   const item = UTILITY[id]
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    if (utilityLanding !== id || currentPage !== id) return
+    utilityLanding = null
+    if (document.activeElement === document.body) ref.current.focus({ preventScroll: true })
+  })
   return (
-    <HelpButton type="button" $utility data-utility={id} aria-label={item.ariaLabel} title={item.label}
-      aria-current={currentPage === id ? 'page' : undefined} onClick={() => onNavigate(id)}>
+    <HelpButton ref={ref} type="button" $utility data-utility={id} aria-label={item.ariaLabel} title={item.label}
+      aria-current={currentPage === id ? 'page' : undefined}
+      onClick={event => { utilityLanding = event.detail === 0 ? id : null; onNavigate(id) }}>
       <span aria-hidden="true">{item.icon}</span>
     </HelpButton>
   )
@@ -302,7 +313,7 @@ const StartUtilities = ({ utilities }) => <>
 
 // One "?" per screen: the screen's own "How it works" (which links to the Manual), else the Manual.
 const EndUtility = ({ utilities, help }) => help
-  ? <PageHelp utility items={help} onOpenManual={() => utilities.onNavigate('info')} />
+  ? <PageHelp utility items={help} onOpenManual={event => { utilityLanding = event.detail === 0 ? 'info' : null; utilities.onNavigate('info') }} />
   : <Utility id="info" {...utilities} />
 
 /**

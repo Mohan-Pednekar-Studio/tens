@@ -400,7 +400,7 @@ before, just with no dedicated progress display.
 
 **Power page** (`src/pages/ComputePage/index.jsx`, page id `'boosters'`). Power's own dedicated
 screen, split out of ByteFoundryPage — reached via AppNav once Power is revealed. Takes `{ game }`.
-A centered `PageHeader` title `Power` is the page chrome (visually replaced by the boost timer bar while a boost runs; a visually hidden h1 stays) (top-level navigation lives in AppNav).
+A centered `PageHeader` title `Power` is the page chrome (in wide layouts visually replaced by the boost timer bar while a boost runs, leaving a visually hidden h1; compact title rows stay visible) (top-level navigation lives in AppNav).
 
 The whole page is deliberately terse — every string beyond a single-word entity label lives in a
 `title`/`aria-label` instead of visible text, and every compute-ladder tier fits its own row in one

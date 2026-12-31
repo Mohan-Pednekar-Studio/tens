@@ -717,7 +717,7 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
 
   return (
     <RootDiv style={embedded ? {padding:'0',gap:0,maxWidth:'100%',width:'100%'} : undefined}>
-      {/* Title yields to the boost timer bar at the top (kept as a hidden heading for screen readers). */}
+      {/* Wide layouts: title yields to the boost timer bar (hidden heading stays). Compact rows keep it. */}
       {!embedded && <PageHeader hidden={boostActive} title="Power" />}
 
       {boostActive && !embedded && <BoostTimerBar actions={actions} state={state} />}
