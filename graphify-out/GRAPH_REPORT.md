@@ -1,17 +1,17 @@
-# Graph Report - tens-color-nav-final-2040  (2026-12-31)
+# Graph Report - tens-1678-final-protected  (2026-12-31)
 
 ## Corpus Check
-- 770 files · ~1,490,324 words
+- 770 files · ~1,490,706 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 39 file(s) not represented in the graph (top: (none) 14, .xml 9, .xcscheme 3)
+- Unclassified: 38 file(s) not represented in the graph (top: (none) 13, .xml 9, .xcscheme 3)
 
 ## Summary
-- 10866 nodes · 39771 edges · 435 communities (371 shown, 64 thin omitted)
+- 10866 nodes · 39772 edges · 438 communities (372 shown, 66 thin omitted)
 - Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 4094 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b5058f7c`
+- Built from commit: `051954d7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -224,7 +224,6 @@
 - js_date_parse_otherstring
 - ManualAssistantPlugin
 - generate-pwa-icons.mjs
-- notch-currencies.e2e.js
 - regenerate
 - [0.62.0] - 2026-12-14
 - JSMinuteEngine
@@ -368,6 +367,7 @@
 - f1-help.e2e.js
 - lint-e2e-player-actions.mjs
 - SeriesSegments
+- ipad-foundry.e2e.js
 - Foundry multiplier bar: one diverging bar tried and dropped (2026-10)
 - [0.15.1] - 2026-08-26
 - on
@@ -375,6 +375,7 @@
 - WEB_REWARDED_ADS.md
 - JSEvalOptions
 - [0.34.0] - 2026-11-11
+- player-overlays.e2e.js
 - [0.57.1] - 2026-12-12
 - XCODE_CLOUD_PILOT.md
 - ci_pre_xcodebuild.sh
@@ -407,6 +408,7 @@
 - with
 - [0.15.2] - 2026-08-27
 - [0.9.0] - 2026-08-10
+- online-save-gate-modal.e2e.js
 - [0.23.0] - 2026-09-12
 - [0.48.0] - 2026-12-02
 - [0.65.1] - 2026-12-17
@@ -456,7 +458,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (435 total, 64 thin omitted)
+## Communities (438 total, 66 thin omitted)
 
 ### Community 0 - "steps"
 Cohesion: 0.07
@@ -587,8 +589,8 @@ Cohesion: 0.06
 Nodes (77): dbuf_put_u16(), __dbuf_put_u16(), dbuf_put_u32(), __dbuf_put_u32(), dbuf_putc(), __dbuf_putc(), dbuf_set_error(), DynBuf (+69 more)
 
 ### Community 32 - "large-screen-mockups/manifest.mjs"
-Cohesion: 0.08
-Nodes (31): seededState, seedFactory(), guides, seed(), guideState, guideState, landscape, portrait (+23 more)
+Cohesion: 0.09
+Nodes (28): seededState, seedFactory(), openDisclosureGame(), guides, seed(), guideState, actions, guard() (+20 more)
 
 ### Community 33 - "Design history & rationale"
 Cohesion: 0.05
@@ -803,8 +805,8 @@ Cohesion: 0.07
 Nodes (27): Approved design, Control Room early (S2): only unlocked cards; empty right column dropped, Control Room (opt-in): Supply loop left, Factory centre, PP desk + Runs right, Desktop browser 1920×1080: same layout by size (shared max content width per pane is required, #1156), Galaxy Z Fold 7 inner (984×1016): two portrait pages, divider locked on the fold, Galaxy Z Fold 7 inner held sideways (1040×932): two portrait pages; fold is horizontal here, so treated as flat, iPhone Duo inner, held sideways (~890×626 pt): icon rail + two portrait pages on the fold, Large-screen layout mockups (epic #1152) (+19 more)
 
 ### Community 86 - "large-screen-mockups/manifest.mjs"
-Cohesion: 0.08
-Nodes (35): applyTweaks(), args, capturePane(), main(), outDir, PORT, ALL_NAV, cardHtml() (+27 more)
+Cohesion: 0.09
+Nodes (34): applyTweaks(), args, capturePane(), main(), outDir, PORT, ALL_NAV, cardHtml() (+26 more)
 
 ### Community 87 - "ThemeProvider"
 Cohesion: 0.06
@@ -1432,7 +1434,7 @@ Nodes (12): BackupError, accountChanged, anotherDevice, backupChanged, incompati
 
 ### Community 287 - "inline-foundry-power.e2e.js"
 Cohesion: 0.07
-Nodes (16): openDisclosureGame(), openManual(), openFoundry(), openSettings(), openToolsView(), boot(), guides, openFoundry() (+8 more)
+Nodes (15): openManual(), openFoundry(), openSettings(), openToolsView(), boot(), guides, openFoundry(), openPower() (+7 more)
 
 ### Community 288 - "MechanicVisual.jsx"
 Cohesion: 0.26
@@ -1757,6 +1759,10 @@ Nodes (5): callbackAPIs, domActions, escapeHatches, findPlayerActionBypasses(), 
 Cohesion: 0.50
 Nodes (4): COMPACT_SEGMENT_PX(), Segment, Segments, SeriesSegments()
 
+### Community 375 - "ipad-foundry.e2e.js"
+Cohesion: 0.40
+Nodes (3): guideState, landscape, portrait
+
 ### Community 376 - "Foundry multiplier bar: one diverging bar tried and dropped (2026-10)"
 Cohesion: 0.29
 Nodes (7): Bitrate exponent moves 10% toward 1.0 per new Disk size (2026-11), Data Stream Speed exponent 0.5 → 0.8 (2026-10), Foundry multiplier bar: one diverging bar tried and dropped (2026-10), Pool Bandwidth cap exponent 0.5 → 0.8 (2026-10), Pool-reset achievements tune Bitrate's within-pool exponent steps (2026-11), Speed exponent set to 0.75, with later upgrades expected to raise it (2026-10), basisBitsForRawRate()
@@ -1952,7 +1958,7 @@ Nodes (3): [0.47.0] - 2026-12-02, Added, Changed
 ## Knowledge Gaps
 - **195 isolated node(s):** `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden`, `.childForHomeIndicatorAutoHidden`, `CoreHaptics` (+190 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3019 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **64 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **66 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_

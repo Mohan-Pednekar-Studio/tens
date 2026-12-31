@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { StrictMode, useLayoutEffect, useRef, useState } from 'react'
 import { ThemeProvider } from 'theme'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { isSidePanelWide, SIDE_PANEL_MIN_WIDTH, SidePanelItem, SidePanelLayout, SidePanelTop, useSidePanelItem } from 'components/SidePanel'
@@ -561,4 +561,39 @@ test('SidePanelTop children are attached before their own layout effects run', (
   }
   render(<ThemeProvider><SidePanelLayout enabled={false} label="Test details"><main><SidePanelTop><Probe /></SidePanelTop></main></SidePanelLayout></ThemeProvider>)
   expect(seen[0]).toBe(true)
+})
+
+test('SidePanelTop preserves initial focus through StrictMode effect replay', async () => {
+  const FocusOnce = () => {
+    const focused = useRef(false)
+    return <button ref={node => {
+      if (!node || focused.current) return
+      focused.current = true
+      node.focus()
+    }} type="button">Continue Ping</button>
+  }
+  render(<StrictMode><ThemeProvider><SidePanelLayout enabled={false} label="Test details"><main><SidePanelTop><FocusOnce /></SidePanelTop></main></SidePanelLayout></ThemeProvider></StrictMode>)
+  const ping = screen.getByRole('button', { name: 'Continue Ping' })
+  expect(ping).toHaveFocus()
+  await act(async () => {}) // Flush the deferred disposal from the simulated cleanup.
+  expect(ping.isConnected).toBe(true)
+  expect(screen.getByRole('button', { name: 'Continue Ping' })).toBe(ping)
+  expect(ping).toHaveFocus()
+})
+
+test('SidePanelTop removes a lifted portal when actually unmounted without stealing external focus', async () => {
+  frameWidth = 1100
+  const Page = ({ show }) => <StrictMode><ThemeProvider><SidePanelLayout enabled label="Test details"><main>
+    <button type="button">Outside</button>
+    {show && <SidePanelTop><button type="button">Inside</button></SidePanelTop>}
+    <Item id="Alpha" />
+  </main></SidePanelLayout></ThemeProvider></StrictMode>
+  const { container, rerender } = render(<Page show />)
+  const outside = screen.getByRole('button', { name: 'Outside' })
+  outside.focus()
+  const top = container.querySelector('[data-side-panel-top]')
+  expect(top).toContainElement(screen.getByRole('button', { name: 'Inside' }))
+  await act(async () => rerender(<Page show={false} />))
+  expect(top).toBeEmptyDOMElement()
+  expect(outside).toHaveFocus()
 })

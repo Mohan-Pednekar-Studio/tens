@@ -1,4 +1,4 @@
-import { expect, test, openPrestigeTab } from './player-test.js'
+import { expect, test, openPrestigeTab, dismissStartupAchievementToasts } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
@@ -20,6 +20,8 @@ for (const colorScheme of ['light', 'dark']) {
     await page.goto('')
     await page.getByRole('button', { name: 'open firmware', exact: true }).click()
     await openPrestigeTab(page)
+    // The seeded player earns backlog rewards on mount; dismiss their visible toasts.
+    await dismissStartupAchievementToasts(page, { quietMs: 350 })
     const unlock = page.getByRole('button', { name: 'Buy Purge Dividend 20% for 100 Purge Points', exact: true })
     await expect(unlock).toBeEnabled()
     await expect(page.getByText('10% · +5 PP every 2s', { exact: true })).toBeVisible()
@@ -53,6 +55,7 @@ test('Purge Dividend honors the enabled Buy max setting', async ({ page }) => {
   await page.goto('')
   await page.getByRole('button', { name: 'open firmware', exact: true }).click()
   await openPrestigeTab(page)
+  await dismissStartupAchievementToasts(page, { quietMs: 350 })
   await page.getByRole('button', { name: 'Buy Purge Dividend 20% for 100 Purge Points', exact: true }).click()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge.dividend.level)).toBe(3)
   await expect(page.getByRole('button', { name: 'Buy Purge Dividend 40% for 1e6 Purge Points', exact: true })).toBeDisabled()

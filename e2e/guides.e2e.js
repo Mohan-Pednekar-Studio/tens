@@ -27,7 +27,8 @@ const seed = async (page, entries) => {
 test.use({ viewport: { width: 430, height: 932 } })
 
 test('one Prologue precedes Ping, then missions teach Compile with both toasts visible', async ({ page }) => {
-  await page.clock.install()
+  // Allow real production, including the ordinary opening capacity upgrade.
+  test.setTimeout(60_000)
   await page.goto('')
   const prelude = page.getByRole('dialog', { name: 'One bit left' })
   const ping = page.getByRole('button', { name: 'ping to generate a bit' })
@@ -46,8 +47,9 @@ test('one Prologue precedes Ping, then missions teach Compile with both toasts v
   await expect(page.getByText('0 → 1 bit')).toBeVisible()
   await expect(page.getByText('Now fill it.')).toBeVisible()
   await expect(ping).toHaveAttribute('aria-disabled', 'true')
-  // e2e:allow-synthetic Negative control: the visible, busy Ping must ignore a scripted activation.
-  await ping.evaluate(button => button.click())
+  // A real keyboard activation cannot buy another bit while Ping is busy.
+  await expect(ping).toBeFocused()
+  await page.keyboard.press('Enter')
   const mission = page.getByRole('region', { name: 'Current mission' })
   await expect(mission).toContainText('Collect 8 bits')
   await expect(ping).toBeFocused()
@@ -67,9 +69,9 @@ test('one Prologue precedes Ping, then missions teach Compile with both toasts v
   await page.getByRole('button', { name: 'upgrade data stream capacity' }).click()
   await expect(mission).toContainText('Capacity upgrade running')
   await expect(mission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '0 / 3 steps to 1 KB')
-  // Advance the ordinary production timer without relying on the test runner's wall-clock load.
-  await page.clock.runFor(25000)
-  await expect(mission).toContainText('Grow the Data Stream to 100 B')
+  // Wait until Capacity actually completes. A fixed time jump would bank extra bits
+  // and could instantly complete the subsequent Bitrate upgrade.
+  await expect(mission).toContainText('Grow the Data Stream to 100 B', { timeout: 25_000 })
   await expect(mission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 / 3 steps to 1 KB')
   await page.reload()
   await expect(mission).toContainText('Grow the Data Stream to 100 B')
@@ -79,6 +81,26 @@ test('one Prologue precedes Ping, then missions teach Compile with both toasts v
   await expect(mission).toContainText('Finish the Bitrate upgrade')
   await expect(bitrateTip).toHaveCount(0)
   await expect(mission.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 / 3 steps to 1 KB')
+})
+
+test('a focused busy Ping ignores real keyboard activation without losing focus', async ({ page }) => {
+  // Keep a dedicated real-keyboard negative control independent of the long production tutorial.
+  await page.goto('')
+  const prelude = page.getByRole('dialog', { name: 'One bit left' })
+  const ping = page.getByRole('button', { name: 'ping to generate a bit' })
+  await prelude.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(ping).toBeFocused()
+  await page.reload()
+  await expect(ping).toBeVisible()
+  await ping.click()
+  await expect(ping).toHaveAttribute('aria-disabled', 'true')
+  await expect(ping).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(ping).toBeFocused()
+  // After the opening screen really gives way, verify the actual settled bit count.
+  await expect(page.getByRole('region', { name: 'Current mission' }).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 / 8 bits')
+  await expect(ping).toBeEnabled()
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.achievements?.counters?.pings, saveKey)).toBe(1)
 })
 
 test('existing partial story progress goes straight to its current Foundry mission', async ({ page }) => {
@@ -122,7 +144,7 @@ test('existing saves back-fill mechanics already reached before guides shipped',
   await seed(page, {
     [saveKey]: { intro: { byteCreated: true, mainGameUnlocked: true, capacity: 8192 }, guides: { seen: {} } },
   })
-  await expect(page.getByRole('heading', { name: 'Byte Factory' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Byte Factory', level: 1, exact: true })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await openFoundry(page)
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -293,9 +315,9 @@ test('a completed first disk reveals Factory and its funding story', async ({ pa
   await expect(factoryGuide(page)).toHaveCount(0)
   const provision = page.getByRole('button', { name: 'install first disk', exact: true })
   await expect(provision).toBeVisible()
+  // The first disk is already on the workbench and installs on the player's tap.
   await provision.click()
-  await expect(factoryGuide(page)).toHaveCount(0)
-  await page.clock.runFor(45_000)
+  await expect(provision).toHaveCount(0)
 
   const introAction = factoryGuide(page).getByRole('button', { name: 'Open Byte Factory', exact: true })
   await expect(introAction).toBeVisible()
