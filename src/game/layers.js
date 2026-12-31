@@ -656,9 +656,9 @@ export { AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_
 // Speed Up (the global tickspeed multiplier — see engine.js's
 // getGlobalTickspeedProductionMultiplier/buyGlobalTickspeedMultiplier) speeds up *every* tier's
 // production at once. Every level compounds by the same rate.
-export const GLOBAL_TICKSPEED_PRODUCTION_STEP = 0.01
-export const ACCELERATE_START_COST_BYTES = 1_000
-export const ACCELERATE_REWARDED_START_COST_BYTES = 10
+export { GLOBAL_TICKSPEED_PRODUCTION_STEP } from '../../packages/tens-engine/src/economy/accelerateRules.js'
+export { ACCELERATE_START_COST_BYTES } from '../../packages/tens-engine/src/economy/accelerateRules.js'
+export { ACCELERATE_REWARDED_START_COST_BYTES } from '../../packages/tens-engine/src/economy/accelerateRules.js'
 // Per-activation production-speed multiplier base for Scale Up (see engine.js's
 // getTierScaleUpMultiplier/scaleUpGame) — production is multiplied by SCALE_UP_MULTIPLIER_BASE raised
 // to each included tier’s Scale Up count, so a claim doubles only tiers already unlocked.
