@@ -392,6 +392,8 @@ game/
                           Bandwidth duration and assembles its nine boundary ticks in their original order.
                           Data Lake geometry/exact payments, Booster purchases and transfer transitions are package-owned;
                           the app retains pool Bandwidth rates, fill admission, and production orchestration.
+                          Power Boost presets/lanes and activation/timers also live there; the app binds its existing
+                          achievement-effect resolver and retains achievement-counter wrappers.
   navAttention.js       ← pure selectors for AppNav dots (green = routine, orange = real blocker; distinct pending manual actions count up to four;
                           enabled automation, queued work and Reformat replay stay quiet; Storage cues fold into Foundry)
   purgeDividend.js      ← pure Purge Dividend (Firmware, 10 levels; level 1 free at 16 lifetime Purges): shortest-Purge record and PP payout per interval ("Purge Dividend" in ECONOMY_REFERENCE)

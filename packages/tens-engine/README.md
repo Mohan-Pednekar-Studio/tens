@@ -162,3 +162,18 @@ Existing registry/export identities remain shared. Source-derived cases from
 `23d7d463864ec79d25b7248fe65578ea9bd37613` exercise all ten lakes, smallest disks
 through Tape Drive consolidation, buffer and transfer accounting, and
 Booster cap/unlock/exact-payment rules.
+
+## Power Boost lanes and mechanics
+
+`./compute/boost-rules` owns the three exact preset definitions, default preset
+and lane stack capacity; `./compute/boost-lanes` owns legacy save projections,
+queue/reclaim/forfeit state and shared preferences. The
+`./compute/boost-mechanics` factory accepts the existing achievement-effect
+resolver, owning activation, lane multiplier/duration/capacity and elapsed
+timer transitions. The app binds that resolver once, preserving the exact
+legacy public symbols; its activation wrapper still updates achievement
+counters, and stack/login calls still route through it. No achievement
+registry, player state shape, formula, UI, provider or activation policy
+changes. Golden cases from exact reviewed source
+`474ac5b25320bbd254c0a1646bd288072798b621` include unearned, earned and
+isolated-run effects, all three presets, old saves and concurrent lanes.

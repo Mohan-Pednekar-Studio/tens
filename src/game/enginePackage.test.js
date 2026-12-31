@@ -181,3 +181,36 @@ it('replays the exact source-derived app-side Data Lake purchase and transfer st
     expect(state).toEqual(row.state)
   }
 })
+
+import * as boostRules from '../../packages/tens-engine/src/compute/boostRules.js'
+import * as boostLanes from '../../packages/tens-engine/src/compute/boostLanes.js'
+import boostGolden from '../../packages/tens-engine/test/power-boost-baseline-vectors.json'
+
+it('retains Power Boost singleton presets, legacy lane identities and exact app export sets', () => {
+  expect(Object.keys(appEngine).sort()).toEqual(boostGolden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(boostGolden.layerKeys)
+  for(const [name,value] of Object.entries(boostRules)) expect(appTierRules[name]).toBe(value)
+  for(const [name,value] of Object.entries(boostLanes)) {
+    if(name in appEngine) expect(appEngine[name]).toBe(value)
+  }
+})
+
+it('uses the live achievement effect resolver and unchanged activation wrappers, including counters', () => {
+  for(const row of boostGolden.vectors) {
+    const s=structuredClone(row.state),p=row.preset
+    for(const [kind,want] of Object.entries(row.effect)) expect(appEngine.getAchievementEffect(s,kind)).toBe(want)
+    expect(appEngine.getComputeBoostMultiplier(s.intro,s)).toBe(row.multiple)
+    expect(appEngine.getComputeBoostMaxStacks(s)).toBe(row.max)
+    for(const [actual,want] of [
+      [appEngine.activateComputeBoost(p,row.tier)(s),row.actions.activate],
+      [appEngine.stackComputeBoost(p)(s),row.actions.stack],
+      [appEngine.applyLoginAutoBoost(s),row.actions.auto],
+      [appEngine.tickComputeBoost(row.elapsed)(s),row.actions.tick],
+      [appEngine.tickComputeBoost(row.long)(s),row.actions.tickLong],
+    ]) {
+      expect(actual).toEqual(want.after)
+      expect(actual===s).toBe(want.same)
+    }
+    expect(s).toEqual(row.state)
+  }
+})
