@@ -6,6 +6,17 @@ import * as rules from '../src/storage/dataLakeRules.js'
 import * as transitions from '../src/storage/dataLakeTransitions.js'
 
 const golden=JSON.parse(readFileSync(new URL('./data-lake-baseline-vectors.json',import.meta.url)))
+// As in the fill-curve golden tests, native exponentiation can differ by a
+// few last bits across engines. Keep exact safe integers and all non-finite,
+// zero and discrete checks strict; allow only eight relative epsilon units
+// for the large finite geometry values, not an absolute tolerance.
+const assertGoldenGeometry=(actual,expected)=>{
+  if(Object.is(actual,expected)) return
+  assert.ok(!Number.isSafeInteger(expected) && expected!==0 &&
+    Number.isFinite(actual) && Number.isFinite(expected) &&
+    Math.abs(actual-expected)<=8*Number.EPSILON*Math.abs(expected),
+    `expected geometry ${expected}, got ${actual}`)
+}
 const compare=(before,actual,expected)=>{
   assert.equal(actual===before,expected.same)
   assert.deepEqual(actual,expected.after)
@@ -19,13 +30,19 @@ test('shared lake and disk geometry registry and exact unmodified save defaults'
   assert.notStrictEqual(a,b)
   for(const key of Object.keys(a)) assert.notStrictEqual(a[key],b[key])
   for(const [size,step,tier,sub] of golden.geometry){
-    assert.equal(core.getDiskLadderStep(size),step)
-    assert.equal(core.getDataLakeTierIndex(size),tier)
-    assert.equal(core.getDataLakeSubSize(size),sub)
+    // The inverse requires exact equality to this runtime's own ladder value.
+    // Reconstruct only known-valid inputs; the independent old forward-size
+    // baselines still constrain every reconstructed value.
+    const input=step===null?size:core.getDiskLadderSizeBits(step)
+    assertGoldenGeometry(input,size)
+    assert.equal(core.getDiskLadderStep(input),step)
+    assert.equal(core.getDataLakeTierIndex(input),tier)
+    assert.equal(core.getDataLakeSubSize(input),sub)
+    if(step!==null) assert.equal(core.getDiskLadderStep(input*(1+1e-6)),null)
   }
   for(const [input,size,unit,label] of golden.ladder){
-    assert.equal(core.getDiskLadderSizeBits(input),size)
-    assert.equal(core.getDataLakeUnitBits(input),unit)
+    assertGoldenGeometry(core.getDiskLadderSizeBits(input),size)
+    assertGoldenGeometry(core.getDataLakeUnitBits(input),unit)
     assert.equal(core.getDataLakeTierLabel(input),label)
   }
 })

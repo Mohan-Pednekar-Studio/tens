@@ -1,23 +1,23 @@
-# Graph Report - tens-data-lake-core-final  (2026-12-31)
+# Graph Report - tens-data-lake-portability-fix  (2026-12-31)
 
 ## Corpus Check
-- 717 files · ~1,339,406 words
+- 717 files · ~1,339,507 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 38 file(s) not represented in the graph (top: (none) 13, .xml 9, .xcscheme 3)
 
 ## Summary
-- 10558 nodes · 38969 edges · 393 communities (322 shown, 71 thin omitted)
+- 10559 nodes · 38970 edges · 398 communities (330 shown, 68 thin omitted)
 - Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 4176 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c133be8c`
+- Built from commit: `474ac5b2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - steps
-- MinuteTournament.jsx
+- dailyChallenges.test.js
 - ByteFoundryPage/index.jsx
 - StatsPage/index.jsx
 - JS_AddIntrinsicBaseObjects
@@ -27,25 +27,25 @@
 - JSValueConst
 - detectAchievements
 - js_int32
-- ConfirmDialog/index.jsx
+- vitest
 - PerksPage/index.jsx
 - AchievementToasts/index.jsx
 - JSValue
 - AGENTS.md
 - engine.js
-- dailyChallenges.js
+- SprintsTab.jsx
 - DevModePage/index.jsx
 - with
-- JS_FreeValue
+- js_free
 - ComputeFlopsPage/index.jsx
 - Changelog
 - steps
 - ComputeFlopsPage/index.jsx
 - libunicode.c
-- createInitialGameState
+- mergeState
 - DailyThought/index.jsx
 - ComputePage/index.jsx
-- useIncrementalGame.js
+- engine.test.js
 - env
 - quickjs.c
 - large-screen-mockups/manifest.mjs
@@ -58,7 +58,7 @@
 - steps
 - storage.js
 - env
-- engine.achievements.test.js
+- formatAmount
 - history/resetTrends.js
 - steps
 - steps
@@ -80,12 +80,12 @@
 - quickjs.h
 - Automation workflows
 - .record
-- js_free
+- dailyChallenges.js
 - inputs
 - tickGame
-- react
+- ICloudDeviceBackupSection.jsx
 - asc-iap-products.mjs
-- JS_ToObject
+- JS_FreeValue
 - engine.challengesTier.test.js
 - firebaseBackend.js
 - ProductionCandidateTest
@@ -102,7 +102,7 @@
 - Copilot Instructions
 - with
 - Approved design
-- minuteMatch.js
+- mergeStateForDevWrite
 - NativeAppNavPlugin
 - Decodable
 - slot
@@ -111,7 +111,7 @@
 - FactoryFundingFlow/index.jsx
 - inputs
 - JS_ReadObjectRec
-- json_next_token
+- sandboxStorage.js
 - ExampleInstrumentedTest.java
 - CanonicalMinuteWatchRelay
 - epic-407-issue-hygiene.sh
@@ -149,7 +149,7 @@
 - pull_request_template.md
 - [0.6.0] - 2026-07-28
 - jsconfig.json
-- formatCurrency
+- dark-web.e2e.js
 - ICloudBackupSection.jsx
 - MainActivity.java
 - dev-team/SKILL.md
@@ -157,7 +157,7 @@
 - onlineSaveBootstrap.js
 - publish-strategy.sh
 - PWA support reference
-- DevDock.jsx
+- resolutions
 - Copilot Instructions
 - [0.47.1] - 2026-12-02
 - orphan-branch-scan.sh
@@ -204,7 +204,7 @@
 - [0.3.0] - 2026-07-13
 - [0.4.0] - 2026-07-13
 - [0.43.0] - 2026-11-27
-- numberFormat.js
+- Economy model
 - lint-e2e-player-actions.mjs
 - [0.5.0] - 2026-07-14
 - [0.7.0] - 2026-08-05
@@ -220,12 +220,12 @@
 - JSMemoryUsage
 - Ask AI: player-facing information boundary
 - SandboxFilePlugin
-- Google Play — Data safety
+- Foundry multiplier bar: one diverging bar tried and dropped (2026-10)
 - js_date_parse_otherstring
 - run-simulation.mjs
 - env
 - guides.js
-- useManualAssistant.js
+- testflight-distribute
 - [0.62.0] - 2026-12-14
 - JSMinuteEngine
 - seeds.mjs
@@ -244,9 +244,9 @@
 - [0.57.0] - 2026-12-11
 - AttemptBank
 - release.yml
-- attempts.js
+- onlineAccountModel.js
 - GameHapticsPlugin
-- dark-web.e2e.js
+- inline-foundry-power.e2e.js
 - pr-ready.yml
 - with
 - [0.50.0] - 2026-12-06
@@ -260,10 +260,10 @@
 - JSTypedArrayEnum
 - [0.73.0] - 2026-12-30
 - [0.64.0] - 2026-12-16
-- with-ios-store-signing.sh
+- on
 - Tens
 - renovate.json
-- ItemDetails
+- ios_action
 - ref_node_fs
 - f1-help.e2e.js
 - JSClassDef
@@ -271,7 +271,7 @@
 - steps
 - AppIconPlugin
 - simulate-run-times/SKILL.md
-- dev-deferred
+- jobs
 - [0.68.0] - 2026-12-19
 - exact-linux
 - ci_post_clone.sh
@@ -289,7 +289,7 @@
 - storagePrefix.js
 - [0.26.1] - 2026-10-17
 - contents
-- StartupSplash/index.jsx
+- ios_release_profile
 - Account-scoped metadata (internal source, rollout disabled)
 - build_number
 - SettingsPage/index.jsx
@@ -314,7 +314,7 @@
 - [0.66.0] - 2026-12-17
 - [0.65.0] - 2026-12-16
 - [0.20.3] - 2026-09-07
-- BuyModeToggle/index.jsx
+- platforms
 - capture_watch
 - online-save-gate-modal.e2e.js
 - env
@@ -323,11 +323,13 @@
 - [0.9.1] - 2026-08-11
 - candidate_run
 - manifest_sha256
+- play_promote_from
 - [0.13.0] - 2026-08-21
 - JSPromiseStateEnum
 - JSValueUnion
 - FactoryReveal.jsx
 - Faster autobuyer unlocks, 5× challenge unlocks, cheaper PP upgrades (2026-11)
+- replace_refused_screenshot
 - [0.40.0] - 2026-11-22
 - steps
 - [0.48.0] - 2026-12-02
@@ -343,13 +345,16 @@
 - native
 - Pre-1.0 freedom to restructure (2026-12-05, #1392)
 - JSPromiseHookType
+- internal_dev
 - [0.24.0] - 2026-09-20
 - asc-iap-products.yml
+- ios_app_store_version
 - [0.24.1] - 2026-09-24
 - [0.30.5] - 2026-11-01
 - pin
 - native-validation.yml
 - env
+- play_rollout
 - [0.25.1] - 2026-10-13
 - createOnlineExperiments
 - candidate-swift
@@ -357,10 +362,10 @@
 - [0.30.1] - 2026-10-28
 - TENS Engine (local extraction candidate)
 - [0.61.2] - 2026-12-14
-- Distribution
+- queue_id
 - [0.36.0] - 2026-11-14
-- Documentation
-- Kilo-what? gives the 1.1 starting multiplier (2026-12-12)
+- upload_listing
+- price
 - [0.29.0] - 2026-10-25
 - [0.42.0] - 2026-11-26
 - [0.32.1] - 2026-11-05
@@ -401,39 +406,39 @@
 ## Surprising Connections (you probably didn't know these)
 - `Kernel shop (#414) — 2026-11-23` --references--> `getEonsAwarded()`  [INFERRED]
   docs/DESIGN_HISTORY.md → packages/tens-engine/src/economy/eonPurchases.js
-- `Purge Dividend` --references--> `floorPurgeDividendPayout()`  [INFERRED]
-  docs/ECONOMY_REFERENCE.md → packages/tens-engine/src/economy/purgeDividend.js
 - `Changed` --references--> `getCostEpochExponent()`  [INFERRED]
   CHANGELOG.md → packages/tens-engine/src/economy/tierCost.js
 - `Tier cost spacing growth and the 1.0 level-multiplier base (2026-11-21, #1178)` --references--> `getTierCostExponent()`  [INFERRED]
   docs/DESIGN_HISTORY.md → packages/tens-engine/src/economy/tierCost.js
-- `Hierarchical Data Lake disks + direct pool disk fills (2026-11, #1087)` --references--> `getDataLakeReachableUnits()`  [INFERRED]
+- `Data Lake Boosters: spending real deposits, not a separate "used" ledger` --references--> `getDataLakeDepositedUnits()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → packages/tens-engine/src/storage/dataLakeTransitions.js
+- `Idle disk liquidation could destroy a disk from a still-mid-build array, not just a genuinely full lake` --references--> `isDataLakeCapacityMaxed()`  [INFERRED]
   docs/DESIGN_HISTORY.md → packages/tens-engine/src/storage/dataLakeTransitions.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (393 total, 71 thin omitted)
+## Communities (398 total, 68 thin omitted)
 
 ### Community 0 - "steps"
 Cohesion: 0.07
 Nodes (27): environment, if, runs-on, steps, timeout-minutes, ASC_ISSUER_ID, ASC_KEY_ID, ASC_KEY_P8 (+19 more)
 
-### Community 1 - "MinuteTournament.jsx"
-Cohesion: 0.10
-Nodes (45): AttemptBank(), formatExact(), formatMetric(), liveClock(), LiveLeaderboard(), MinuteBoard(), MinuteIntro(), MinuteTournament() (+37 more)
+### Community 1 - "dailyChallenges.test.js"
+Cohesion: 0.09
+Nodes (51): Daily challenges (epic #1062), Implementation summary (moved from src/CLAUDE.md), advanceDailyRuns(), canRestartDailyRun(), DAILY_AUTOMATIONS, DAILY_FORMAT_BY_ID, DAILY_GENERATOR_VERSION, DAILY_MODIFIER_POOL (+43 more)
 
 ### Community 2 - "ByteFoundryPage/index.jsx"
-Cohesion: 0.03
-Nodes (173): Data Lake Boosters, take two: from a spendable balance to a live transfer pipe, Speed exponent rises with Foundry-reset Disk-size unlocks (2026-10), Pool Memory Capacity and Bandwidth, Upgrade Data Stream (Capacity / Bitrate), Architecture 4b — `ComputePage/index.jsx`, Foundry Mechanics Reference, boostGlow, boostPulse (+165 more)
+Cohesion: 0.02
+Nodes (234): Fixed, "0.xyz <unit>" fractions eliminated from every Byte/bit-denominated display, Boosters: timer bar with Pop / Forfeit / Stack; preset switch refunds unused stacks (2026-10), Compute Boost: Reclaim and Forfeit made mutually exclusive — 2026-09-04, Compute Cores reworked: capacity-tied flush cost, not a fixed 10 MB / Storage-fullness gate, Data Lake unlock/capacity tied to real Storage progress; giant-circle CSS bug; Compute Boost reclaim floor — 2026-09-03, Data Stream balance: raw-bits fallback narrowed to self-sizing into a finer unit; Pool Bandwidth moved beside its title, Data Stream/pool balances skip their padded trailing zeros once full for more than a second (+226 more)
 
 ### Community 3 - "StatsPage/index.jsx"
-Cohesion: 0.10
-Nodes (37): SPRINTS_ENABLED(), Grid, Hero, HeroIcon, HeroTile, HeroValue, Label, RootDiv (+29 more)
+Cohesion: 0.16
+Nodes (21): Axis, Bar, Caption, Chart, Disclosure, Key, Panel, Panels (+13 more)
 
 ### Community 4 - "JS_AddIntrinsicBaseObjects"
-Cohesion: 0.09
-Nodes (49): init_class_range(), JS_AddIntrinsicAToB(), JS_AddIntrinsicAtomics(), JS_AddIntrinsicBaseObjects(), JS_AddIntrinsicBasicObjects(), JS_AddIntrinsicBigInt(), _JS_AddIntrinsicCallSite(), JS_AddIntrinsicDOMException() (+41 more)
+Cohesion: 0.06
+Nodes (69): init_class_range(), JS_AddIntrinsicAToB(), JS_AddIntrinsicAtomics(), JS_AddIntrinsicBaseObjects(), JS_AddIntrinsicBasicObjects(), JS_AddIntrinsicBigInt(), _JS_AddIntrinsicCallSite(), JS_AddIntrinsicDate() (+61 more)
 
 ### Community 5 - "steps"
 Cohesion: 0.05
@@ -441,39 +446,39 @@ Nodes (44): concurrency, cancel-in-progress, group, CUTOFF, GH_TOKEN, LATEST, PI
 
 ### Community 6 - "engine.achievements.test.js"
 Cohesion: 0.08
-Nodes (44): useSidePanelWide(), getAchievementShortReward(), AchievementsPage(), Badge, buildEntries(), Chevron, countRewards(), DARK_WEB_ADDRESS (+36 more)
+Nodes (45): useSidePanelWide(), AchievementsPage(), Badge, buildEntries(), Chevron, countRewards(), DARK_WEB_ADDRESS, Detail (+37 more)
 
 ### Community 7 - "MainPage/index.jsx"
-Cohesion: 0.09
-Nodes (64): ButtonIcon, ButtonLabel, clampPercent(), withProgressVars(), Money, getGlobalTickspeedMultiplierCostBits(), isGlobalTickspeedAffordable(), isPrestigeSpeedBonusUnlocked() (+56 more)
+Cohesion: 0.05
+Nodes (122): Bits subline under MoneyHero; `+n/8` dropped from tier Buy buttons — 2026-11-09, Factory MoneyHero frozen after Kilobytes → Bytes (#430 / #442), Whole-Byte tier costs converted from an arbitrary-looking bit count to Bytes in scientific notation, ButtonIcon, ButtonLabel, Grid, ItemDetails(), Note (+114 more)
 
 ### Community 8 - "JSValueConst"
-Cohesion: 0.02
-Nodes (214): max_int(), max_int64(), min_uint32(), array_buffer_is_resizable(), async_func_mark(), call_promise_rejection_tracker(), dataview_is_oob(), fulfill_or_reject_promise() (+206 more)
+Cohesion: 0.03
+Nodes (156): async_func_mark(), call_promise_rejection_tracker(), days_from_year(), days_in_year(), floor_div_int64(), fulfill_or_reject_promise(), get_date_field(), get_date_fields() (+148 more)
 
 ### Community 9 - "detectAchievements"
-Cohesion: 0.09
-Nodes (19): seedFactory(), seed(), toastFor(), boot(), guides, save(), dismissStartupAchievementToasts(), openSprints() (+11 more)
+Cohesion: 0.14
+Nodes (11): seedFactory(), openDisclosureGame(), seed(), toastFor(), load(), acknowledged, drag(), open() (+3 more)
 
 ### Community 10 - "js_int32"
 Cohesion: 0.03
-Nodes (163): bswap16(), bswap32(), bswap64(), float64_as_uint64(), fromfp16(), get_u64(), is_be(), tofp16() (+155 more)
+Nodes (243): bswap16(), bswap32(), bswap64(), float64_as_uint64(), fromfp16(), get_u64(), is_be(), max_int() (+235 more)
 
-### Community 11 - "ConfirmDialog/index.jsx"
-Cohesion: 0.07
-Nodes (41): confirmed, Game(), listeners, portalCase, PortalGame(), progress, publish(), session (+33 more)
+### Community 11 - "vitest"
+Cohesion: 0.08
+Nodes (39): COMPUTE_ENTITY_CAP, DEFAULT_PURCHASE_BLOCK_SIZE, COMPUTE_CORES_PER_NODE, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DISK_LADDER_BASE_SIZE_BITS, @testing-library/user-event, vitest (+31 more)
 
 ### Community 12 - "PerksPage/index.jsx"
 Cohesion: 0.03
-Nodes (207): BUY_QUANTITY, REBOOT_STRATEGIES, buyPurgeSpeed, flopBuys, getOptimisticPurgeFloor(), spend(), Cost-epoch exponent sequence changed a third time: Fibonacci replaced with a linear-increment one, Factory tier cost series: shared linear increments → per-tier constant increments — 2026-11-16 (#1098) (+199 more)
+Nodes (186): buyPurgeSpeed, flopBuys, spend(), Era ascension and Eons — meta-prestige above Unbounded (#407 / #405), Perks regrouped by feature: Unlocks / Upgrades / Toggles → Automation / Prestige — 2026-11-03, Production speed bonus: 10k PP unlock +1%/PP → automatic log10(Purge count) — 2026-11-09, Production speed bonus: automatic log10 → 1 PP purchase, 1 + log10(n) with ×1.1 first Purge — 2026-11-15 (#1098, #1097, #1100), Tier autobuyer unlock/tier tickspeed autobuyer became free, prestige-count-milestone unlocks (+178 more)
 
 ### Community 13 - "AchievementToasts/index.jsx"
-Cohesion: 0.12
-Nodes (23): ACHIEVEMENT_TOAST_MAX_VISIBLE, ACHIEVEMENT_TOAST_STAGGER_MS, AchievementToast(), AchievementToasts(), createScheduler(), pump(), decrypt, getEarnedIds() (+15 more)
+Cohesion: 0.11
+Nodes (24): ACHIEVEMENT_TOAST_MAX_VISIBLE, ACHIEVEMENT_TOAST_STAGGER_MS, AchievementToast(), AchievementToasts(), createScheduler(), pump(), decrypt, getEarnedIds() (+16 more)
 
 ### Community 14 - "JSValue"
-Cohesion: 0.04
-Nodes (142): async_func_resume(), build_arg_list(), check_exception_free(), find_in_exec_module_list(), free_arg_list(), gather_available_ancestors(), js_aggregate_error_constructor(), js_async_dispose_rethrow() (+134 more)
+Cohesion: 0.03
+Nodes (198): add_reloc(), async_func_init(), async_func_resume(), build_arg_list(), build_backtrace(), can_add_backtrace(), can_store_error_stack(), check_function() (+190 more)
 
 ### Community 15 - "AGENTS.md"
 Cohesion: 0.09
@@ -481,27 +486,27 @@ Nodes (21): AI-instruction file cost hygiene, Architecture, Automation design pr
 
 ### Community 16 - "engine.js"
 Cohesion: 0.01
-Nodes (332): Power merge chain and charge-built Chargers (2026-11-20, #1141), One-shot auto-convert, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CHARGE_TRANSFER_SECONDS, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_ENTITY_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO (+324 more)
+Nodes (331): A live tap bonus could survive into the pool gauge's mode switch, breaking the "clean transition at 50%" claim, Reclamation decoupled from the exponent upgrades; 20 achievements cut to 5 (2026-11), Achievements (epic #1046, basic slice), Implementation summary (moved from src/CLAUDE.md), Tickspeed multiplier, ADDRESS_SPACE_TIER_COUNT, BIT_ROT_BASE_CORRUPTION, BIT_ROT_CORRUPTION_CAP (+323 more)
 
-### Community 17 - "dailyChallenges.js"
-Cohesion: 0.03
-Nodes (174): Daily challenges (epic #1062), Implementation summary (moved from src/CLAUDE.md), advanceDailyRuns(), AUTOMATION_BY_KEY, buildDailyCandidate(), calculateTarget(), canRestartDailyRun(), createRng() (+166 more)
+### Community 17 - "SprintsTab.jsx"
+Cohesion: 0.05
+Nodes (79): DAILY_FORMATS, getSprintStartingAutomation(), getSprintTeaser(), isDailyAutomationOn(), DAILY_CHALLENGES_FEATURE, markSprintOpened(), readOpenedSprints(), ArenaPage() (+71 more)
 
 ### Community 18 - "DevModePage/index.jsx"
-Cohesion: 0.09
-Nodes (48): ButtonGrid, describeNumber(), Details, DevModePage(), FieldControls, FieldLabel, FieldNode(), FieldRow (+40 more)
+Cohesion: 0.05
+Nodes (76): BuyMaxToggle(), Switch, DEV_GIVE, DEV_SKIP_TIMES, DEV_UNLOCKS, DevControls(), DevSaveToggle(), Group (+68 more)
 
 ### Community 19 - "with"
 Cohesion: 0.05
 Nodes (42): concurrency, cancel-in-progress, group, if, runs-on, steps, timeout-minutes, GH_TOKEN (+34 more)
 
-### Community 20 - "JS_FreeValue"
-Cohesion: 0.04
-Nodes (242): get_hi_surrogate(), get_lo_surrogate(), is_surrogate(), min_int(), utf8_decode_buf16(), check_iterator(), check_regexp_g_flag(), compare_u32() (+234 more)
+### Community 20 - "js_free"
+Cohesion: 0.05
+Nodes (134): is_surrogate(), max_uint32(), min_uint32(), b64_decode(), compare_u32(), copy_str16(), encodeURI_hex(), expand_fast_array() (+126 more)
 
 ### Community 21 - "ComputeFlopsPage/index.jsx"
-Cohesion: 0.06
-Nodes (57): Achievement notification controls, `AchievementToasts/index.jsx`, `AppMenu/index.jsx`, `AppNav/index.jsx`, `BuyMaxToggle/index.jsx`, `BuyModeToggle/index.jsx`, `ConfirmDialog/index.jsx`, DailyThought (+49 more)
+Cohesion: 0.04
+Nodes (95): Achievement notification controls, `AchievementToasts/index.jsx`, `AppMenu/index.jsx`, `AppNav/index.jsx`, `BuyMaxToggle/index.jsx`, `BuyModeToggle/index.jsx`, `ConfirmDialog/index.jsx`, DailyThought (+87 more)
 
 ### Community 22 - "Changelog"
 Cohesion: 0.02
@@ -516,24 +521,24 @@ Cohesion: 0.06
 Nodes (34): runs-on, steps, runs-on, steps, concurrency, cancel-in-progress, group, jobs (+26 more)
 
 ### Community 25 - "libunicode.c"
-Cohesion: 0.06
-Nodes (59): is_unicode_char(), lre_js_is_ident_first(), lre_js_is_ident_next(), parse_unicode_property(), CharRange, CharRangeOpEnum, compose_pair(), cr_add_interval() (+51 more)
+Cohesion: 0.07
+Nodes (59): dbuf_init(), dbuf_init2(), DynBufReallocFunc, is_unicode_char(), parse_unicode_property(), CharRange, CharRangeOpEnum, compose_pair() (+51 more)
 
-### Community 26 - "createInitialGameState"
-Cohesion: 0.03
-Nodes (66): End-to-end testing, Testing reference, Unit and component tests (Vitest), @testing-library/react, @testing-library/user-event, vitest, withExpediteDisks(), factory() (+58 more)
+### Community 26 - "mergeState"
+Cohesion: 0.08
+Nodes (37): Migration in `src/save-migration/`, runs on every load — 2026-08-22, Removing Claim Core: superseded by Data Lake Boosters, Bitrate gain and credit units, Purge Dividend, End-to-end testing, Testing reference, Unit and component tests (Vitest), boundedLevel() (+29 more)
 
 ### Community 27 - "DailyThought/index.jsx"
 Cohesion: 0.10
-Nodes (31): getTabStops(), managedModals, DisabledInitial(), Modal(), NullRefModal(), OutsideInitial(), useModalFocus(), Body (+23 more)
+Nodes (31): CHANGELOG, ui(), WhatsNew(), isVersionSeen(), markVersionSeen(), POPUP_ITEM_LIMIT, POPUP_VERSION_LIMIT, readSeenVersion() (+23 more)
 
 ### Community 28 - "ComputePage/index.jsx"
-Cohesion: 0.05
-Nodes (79): Boosters: timer bar with Pop / Forfeit / Stack; preset switch refunds unused stacks (2026-10), Compute Boost: Reclaim and Forfeit made mutually exclusive — 2026-09-04, Compute Boost tier scaling: 4× effect only, no duration enhancement (#363), Compute Boost, AutoBoostPresetPicker(), PresetButton, Row, BoostLane (+71 more)
+Cohesion: 0.07
+Nodes (55): AutoBoostPresetPicker(), PresetButton, Row, BoostLane, BoostLaneRow(), BoostTimerBar(), BoostTimerRow, BoostTimerStack (+47 more)
 
-### Community 29 - "useIncrementalGame.js"
-Cohesion: 0.05
-Nodes (111): Architecture, Security notes, `OfflineProgressNotice/index.jsx`, Buy max mode, Buy mode (player labels Bytes = `level` / Bits = `single`), Offline progress, hasPendingTapHaptic(), getAvailableFactoryChallengeIds() (+103 more)
+### Community 29 - "engine.test.js"
+Cohesion: 0.02
+Nodes (181): Architecture, `OfflineProgressNotice/index.jsx`, Power merge chain and charge-built Chargers (2026-11-20, #1141), Buy max mode, Offline progress, COMPUTE_CHARGE_TRANSFER_SECONDS, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_RESERVE_CAP (+173 more)
 
 ### Community 30 - "env"
 Cohesion: 0.06
@@ -541,19 +546,19 @@ Nodes (34): concurrency, cancel-in-progress, group, CODE_SCANNING_ALERTS, DEVIN_
 
 ### Community 31 - "quickjs.c"
 Cohesion: 0.02
-Nodes (229): init_list_head(), __list_add(), list_add(), list_add_tail(), list_del(), list_empty(), add_gc_object(), arena_calloc_large() (+221 more)
+Nodes (268): init_list_head(), __list_add(), list_add(), list_add_tail(), list_del(), list_empty(), add_gc_object(), add_shape_property() (+260 more)
 
 ### Community 32 - "large-screen-mockups/manifest.mjs"
 Cohesion: 0.15
 Nodes (19): ALL_NAV, cardHtml(), composeControlRoom(), composeFrame(), composePanes(), composeRaw(), COMPOSERS, composeSingle() (+11 more)
 
 ### Community 33 - "Design history & rationale"
-Cohesion: 0.05
-Nodes (39): #988 leftover mixed labels after stacking onto #990 (2026-11), Arena and the Trials → Sprints rename (#1374), Auto-merge armed by a workflow once CI passes (2026-12-21), Boosters: manual merge on automated tiers became instant (2026-10), Capacity is ×10 for the whole game; Bitrate runs on the 125/128 pair (2026-12-24), Compute Boost lanes (parallel multipliers + same-multiplier queue), Daily challenges: seeded conditions, head start, calculated targets (2026-11), Data Stream balance kept through Prestige (#1096) (+31 more)
+Cohesion: 0.04
+Nodes (45): #988 leftover mixed labels after stacking onto #990 (2026-11), Arena and the Trials → Sprints rename (#1374), Auto-merge armed by a workflow once CI passes (2026-12-21), Boosters: manual merge on automated tiers became instant (2026-10), Capacity is ×10 for the whole game; Bitrate runs on the 125/128 pair (2026-12-24), Compute Boost lanes (parallel multipliers + same-multiplier queue), Daily challenges: seeded conditions, head start, calculated targets (2026-11), Data Stream balance kept through Prestige (#1096) (+37 more)
 
 ### Community 34 - "theme/index.jsx"
 Cohesion: 0.03
-Nodes (96): Theming, Layout classes (#1153, epic #1152), Theme styles, Theming reference, styled-components, renderDiskArrayRow(), resolveInitialThemeMode(), AppPortalHost() (+88 more)
+Nodes (85): Theming, Layout classes (#1153, epic #1152), Theming reference, styled-components, @testing-library/react, bevelPath(), bounce, Choices (+77 more)
 
 ### Community 35 - "steps"
 Cohesion: 0.04
@@ -576,20 +581,20 @@ Cohesion: 0.07
 Nodes (28): concurrency, cancel-in-progress, group, GH_TOKEN, TARGET_INPUT, target_sha, jobs, open-revert-pr (+20 more)
 
 ### Community 40 - "storage.js"
-Cohesion: 0.06
-Nodes (91): [0.14.0] - 2026-08-22, Added, Changed, Removed, Dev Mode, Testing, Migration in `src/save-migration/`, runs on every load — 2026-08-22, Controls (floating Dev button and the Dev Mode page) (+83 more)
+Cohesion: 0.08
+Nodes (73): Dev Mode, Security notes, Dev Mode page, Dev Mode Reference, Guide previews, One-tap seeds, Reboot estimator, prepareICloudForLocalReplacement() (+65 more)
 
 ### Community 41 - "env"
 Cohesion: 0.07
 Nodes (27): CEILING_FULL, CLAUDE_OUTCOME, CODE_SCANNING_ALERTS, DEPENDABOT_ALERTS, DEPENDABOT_PRS, EVENT_SCHEDULE, FAILING_PRS, GH_TOKEN (+19 more)
 
-### Community 42 - "engine.achievements.test.js"
-Cohesion: 0.04
-Nodes (95): A live tap bonus could survive into the pool gauge's mode switch, breaking the "clean transition at 50%" claim, Bitrate exponent moves 10% toward 1.0 per new Disk size (2026-11), Data Stream Speed exponent 0.5 → 0.8 (2026-10), Foundry multiplier bar: one diverging bar tried and dropped (2026-10), Pool Bandwidth cap exponent 0.5 → 0.8 (2026-10), Pool-reset achievements tune Bitrate's within-pool exponent steps (2026-11), Reclamation decoupled from the exponent upgrades; 20 achievements cut to 5 (2026-11), Speed exponent set to 0.75, with later upgrades expected to raise it (2026-10) (+87 more)
+### Community 42 - "formatAmount"
+Cohesion: 0.10
+Nodes (40): Multiplier outcomes are floored, Stats page, getRecentPrestiges(), PRESTIGE_HISTORY_LIMIT, recordPrestige(), validRunSeconds(), compareGroups(), speedup() (+32 more)
 
 ### Community 43 - "history/resetTrends.js"
-Cohesion: 0.11
-Nodes (27): Challenges and Arena — `ChallengesPage` (Factory) and `ArenaPage` (Sprints) (#1139, #1374), Compact screen layouts (epic #1135), Compute (Flops) — `ComputeFlopsPage` (#1138), Factory feature cards (#1137), Firmware → Automation (#1140), Foundry open pool (#1142), Power merge chain (#1141), Stats page (+19 more)
+Cohesion: 0.20
+Nodes (16): addRun(), getGroupAverage(), isCount(), isSeconds(), mapKinds(), mean(), normalizeGroup(), normalizeResetTrends() (+8 more)
 
 ### Community 44 - "steps"
 Cohesion: 0.06
@@ -600,8 +605,8 @@ Cohesion: 0.08
 Nodes (24): runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group, FAIL_MARKER, GH_TOKEN (+16 more)
 
 ### Community 46 - "Achievements (epic #1046, basic slice)"
-Cohesion: 0.03
-Nodes (148): Security notes, engine.js split: barrel + one leaf domain per PR (2026-11, #1212), Tier autobuyer unlock/tier tickspeed autobuyer became free, prestige-count-milestone unlocks, Achievements (epic #1046, basic slice), Tickspeed multiplier, ADDRESS_SPACE_TIER_COUNT, BIT_ROT_BASE_CORRUPTION, BIT_ROT_CORRUPTION_CAP (+140 more)
+Cohesion: 0.04
+Nodes (119): Security notes, BUY_QUANTITY, REBOOT_STRATEGIES, createRebootEstimate(), getOptimisticPurgeFloor(), snapshot(), engine.js split: barrel + one leaf domain per PR (2026-11, #1212), Why the Prestige threshold became `GOOGOL * BITS_PER_BYTE`, not a round new number (+111 more)
 
 ### Community 47 - "GameServicesPlugin"
 Cohesion: 0.10
@@ -609,19 +614,19 @@ Nodes (5): GameServicesPlugin, MinuteMatch, .roster, PendingMatch, .playerID
 
 ### Community 48 - "bump-version.mjs"
 Cohesion: 0.09
-Nodes (43): Changelog convention, Documentation, assertUnreleasedWellFormed(), BREAKING_BULLET_RE, buildReleasedBody(), bumpGuideVersions(), bumpSemver(), calendarDateOfVersion() (+35 more)
+Nodes (42): Changelog convention, assertUnreleasedWellFormed(), BREAKING_BULLET_RE, buildReleasedBody(), bumpGuideVersions(), bumpSemver(), calendarDateOfVersion(), computeVersionCode() (+34 more)
 
 ### Community 49 - "JSParseState"
 Cohesion: 0.11
-Nodes (95): add_export_entry(), add_import(), close_scopes(), cpool_add(), emit_atom(), emit_break(), emit_class_field_init(), emit_class_init_end() (+87 more)
+Nodes (97): add_export_entry(), add_import(), close_scopes(), cpool_add(), emit_atom(), emit_break(), emit_class_field_init(), emit_class_init_end() (+89 more)
 
 ### Community 50 - "backlog-issue-hygiene.sh"
 Cohesion: 0.09
 Nodes (22): description, inputs, install, node-version, default, description, required, name (+14 more)
 
 ### Community 51 - "App.jsx"
-Cohesion: 0.04
-Nodes (87): Prestige info is hidden until first prestige, AchievementsPage, App(), ArenaPage, ChallengesPage, ComputeFlopsPage, FirstPingControls, FirstPingResult (+79 more)
+Cohesion: 0.03
+Nodes (130): Theme styles, react, AchievementsPage, App(), ArenaPage, ChallengesPage, ComputeFlopsPage, FirstPingControls (+122 more)
 
 ### Community 52 - "release-pr"
 Cohesion: 0.29
@@ -636,32 +641,32 @@ Cohesion: 0.07
 Nodes (27): ASC_ISSUER_ID, ASC_KEY_ID, ASC_KEY_P8, TENS_BETA_PRIVACY, TENS_BETA_WEBSITE, jobs, link-website, environment (+19 more)
 
 ### Community 55 - "capacitorConfig.test.js"
-Cohesion: 0.06
-Nodes (51): ADS_PLUGIN, allows(), BASE_PLUGINS, buildIncludePlugins(), config, IAP_PLUGIN, When error reporting is on (`VITE_SENTRY_DSN` set), version (+43 more)
+Cohesion: 0.04
+Nodes (65): ADS_PLUGIN, allows(), BASE_PLUGINS, buildIncludePlugins(), config, IAP_PLUGIN, Factory orientation easter egg, Native apps (Capacitor — #70) (+57 more)
 
 ### Community 56 - "haptics.js"
-Cohesion: 0.20
-Nodes (15): Apple Watch — Min It, getAcceptedTapControl(), native, nativeAvailable(), playGameHaptic(), playTapHaptic(), preferenceKeys, readHapticPreference() (+7 more)
+Cohesion: 0.13
+Nodes (24): useAppPortalScope(), getAcceptedTapControl(), native, nativeAvailable(), playGameHaptic(), playTapHaptic(), preferenceKeys, readHapticPreference() (+16 more)
 
 ### Community 57 - "cutils.h"
 Cohesion: 0.03
-Nodes (63): cmp_f, dbuf_claim(), dbuf_init(), dbuf_init2(), dbuf_printf(), dbuf_put(), dbuf_put_self(), __dbuf_put_u16() (+55 more)
+Nodes (72): cmp_f, exchange_f, exchange_func(), from_hex(), from_surrogate(), get_hi_surrogate(), get_i16(), get_i32() (+64 more)
 
 ### Community 58 - "libregexp.c"
-Cohesion: 0.08
-Nodes (79): dbuf_error(), dbuf_put_u32(), dbuf_putc(), from_surrogate(), get_u16(), is_hi_surrogate(), is_lo_surrogate(), put_u32() (+71 more)
+Cohesion: 0.09
+Nodes (65): dbuf_error(), get_u16(), put_u32(), compute_register_count(), cr_init_char_range(), dbuf_insert(), find_group_name(), get_class_atom() (+57 more)
 
 ### Community 59 - "styled-components"
-Cohesion: 0.09
-Nodes (40): Banner, ChallengeBanner(), Chevron, Clock, ClockIcon(), Code, Details, Help (+32 more)
+Cohesion: 0.06
+Nodes (53): Challenges and Arena — `ChallengesPage` (Factory) and `ArenaPage` (Sprints) (#1139, #1374), Compact screen layouts (epic #1135), Compute (Flops) — `ComputeFlopsPage` (#1138), Factory feature cards (#1137), Firmware → Automation (#1140), Foundry open pool (#1142), Power merge chain (#1141), Banner (+45 more)
 
 ### Community 60 - "stryker.config.json"
 Cohesion: 0.10
 Nodes (19): concurrency, coverageAnalysis, htmlReporter, fileName, jsonReporter, fileName, mutate, plugins (+11 more)
 
 ### Community 61 - "quickjs.h"
-Cohesion: 0.04
-Nodes (93): b64_encode(), b64_skip_ws(), check_options_object(), check_uint8array(), days_from_year(), days_in_year(), dump_token(), floor_div_int64() (+85 more)
+Cohesion: 0.07
+Nodes (59): b64_encode(), b64_skip_ws(), check_options_object(), check_uint8array(), dump_token(), from_base64(), get_uint8array_bytes(), js_atof() (+51 more)
 
 ### Community 62 - "Automation workflows"
 Cohesion: 0.08
@@ -671,37 +676,37 @@ Nodes (25): AI-instruction file cost hygiene, App Store products (`asc-iap-produ
 Cohesion: 0.17
 Nodes (4): ICloudBackupPlugin, .configured, .deviceIdentity, .watchCanonicalConfigured
 
-### Community 64 - "js_free"
-Cohesion: 0.05
-Nodes (69): add_reloc(), async_func_init(), build_backtrace(), can_add_backtrace(), can_store_error_stack(), compute_stack_size(), get_func_name(), get_var_ref() (+61 more)
+### Community 64 - "dailyChallenges.js"
+Cohesion: 0.09
+Nodes (43): AUTOMATION_BY_KEY, buildDailyCandidate(), calculateTarget(), createRng(), createTrackedRun(), DAILY_CHECK_IN_PLANS, DAILY_MAX_GENERATION_ATTEMPTS, DAILY_MAX_TARGET_BYTES (+35 more)
 
 ### Community 65 - "inputs"
-Cohesion: 0.11
-Nodes (18): default, description, bundle_price, price, products, replace_refused_screenshot, review_screenshot, default (+10 more)
+Cohesion: 0.18
+Nodes (11): default, description, bundle_price, products, review_screenshot, default, description, required (+3 more)
 
 ### Community 66 - "tickGame"
 Cohesion: 0.03
-Nodes (207): Fixed, 2. Load the repo's invariants, 5. Authorization boundary, ACHIEVEMENT_GOALS, DEFAULT_BUDGET, earnedIds(), simulateCycleWithAchievements(), actCapacityUpgrade() (+199 more)
+Nodes (206): [0.17.0] - 2026-09-01, Added, Changed, Fixed, Removed, 2. Load the repo's invariants, 5. Authorization boundary, ACHIEVEMENT_GOALS (+198 more)
 
-### Community 67 - "react"
-Cohesion: 0.07
-Nodes (49): react, AppLayout(), BlankRail, Frame, Pane, Panes, AttentionDot, dotSize() (+41 more)
+### Community 67 - "ICloudDeviceBackupSection.jsx"
+Cohesion: 0.12
+Nodes (29): preferenceKey(), readDeviceBackupPreference(), writeDeviceBackupPreference(), bridge, payload(), setup(), loadICloudPriorSave(), Action (+21 more)
 
 ### Community 68 - "asc-iap-products.mjs"
-Cohesion: 0.22
-Nodes (16): addReviewScreenshot(), ALL_THEMES_ID, BUNDLE_ID, client(), ensureProduct(), findPricePoint(), FREE_STYLE_IDS, LIMITS (+8 more)
-
-### Community 69 - "JS_ToObject"
 Cohesion: 0.12
-Nodes (54): min_int64(), check_function(), date_now(), js_allocate_fast_array(), js_array_at(), js_array_concat(), js_array_constructor(), js_array_copyWithin() (+46 more)
+Nodes (22): addReviewScreenshot(), ALL_THEMES_ID, BUNDLE_ID, client(), ensureProduct(), findPricePoint(), FREE_STYLE_IDS, LIMITS (+14 more)
+
+### Community 69 - "JS_FreeValue"
+Cohesion: 0.05
+Nodes (225): max_int64(), min_int64(), check_exception_free(), check_iterator(), check_regexp_g_flag(), exported_names_cmp(), get_proxy_method(), iterator_to_array() (+217 more)
 
 ### Community 70 - "engine.challengesTier.test.js"
 Cohesion: 0.10
 Nodes (20): permissions, uses, with, jobs, auto-merge, name, on, workflow_run (+12 more)
 
 ### Community 71 - "firebaseBackend.js"
-Cohesion: 0.08
-Nodes (16): errorReporter, rootElement, reportWebVitals(), deleteAccountAndData(), app, auth, db, deleteAccount() (+8 more)
+Cohesion: 0.15
+Nodes (12): firebase@^13.5.1, firebase, deleteAccountAndData(), app, auth, db, deleteAccount(), downloadSave() (+4 more)
 
 ### Community 72 - "ProductionCandidateTest"
 Cohesion: 0.06
@@ -716,16 +721,16 @@ Cohesion: 0.14
 Nodes (13): 2024-08-28 - Focus Visible Styles for styled-components, 2024-08-29 - Interactive polymorphic components missing focus states, 2024-09-11 - Static aria-label for Toggle Buttons with aria-pressed, 2024-10-24 - Testing Toggle Button aria-labels, 2024-11-20 - Data Lake Auto-buy button accessibility, 2025-01-31 - Focus Visible Styles for custom trigger elements, 2025-05-15 - Focus States on Styled Inputs, 2026-09-04 - Focus Visible Styles for styled native summary elements (+5 more)
 
 ### Community 75 - "package.json"
-Cohesion: 0.03
-Nodes (80): browserslist, development, production, dependencies, @capacitor/android@^9.2.0, @capacitor-community/admob@^9.1.1, @capacitor/core@^9.2.0, @capacitor/ios@^9.2.0 (+72 more)
+Cohesion: 0.04
+Nodes (69): browserslist, development, production, dependencies, @capacitor/android@^9.2.0, @capacitor-community/admob@^9.1.1, @capacitor/core@^9.2.0, @capacitor/ios@^9.2.0 (+61 more)
 
 ### Community 76 - "bootstrap-private-game-center.mjs"
 Cohesion: 0.05
 Nodes (40): default, description, type, concurrency, cancel-in-progress, group, environment, if (+32 more)
 
 ### Community 77 - "OfflineProgressNotice/index.jsx"
-Cohesion: 0.11
-Nodes (24): CloseButton, isAdFree(), NoticeActions, NoticeHint, NoticeStat, NoticeStats, NoticeText, NoticeTitle (+16 more)
+Cohesion: 0.08
+Nodes (40): getTabStops(), managedModals, DisabledInitial(), Modal(), NullRefModal(), OutsideInitial(), useModalFocus(), Body (+32 more)
 
 ### Community 78 - "with"
 Cohesion: 0.06
@@ -736,7 +741,7 @@ Cohesion: 0.18
 Nodes (11): steps, ASC_ISSUER_ID, ASC_KEY_ID, ASC_KEY_P8, env, name, run, uses (+3 more)
 
 ### Community 80 - "dtoa.c"
-Cohesion: 0.09
+Cohesion: 0.08
 Nodes (48): clz32(), clz64(), clz_uintptr(), ctz32(), uint64_as_float64(), build_mul_log2_radix_table(), dtoa_free(), dtoa_malloc() (+40 more)
 
 ### Community 81 - "GameTabBarController"
@@ -744,8 +749,8 @@ Cohesion: 0.10
 Nodes (11): GameAccessoryButton, .intrinsicContentSize, GameTabBarController, IconState, .unselectedTint, NavigationSnapshot, Accessory, Item (+3 more)
 
 ### Community 82 - "manualAssistant.js"
-Cohesion: 0.17
-Nodes (19): answerManualQuestion(), ANSWERS, BLOCKED_TOPICS, contains(), eligible(), fallback(), FOUNDRY_DEFINITION, isFoundryDefinition() (+11 more)
+Cohesion: 0.13
+Nodes (24): answerManualQuestion(), ANSWERS, BLOCKED_TOPICS, contains(), eligible(), fallback(), FOUNDRY_DEFINITION, isFoundryDefinition() (+16 more)
 
 ### Community 83 - "Copilot Instructions"
 Cohesion: 0.18
@@ -759,9 +764,9 @@ Nodes (12): with, base_branch, branch_prefix, claude_args, claude_code_oauth_tok
 Cohesion: 0.07
 Nodes (27): Approved design, Control Room early (S2): only unlocked cards; empty right column dropped, Control Room (opt-in): Supply loop left, Factory centre, PP desk + Runs right, Desktop browser 1920×1080: same layout by size (shared max content width per pane is required, #1156), Galaxy Z Fold 7 inner (984×1016): two portrait pages, divider locked on the fold, Galaxy Z Fold 7 inner held sideways (1040×932): two portrait pages; fold is horizontal here, so treated as flat, iPhone Duo inner, held sideways (~890×626 pt): icon rail + two portrait pages on the fold, Large-screen layout mockups (epic #1152) (+19 more)
 
-### Community 86 - "minuteMatch.js"
-Cohesion: 0.10
-Nodes (31): advanceMinuteBot(), makeMinuteBot(), startMinuteBot(), STRATEGIES, advanceMinuteMatch(), canStartMinuteMatch(), electMinuteHost(), getMinuteMatchFrame() (+23 more)
+### Community 86 - "mergeStateForDevWrite"
+Cohesion: 0.20
+Nodes (13): 2024-05-24 - Content Security Policy (CSP) unsafe-eval, 2024-10-25 - Prototype Pollution in `isPlainObject` Function, 2024-10-27 - Prototype Pollution via 'prototype' Key, 2024-11-20 - Prototype Pollution Vector via `prototype` key, 2024-11-25 - Defense in Depth: Referrer Policy, 2024-12-07 - Content Security Policy (CSP) unsafe-inline, 2024-12-08 - Prototype Pollution Vector via `typeof === 'object'` Validation, 2024-12-08 - Prototype Pollution Vector via `typeof === 'object'` Validation (DevModePage) (+5 more)
 
 ### Community 87 - "NativeAppNavPlugin"
 Cohesion: 0.14
@@ -785,19 +790,19 @@ Nodes (8): add_label_if_missing(), close_if_open(), has_marker_comment(), issue_
 
 ### Community 92 - "FactoryFundingFlow/index.jsx"
 Cohesion: 0.10
-Nodes (27): Arrow, at(), CACHE_PACKETS, cacheMeter(), cacheSource, cacheSourceLevels, cacheTarget, cacheTargetLevels (+19 more)
+Nodes (29): Arrow, at(), CACHE_PACKETS, cacheMeter(), cacheSource, cacheSourceLevels, cacheTarget, cacheTargetLevels (+21 more)
 
 ### Community 93 - "inputs"
-Cohesion: 0.04
-Nodes (45): description, required, type, expected_sha, internal_dev, ios_action, ios_app_store_version, ios_release_profile (+37 more)
+Cohesion: 0.40
+Nodes (5): description, required, type, expected_sha, inputs
 
 ### Community 94 - "JS_ReadObjectRec"
 Cohesion: 0.11
-Nodes (48): BC_add_object_ref(), BC_add_object_ref1(), bc_csum(), bc_get_atom(), bc_get_buf(), bc_get_flags(), bc_get_leb128(), bc_get_leb128_int() (+40 more)
+Nodes (48): BC_add_object_ref(), BC_add_object_ref1(), bc_get_atom(), bc_get_buf(), bc_get_flags(), bc_get_leb128(), bc_get_leb128_int(), bc_get_leb128_u16() (+40 more)
 
-### Community 95 - "json_next_token"
-Cohesion: 0.31
-Nodes (9): from_hex(), utf8_decode(), is_digit(), js_parse_string(), json_free_token(), json_next_token(), json_parse_error(), json_parse_number() (+1 more)
+### Community 95 - "sandboxStorage.js"
+Cohesion: 0.21
+Nodes (12): canonicalNativeWrite, canonicalSandboxStore, clearSandboxSession(), encode(), nativeWrite, read(), readSandboxSession(), sandboxExists() (+4 more)
 
 ### Community 98 - "epic-407-issue-hygiene.sh"
 Cohesion: 0.61
@@ -805,35 +810,35 @@ Nodes (7): add_label_if_missing(), close_if_open(), has_marker_comment(), issue_
 
 ### Community 99 - "store-assets/generate.mjs"
 Cohesion: 0.09
-Nodes (39): applyTweaks(), args, capturePane(), main(), outDir, PORT, galleryMarkdown(), cleanups (+31 more)
+Nodes (40): applyTweaks(), args, capturePane(), main(), outDir, PORT, galleryMarkdown(), MOCKUPS (+32 more)
 
 ### Community 100 - "dev-team/SKILL.md"
 Cohesion: 0.25
 Nodes (7): 0. `claude-task` backlog issue vs. interactive tracking issue, 1. Use the template, section by section, 2. Label conventions, 3. Conflict-avoidance sequencing, 4. Epics and sub-issues, 5. Specs go stale — write defensively, and re-verify before filing a rewrite, 6. When an issue needs no PR
 
 ### Community 101 - "guides.js"
-Cohesion: 0.12
-Nodes (23): always, byteCreated, draftMark(), firstPurge, getGuidePresentation(), getNextGuide(), getPendingGuides(), getReachedGuides() (+15 more)
+Cohesion: 0.10
+Nodes (23): MECHANIC_VISUALS, node(), preset(), POWER_ENTITY_ICONS, always, byteCreated, draftMark(), firstPurge (+15 more)
 
 ### Community 102 - "store-release-notes.mjs"
 Cohesion: 0.08
-Nodes (38): 1. Re-verify store rules (they change several times a year), 2. Assets, 3. Copy and privacy, 4. Ship, Release (`release.yml`), Automatic versioning and the retroactive per-day split (2026-11, #1236), Android release (Google Play), Build the signed AAB (+30 more)
+Nodes (37): 1. Re-verify store rules (they change several times a year), 2. Assets, 3. Copy and privacy, 4. Ship, Release (`release.yml`), Automatic versioning and the retroactive per-day split (2026-11, #1236), Android release (Google Play), Build the signed AAB (+29 more)
 
 ### Community 103 - "StartupICloudRecovery/index.jsx"
-Cohesion: 0.11
-Nodes (36): iCloudPriorKey(), loadICloudPriorSave(), Action, age(), byTime(), dateLabel(), DeviceRow, failure() (+28 more)
+Cohesion: 0.12
+Nodes (33): fixture, NativeAppNav, compactProgress(), failure(), Page, ProgressComparison(), progressStats(), ProgressSummary() (+25 more)
 
 ### Community 104 - "hackathon.js"
-Cohesion: 0.07
-Nodes (85): Problem runs (#1374, slice 2), Hackathon ladder (epic #1374, engine and problem runs), Economy model, Guide screens (#1228), Hackathon (epic #1374), Screen density, Source layout, advanceTrackedRun() (+77 more)
+Cohesion: 0.08
+Nodes (77): Problem runs (#1374, slice 2), Hackathon ladder (epic #1374, engine and problem runs), Hackathon (epic #1374), advanceTrackedRun(), DAILY_BOT_ACTION_ORDER, getRunProgress(), getRunValue(), isRunWon() (+69 more)
 
 ### Community 105 - "onlineSaveProtocol.js"
-Cohesion: 0.08
-Nodes (65): makeHarness(), createOnlineAccountAuthority(), fail(), sameScope(), harness(), memoryStorage(), pad, phone (+57 more)
+Cohesion: 0.10
+Nodes (48): makeHarness(), decodeOnlineGame(), useCanonicalGameState(), createOnlineSaveClient(), fail(), isString(), parseResponse(), sameIdentity() (+40 more)
 
 ### Community 106 - "generate-pwa-icons.mjs"
 Cohesion: 0.16
-Nodes (16): faviconSizes, HEIGHTS, overwrite(), pngSize(), renderSplash(), renderSquare(), risingTen(), svg() (+8 more)
+Nodes (17): faviconSizes, HEIGHTS, overwrite(), pngSize(), renderSplash(), renderSquare(), risingTen(), svg() (+9 more)
 
 ### Community 107 - "optimize-ai-files/SKILL.md"
 Cohesion: 0.29
@@ -860,12 +865,12 @@ Cohesion: 0.09
 Nodes (47): version(), appId(), apple(), b64(), branchFor(), confirmedCi(), currentPeriod(), exportBuild() (+39 more)
 
 ### Community 113 - "config.js"
-Cohesion: 0.05
-Nodes (38): @capacitor-community/admob, NativeRankingsNote, offeredStyleSections, ADMOB_TEST_REWARDED_IDS, ANDROID_PLATFORM_URL, DEMO_ADS_ONLY, FREE_THEME_STYLES, FULL_STACK_ENTITLEMENT (+30 more)
+Cohesion: 0.04
+Nodes (51): @capacitor-community/admob, offeredStyleSections, ADMOB_TEST_REWARDED_IDS, ANDROID_PLATFORM_URL, DEMO_ADS_ONLY, FREE_THEME_STYLES, FULL_STACK_ENTITLEMENT, GAME_SERVICES_LEADERBOARDS (+43 more)
 
 ### Community 114 - "DailyThought/index.jsx"
-Cohesion: 0.08
-Nodes (39): VisuallyHidden, Card, ChallengeUnlockNotice(), Notice(), pageVisible(), subscribeVisibility(), Harness(), old (+31 more)
+Cohesion: 0.12
+Nodes (27): Card, ChallengeUnlockNotice(), Notice(), pageVisible(), subscribeVisibility(), Harness(), old, useChallengeUnlocks() (+19 more)
 
 ### Community 115 - "permissions"
 Cohesion: 0.11
@@ -881,7 +886,7 @@ Nodes (7): assign_milestone(), close_if_done(), ensure_milestone(), milestone_nu
 
 ### Community 118 - "DataLakePanel/index.jsx"
 Cohesion: 0.02
-Nodes (311): [0.17.0] - 2026-09-01, [0.21.0] - 2026-09-08, Added, Changed, Changed, Fixed, Fixed, Fixed (+303 more)
+Nodes (273): [0.21.0] - 2026-09-08, Changed, Fixed, Fixed, Fixed, Removed, What it does, `BoostBadge/index.jsx` (+265 more)
 
 ### Community 119 - "[0.15.0] - 2026-08-25"
 Cohesion: 0.33
@@ -896,12 +901,12 @@ Cohesion: 0.33
 Nodes (7): findConflictMarkers(), isScannable(), main(), MARKER_RE, E, L, R
 
 ### Community 122 - "CLAUDE.md"
-Cohesion: 0.08
-Nodes (24): AI-instruction file cost hygiene, Automation workflows, Commands, Economy model, Foundry buffer summaries, Funding & License, Game Constitution, GitHub Milestones (release grouping) (+16 more)
+Cohesion: 0.07
+Nodes (26): AI-instruction file cost hygiene, Automation workflows, Commands, Documentation, Economy model, Foundry buffer summaries, Funding & License, Game Constitution (+18 more)
 
 ### Community 123 - "PageHeader/index.jsx"
 Cohesion: 0.07
-Nodes (45): NavGroupTabs(), Panel, PROGRESS_TABS, progressViews(), Top, EndUtility(), gameTitle, Header (+37 more)
+Nodes (53): NavGroupTabs(), Panel, PROGRESS_TABS, progressViews(), Top, EndUtility(), gameTitle, Header (+45 more)
 
 ### Community 124 - "stale.yml"
 Cohesion: 0.11
@@ -912,8 +917,8 @@ Cohesion: 0.12
 Nodes (15): vite@8.4.2, vite, forbidden, lanes, mime, root, srcSha, current (+7 more)
 
 ### Community 126 - "enginePackage.test.js"
-Cohesion: 0.08
-Nodes (35): `BoostBadge/index.jsx`, Fill multiplier 10× → 0.1× (log-linear) and a multiplicative tap bonus — 2026-10-30, FACTORY_TUNING, getFactoryTuningCost(), getFactoryTuningLevel(), normalizeFactoryTuning(), normalizeFactoryTuningLevel(), boundedLevel() (+27 more)
+Cohesion: 0.14
+Nodes (15): Fill multiplier 10× → 0.1× (log-linear) and a multiplicative tap bonus — 2026-10-30, FACTORY_TUNING, getFactoryTuningCost(), getFactoryTuningLevel(), normalizeFactoryTuning(), normalizeFactoryTuningLevel(), getFillCurveDelta(), getFillCurveSeconds() (+7 more)
 
 ### Community 128 - "[0.70.0] - 2026-12-21"
 Cohesion: 0.50
@@ -935,29 +940,29 @@ Nodes (5): [0.6.0] - 2026-07-28, Added, Changed, Fixed, Security
 Cohesion: 0.50
 Nodes (3): compilerOptions, baseUrl, include
 
-### Community 133 - "formatCurrency"
-Cohesion: 0.36
-Nodes (11): Bits subline under MoneyHero; `+n/8` dropped from tier Buy buttons — 2026-11-09, Whole-Byte tier costs converted from an arbitrary-looking bit count to Bytes in scientific notation, currencyNumberFormatter, formatAsCleanBytesIfExactMultiple(), formatBytes(), formatCurrency(), formatMoneyBalance(), formatScientific() (+3 more)
+### Community 133 - "dark-web.e2e.js"
+Cohesion: 0.21
+Nodes (5): openManual(), openFoundry(), openSettings(), openToolsView(), openManual()
 
 ### Community 134 - "ICloudBackupSection.jsx"
-Cohesion: 0.05
-Nodes (86): SAVE_SCHEMA_VERSION, @capacitor/core, fixture, NativeAppNav, ICloudLiveMirror(), Mirror, compactProgress(), failure() (+78 more)
+Cohesion: 0.08
+Nodes (55): @capacitor/core, ICloudLiveMirror(), Mirror, checkpointKey(), clearICloudSyncCheckpoint(), getReconciliationGeneration(), loadICloudSyncCheckpoint(), reconciliationStamp() (+47 more)
 
 ### Community 137 - "SeriesPanel"
-Cohesion: 0.18
-Nodes (16): getAchievementLongRequirement(), getAchievementReward(), AchievementPanel(), formatProgress(), Line(), ManualLink(), PanelBody, PanelLevel (+8 more)
+Cohesion: 0.23
+Nodes (13): getAchievementReward(), AchievementPanel(), formatProgress(), Line(), ManualLink(), PanelBody, PanelLevel, PanelLevelName (+5 more)
 
 ### Community 138 - "onlineSaveBootstrap.js"
-Cohesion: 0.13
-Nodes (26): GAME_SERVICES_LEADERBOARDS, boards, servicesWith(), authenticateOnlinePlayer, createGameServices(), HACKATHON_SCORE_SCALE, showHackathonLeaderboard, SIGN_IN_TIMEOUT_MS (+18 more)
+Cohesion: 0.22
+Nodes (20): readOnlineLegacyMeta(), readOnlineLegacyProgress(), authenticateOnlinePlayer, bindingFor(), bindingKey(), claimSelectedSource(), connectNativeOnlineSave(), ensurePlayerSlot() (+12 more)
 
 ### Community 140 - "PWA support reference"
 Cohesion: 0.33
 Nodes (4): TENS domain landing, Custom domain routing and installed-app migration, Dev build exclusion, PWA support reference
 
-### Community 141 - "DevDock.jsx"
-Cohesion: 0.23
-Nodes (15): DevSaveToggle(), ToggleRow, Caption, DevDock(), Dock, DockButton, Eyebrow, Footer (+7 more)
+### Community 141 - "resolutions"
+Cohesion: 0.18
+Nodes (11): resolutions, **/fast-uri, **/filelist/minimatch/brace-expansion, **/glob, **/glob/minimatch/brace-expansion, **/@grpc/grpc-js, **/minimatch, **/nanoid (+3 more)
 
 ### Community 142 - "Copilot Instructions"
 Cohesion: 0.33
@@ -1008,8 +1013,8 @@ Cohesion: 0.09
 Nodes (23): with, branch, bundler-cache, cache, distribution, event, expected-sha, failure-grace-minutes (+15 more)
 
 ### Community 181 - "Native apps (Capacitor) reference"
-Cohesion: 0.25
-Nodes (7): Contextual navigation accessory (internal Alpha), Factory orientation easter egg, Native apps (Capacitor — #70), Native apps (Capacitor) reference, Paid theme styles, Player Sandbox, Provisioning Internal TestFlight private Game Center queues
+Cohesion: 0.33
+Nodes (5): Contextual navigation accessory (internal Alpha), Native apps (Capacitor) reference, Paid theme styles, Player Sandbox, Provisioning Internal TestFlight private Game Center queues
 
 ### Community 182 - "useFactoryInversion.js"
 Cohesion: 0.38
@@ -1079,9 +1084,9 @@ Nodes (4): [0.4.0] - 2026-07-13, Added, Changed, Fixed
 Cohesion: 0.50
 Nodes (4): [0.43.0] - 2026-11-27, Added, Changed, Fixed
 
-### Community 201 - "numberFormat.js"
-Cohesion: 0.36
-Nodes (7): expand(), formatEnUs(), group(), increment(), installNumberFormat(), OPTIONS, SAMPLES
+### Community 201 - "Economy model"
+Cohesion: 0.25
+Nodes (6): Daily challenges (epic #1062), Economy model, Guide screens (#1228), Screen density, Source layout, normalizeTrialAutoPause()
 
 ### Community 202 - "lint-e2e-player-actions.mjs"
 Cohesion: 0.38
@@ -1100,8 +1105,8 @@ Cohesion: 0.50
 Nodes (4): [0.8.0] - 2026-08-07, Added, Changed, Fixed
 
 ### Community 206 - "ios"
-Cohesion: 0.09
-Nodes (23): environment, if, needs, outputs, permissions, runs-on, timeout-minutes, ios (+15 more)
+Cohesion: 0.12
+Nodes (17): environment, if, needs, outputs, permissions, runs-on, timeout-minutes, ios (+9 more)
 
 ### Community 207 - "steps"
 Cohesion: 0.05
@@ -1112,8 +1117,8 @@ Cohesion: 0.50
 Nodes (4): [0.54.1] - 2026-12-09, Changed, Fixed, Security
 
 ### Community 209 - "src/index.js"
-Cohesion: 0.10
-Nodes (22): 1. Scope check, 2. Find the originating issue, 3. Field-by-field diff against the approved table, 4. Migration coverage for renamed/removed ids, 6. Report, `IncompatibleSaveNotice/index.jsx`, Purge code rename: reboot → purge (2026-11, #987), getSaveIncompatibilityReason() (+14 more)
+Cohesion: 0.09
+Nodes (26): [0.14.0] - 2026-08-22, Added, Changed, Removed, 1. Scope check, 2. Find the originating issue, 3. Field-by-field diff against the approved table, 4. Migration coverage for renamed/removed ids (+18 more)
 
 ### Community 210 - "MissionCard/index.jsx"
 Cohesion: 0.26
@@ -1139,9 +1144,9 @@ Nodes (28): js__malloc_usable_size(), JSMemoryUsage, array_count, atom_count, at
 Cohesion: 0.40
 Nodes (4): Ask AI: player-facing information boundary, iOS TestFlight check, Provider and output contract, Regression checks
 
-### Community 217 - "Google Play — Data safety"
-Cohesion: 0.14
-Nodes (13): Apple — App Privacy ("nutrition label"), Cloud save on, Cloud save on (Firebase config set; ads and IAP off), Content rating (Play IARC questionnaire / App Store age rating), Google Play — Data safety, Listing text, No optional features (no Firebase config, ads and IAP off), Store assets (+5 more)
+### Community 217 - "Foundry multiplier bar: one diverging bar tried and dropped (2026-10)"
+Cohesion: 0.29
+Nodes (7): Bitrate exponent moves 10% toward 1.0 per new Disk size (2026-11), Data Stream Speed exponent 0.5 → 0.8 (2026-10), Foundry multiplier bar: one diverging bar tried and dropped (2026-10), Pool Bandwidth cap exponent 0.5 → 0.8 (2026-10), Pool-reset achievements tune Bitrate's within-pool exponent steps (2026-11), Speed exponent set to 0.75, with later upgrades expected to raise it (2026-10), basisBitsForRawRate()
 
 ### Community 218 - "js_date_parse_otherstring"
 Cohesion: 0.22
@@ -1159,9 +1164,9 @@ Nodes (7): TENS_CANDIDATE_RUN, TENS_DRAFT_BUILD, TENS_DRAFT_MANIFEST_SHA256, TEN
 Cohesion: 0.09
 Nodes (23): seededState, guides, seedDataLakeSave(), guideState, guideState, landscape, portrait, actions (+15 more)
 
-### Community 222 - "useManualAssistant.js"
-Cohesion: 0.60
-Nodes (5): manualAssistantAvailable(), manualPlatform(), native, selectManualSubjectOnDevice(), useManualAssistant()
+### Community 222 - "testflight-distribute"
+Cohesion: 0.29
+Nodes (7): testflight-distribute, environment, if, needs, permissions, runs-on, timeout-minutes
 
 ### Community 223 - "[0.62.0] - 2026-12-14"
 Cohesion: 0.50
@@ -1216,8 +1221,8 @@ Cohesion: 0.13
 Nodes (11): Capacitor, CloudKit, CoreFoundation, CoreHaptics, CryptoKit, GameKit, SceneDelegate, StoreKit (+3 more)
 
 ### Community 236 - "JSFunctionDef"
-Cohesion: 0.06
-Nodes (70): dbuf_free(), dbuf_put_u16(), dbuf_set_error(), get_i16(), get_i32(), get_i8(), get_u32(), get_u8() (+62 more)
+Cohesion: 0.05
+Nodes (88): dbuf_claim(), dbuf_free(), dbuf_printf(), dbuf_put(), dbuf_put_self(), dbuf_put_u16(), __dbuf_put_u16(), dbuf_put_u32() (+80 more)
 
 ### Community 237 - "public-beta-web.yml"
 Cohesion: 0.11
@@ -1235,13 +1240,13 @@ Nodes (3): AttemptBank, Record, Status
 Cohesion: 0.18
 Nodes (10): jobs, tag-and-release, name, on, push, workflow_dispatch, branches, if (+2 more)
 
-### Community 241 - "attempts.js"
-Cohesion: 0.30
-Nodes (8): getMinuteAttempts(), MINUTE_ATTEMPT_INTERVAL_MS, MINUTE_ATTEMPT_LIMIT, parse(), read(), settle(), spendMinuteAttempt(), write()
+### Community 241 - "onlineAccountModel.js"
+Cohesion: 0.15
+Nodes (28): getMinuteAttempts(), MINUTE_ATTEMPT_INTERVAL_MS, MINUTE_ATTEMPT_LIMIT, parse(), read(), settle(), spendMinuteAttempt(), write() (+20 more)
 
-### Community 243 - "dark-web.e2e.js"
-Cohesion: 0.10
-Nodes (11): openDisclosureGame(), openManual(), openFoundry(), openSettings(), openToolsView(), openFoundry(), openPower(), openManual() (+3 more)
+### Community 243 - "inline-foundry-power.e2e.js"
+Cohesion: 0.09
+Nodes (13): boot(), guides, openFoundry(), openPower(), save(), dismissStartupAchievementToasts(), openSprints(), openSystemsPage() (+5 more)
 
 ### Community 244 - "pr-ready.yml"
 Cohesion: 0.17
@@ -1256,12 +1261,12 @@ Cohesion: 0.50
 Nodes (4): [0.50.0] - 2026-12-06, Added, Changed, Fixed
 
 ### Community 248 - "steps"
-Cohesion: 0.24
-Nodes (16): if, outputs, runs-on, steps, steps, steps, steps, admission (+8 more)
+Cohesion: 0.39
+Nodes (12): steps, steps, steps, steps, steps, id, if, name (+4 more)
 
 ### Community 249 - "GuideSheet/index.jsx"
-Cohesion: 0.25
-Nodes (14): Actions, Copy, Dot, Dots, FullScene, GuideSheet(), Icon, SceneCopy (+6 more)
+Cohesion: 0.27
+Nodes (13): Actions, Copy, Dot, Dots, FullScene, GuideSheet(), Icon, SceneCopy (+5 more)
 
 ### Community 251 - "[0.45.0] - 2026-12-01"
 Cohesion: 0.50
@@ -1276,8 +1281,8 @@ Cohesion: 0.50
 Nodes (4): [0.51.0] - 2026-12-07, Added, Changed, Fixed
 
 ### Community 255 - "minuteTournament.js"
-Cohesion: 0.11
-Nodes (44): getCostScaledBytePowerFraction(), getMinuteOutcome(), verifyMinuteResults(), accelerate, advanceMinute(), buildGame(), canBuy(), getActionCost() (+36 more)
+Cohesion: 0.05
+Nodes (87): Apple Watch — Min It, find(), ids, prepareWatchProject(), project, getCostScaledBytePowerFraction(), advanceMinuteBot(), makeMinuteBot() (+79 more)
 
 ### Community 256 - "[0.60.0] - 2026-12-14"
 Cohesion: 0.50
@@ -1295,9 +1300,9 @@ Nodes (3): [0.73.0] - 2026-12-30, Added, Changed
 Cohesion: 0.40
 Nodes (5): [0.64.0] - 2026-12-16, Added, Changed, Fixed, Removed
 
-### Community 260 - "with-ios-store-signing.sh"
-Cohesion: 0.28
-Nodes (7): install_profile(), read_profile(), with-ios-store-signing.sh script, TENS_IOS_SIGNING_CERT_SHA1, TENS_IOS_SIGNING_PROFILE_NAME, TENS_IOS_SIGNING_PROFILE_UUID, TENS_IOS_WATCH_SIGNING_PROFILE_NAME
+### Community 260 - "on"
+Cohesion: 0.40
+Nodes (5): on, push, workflow_dispatch, branches, paths
 
 ### Community 261 - "Tens"
 Cohesion: 0.14
@@ -1307,13 +1312,13 @@ Nodes (9): Economy model reference, Byte Foundry, Core economy, Game architectur
 Cohesion: 0.40
 Nodes (4): github>mohanpednekar/.github, enabledManagers, extends, $schema
 
-### Community 263 - "ItemDetails"
-Cohesion: 0.70
-Nodes (4): Grid, ItemDetails(), Note, Tile
+### Community 263 - "ios_action"
+Cohesion: 0.40
+Nodes (5): ios_action, default, description, options, type
 
 ### Community 264 - "ref_node_fs"
-Cohesion: 0.05
-Nodes (45): yaml@^2.9.1, yaml, inWebView(), story(), text(), workflow, workflowPath, root (+37 more)
+Cohesion: 0.06
+Nodes (35): inWebView(), story(), text(), workflow, workflowPath, root, WATCH_ENGINE_OUT, match (+27 more)
 
 ### Community 265 - "f1-help.e2e.js"
 Cohesion: 0.29
@@ -1325,7 +1330,7 @@ Nodes (7): JSClassDef, call, class_name, exotic, finalizer, gc_mark, JSClassExot
 
 ### Community 267 - "JSAtom"
 Cohesion: 0.03
-Nodes (279): max_uint32(), add_arg(), add_export_entry2(), add_fast_array_element(), add_property(), add_req_module_entry(), add_resolve_entry(), add_shape_property() (+271 more)
+Nodes (179): add_arg(), add_export_entry2(), add_fast_array_element(), add_property(), add_req_module_entry(), add_resolve_entry(), add_star_export_entry(), DEF (+171 more)
 
 ### Community 268 - "steps"
 Cohesion: 0.57
@@ -1335,9 +1340,9 @@ Nodes (7): steps, steps, id, name, run, uses, steps
 Cohesion: 0.33
 Nodes (5): Reboot loop, Strategy snapshots (orphan branch) — required after every run, Usage, When editing the simulation, When to re-run
 
-### Community 272 - "dev-deferred"
-Cohesion: 0.33
-Nodes (6): if, needs, permissions, runs-on, steps, dev-deferred
+### Community 272 - "jobs"
+Cohesion: 0.12
+Nodes (17): if, outputs, runs-on, if, needs, permissions, runs-on, steps (+9 more)
 
 ### Community 273 - "[0.68.0] - 2026-12-19"
 Cohesion: 0.50
@@ -1345,7 +1350,7 @@ Nodes (4): [0.68.0] - 2026-12-19, Added, Changed, Fixed
 
 ### Community 275 - "exact-linux"
 Cohesion: 0.18
-Nodes (14): permissions, permissions, if, needs, permissions, runs-on, steps, timeout-minutes (+6 more)
+Nodes (14): permissions, permissions, permissions, testflight-preflight, actions, contents, packages, security-events (+6 more)
 
 ### Community 277 - "ci_post_clone.sh"
 Cohesion: 0.25
@@ -1388,8 +1393,8 @@ Cohesion: 0.26
 Nodes (12): arrive, Board, Connector, fill, Frame, MechanicVisual(), Meter, packet (+4 more)
 
 ### Community 289 - "OpeningScene.jsx"
-Cohesion: 0.28
-Nodes (14): Card, Footer, Hero, Layout, Lead, Status, Tile, Title (+6 more)
+Cohesion: 0.30
+Nodes (13): Card, Footer, Hero, Layout, Status, Tile, Title, Log (+5 more)
 
 ### Community 292 - "[0.26.1] - 2026-10-17"
 Cohesion: 0.67
@@ -1399,9 +1404,9 @@ Nodes (3): [0.26.1] - 2026-10-17, Changed, Fixed
 Cohesion: 0.47
 Nodes (6): permissions, permissions, contents, id-token, permissions, permissions
 
-### Community 294 - "StartupSplash/index.jsx"
-Cohesion: 0.36
-Nodes (6): bevelPath(), bounce, Choices, Screen, StartupSplash(), teaserGlassBars
+### Community 294 - "ios_release_profile"
+Cohesion: 0.40
+Nodes (5): ios_release_profile, default, description, options, type
 
 ### Community 295 - "Account-scoped metadata (internal source, rollout disabled)"
 Cohesion: 0.20
@@ -1412,8 +1417,8 @@ Cohesion: 0.50
 Nodes (4): description, required, type, build_number
 
 ### Community 297 - "SettingsPage/index.jsx"
-Cohesion: 0.05
-Nodes (107): `Button/index.jsx`, Settings + Milestones (#1143), NAV_SIDES, Button, ButtonContent(), gameButton, gamePulse, getGlowRgb() (+99 more)
+Cohesion: 0.03
+Nodes (144): `Button/index.jsx`, Settings + Milestones (#1143), renderDiskArrayRow(), NAV_SIDES, loadNavigationStyle(), NAVIGATION_STYLE_KEY, NAVIGATION_STYLES, saveNavigationStyle() (+136 more)
 
 ### Community 298 - "[0.30.0] - 2026-10-27"
 Cohesion: 0.67
@@ -1449,7 +1454,7 @@ Nodes (4): [0.31.0] - 2026-11-02, Added, Changed, Fixed
 
 ### Community 307 - "MainPage reference"
 Cohesion: 0.05
-Nodes (132): actFoundry(), `ByteFoundryPage` pool layout, Foundry buffer summaries, A fourth Devin finding on the same PR: the disk-square decomposition could strand real, spendable units with no square to show for them, A ninth finding: a lake's escalating Booster cost could outgrow its own permanently-capped capacity, bricking it forever, A seventh Codex round: a real engine bug, and the simulator's own "hard cap" had gone stale too, Adversarial-review follow-up to the extended-cap/one-shot-conversion PR: a stray merge corruption, a real reserve-wipe bug, and a stuck-conversion bug — 2026-09-18, An eighth finding: a tick spanning more than one lake-disk completion reused the first disk's stale overflow rate for the rest (+124 more)
+Nodes (140): `ByteFoundryPage` pool layout, Foundry buffer summaries, A fourth Devin finding on the same PR: the disk-square decomposition could strand real, spendable units with no square to show for them, A ninth finding: a lake's escalating Booster cost could outgrow its own permanently-capped capacity, bricking it forever, A seventh Codex round: a real engine bug, and the simulator's own "hard cap" had gone stale too, A sixth Codex round: the player-facing Guide and the pacing simulator hadn't caught up either, Adversarial-review follow-up to the extended-cap/one-shot-conversion PR: a stray merge corruption, a real reserve-wipe bug, and a stuck-conversion bug — 2026-09-18, An eighth finding: a tick spanning more than one lake-disk completion reused the first disk's stale overflow rate for the rest (+132 more)
 
 ### Community 308 - "tens-engine/package.json"
 Cohesion: 0.06
@@ -1468,8 +1473,8 @@ Cohesion: 0.40
 Nodes (5): JSEvalOptions, eval_flags, filename, line_num, version
 
 ### Community 315 - "store-release.yml"
-Cohesion: 0.10
-Nodes (19): concurrency, cancel-in-progress, group, queue, env, UPLOAD_LISTING, VITE_FIREBASE_API_KEY, VITE_FIREBASE_APP_ID (+11 more)
+Cohesion: 0.07
+Nodes (26): concurrency, cancel-in-progress, group, queue, env, UPLOAD_LISTING, VITE_FIREBASE_API_KEY, VITE_FIREBASE_APP_ID (+18 more)
 
 ### Community 316 - "with"
 Cohesion: 0.11
@@ -1487,9 +1492,9 @@ Nodes (5): [0.65.0] - 2026-12-16, Added, Changed, Fixed, Removed
 Cohesion: 0.67
 Nodes (3): [0.20.3] - 2026-09-07, Accessibility, Fixed
 
-### Community 321 - "BuyModeToggle/index.jsx"
-Cohesion: 0.60
-Nodes (4): BuyModeToggle(), ChoiceButton, OPTIONS, Row
+### Community 321 - "platforms"
+Cohesion: 0.40
+Nodes (5): platforms, default, description, options, type
 
 ### Community 322 - "capture_watch"
 Cohesion: 0.15
@@ -1519,6 +1524,10 @@ Nodes (4): description, required, type, candidate_run
 Cohesion: 0.50
 Nodes (4): manifest_sha256, description, required, type
 
+### Community 331 - "play_promote_from"
+Cohesion: 0.40
+Nodes (5): play_promote_from, default, description, options, type
+
 ### Community 332 - "[0.13.0] - 2026-08-21"
 Cohesion: 0.67
 Nodes (3): [0.13.0] - 2026-08-21, Added, Changed
@@ -1532,12 +1541,16 @@ Cohesion: 0.40
 Nodes (5): JSValueUnion, float64, ptr, short_big_int, uint64
 
 ### Community 335 - "FactoryReveal.jsx"
-Cohesion: 0.39
-Nodes (8): FactoryFundingFlow(), Header, Body, CompactHero, CompactTitle, DiskStatus, FactoryReveal(), HandoffActions
+Cohesion: 0.46
+Nodes (7): Lead, Body, CompactHero, CompactTitle, DiskStatus, FactoryReveal(), HandoffActions
 
 ### Community 336 - "Faster autobuyer unlocks, 5× challenge unlocks, cheaper PP upgrades (2026-11)"
 Cohesion: 0.67
 Nodes (3): Compact layouts per screen — three reversed decisions (2026-11-19, epic #1135), Faster autobuyer unlocks, 5× challenge unlocks, cheaper PP upgrades (2026-11), No grandfathering of unpurchased or unearned unlocks (2026-11-18, #1130)
+
+### Community 337 - "replace_refused_screenshot"
+Cohesion: 0.50
+Nodes (4): replace_refused_screenshot, default, description, type
 
 ### Community 338 - "[0.40.0] - 2026-11-22"
 Cohesion: 0.67
@@ -1591,9 +1604,17 @@ Nodes (4): Auto Boost moves from every automated charge to login (2026-12), One 
 Cohesion: 0.40
 Nodes (5): JSPromiseHookType, JS_PROMISE_HOOK_AFTER, JS_PROMISE_HOOK_BEFORE, JS_PROMISE_HOOK_INIT, JS_PROMISE_HOOK_RESOLVE
 
+### Community 353 - "internal_dev"
+Cohesion: 0.50
+Nodes (4): internal_dev, default, description, type
+
 ### Community 355 - "asc-iap-products.yml"
-Cohesion: 0.15
-Nodes (12): concurrency, cancel-in-progress, group, jobs, name, on, push, workflow_dispatch (+4 more)
+Cohesion: 0.25
+Nodes (7): concurrency, cancel-in-progress, group, jobs, name, permissions, contents
+
+### Community 356 - "ios_app_store_version"
+Cohesion: 0.50
+Nodes (4): ios_app_store_version, description, required, type
 
 ### Community 358 - "[0.30.5] - 2026-11-01"
 Cohesion: 0.67
@@ -1611,13 +1632,17 @@ Nodes (5): name, permissions, actions, contents, run-name
 Cohesion: 0.22
 Nodes (9): ASC_ISSUER_ID, ASC_KEY_ID, ASC_KEY_P8, BUILD, DEV_RUN_ID, SHA, SOURCE_SHA, VERSION (+1 more)
 
+### Community 362 - "play_rollout"
+Cohesion: 0.50
+Nodes (4): play_rollout, default, description, type
+
 ### Community 364 - "createOnlineExperiments"
 Cohesion: 0.46
 Nodes (6): createOnlineExperiments(), failure(), keyFor(), sameScope(), fixture(), sandboxFixture()
 
 ### Community 365 - "candidate-swift"
-Cohesion: 0.10
-Nodes (21): if, needs, uses, with, if, needs, uses, with (+13 more)
+Cohesion: 0.15
+Nodes (13): if, needs, uses, with, if, needs, uses, with (+5 more)
 
 ### Community 366 - "SeriesSegments"
 Cohesion: 0.50
@@ -1627,9 +1652,21 @@ Nodes (4): COMPACT_SEGMENT_PX(), Segment, Segments, SeriesSegments()
 Cohesion: 0.17
 Nodes (11): Compatibility and independent checks, Data Lake geometry, exact-payment and transfers, Deterministic history contracts, Eon/Kernel purchase contracts, Factory Challenge rules and run transitions, Power merge and Charger transitions, Pure PP Compute (Flops) purchase and autobuyer contracts, Pure Purge Dividend contract (+3 more)
 
+### Community 370 - "queue_id"
+Cohesion: 0.50
+Nodes (4): queue_id, description, required, type
+
 ### Community 371 - "[0.36.0] - 2026-11-14"
 Cohesion: 0.67
 Nodes (3): [0.36.0] - 2026-11-14, Added, Changed
+
+### Community 372 - "upload_listing"
+Cohesion: 0.50
+Nodes (4): upload_listing, default, description, type
+
+### Community 373 - "price"
+Cohesion: 0.67
+Nodes (3): price, default, description
 
 ### Community 374 - "[0.29.0] - 2026-10-25"
 Cohesion: 0.67
@@ -1660,8 +1697,8 @@ Cohesion: 0.67
 Nodes (3): [0.57.1] - 2026-12-12, Changed, Fixed
 
 ### Community 387 - "DynBuf"
-Cohesion: 0.20
-Nodes (28): bc_atom_to_idx(), bc_put_atom(), bc_put_leb128(), bc_put_sleb128(), bc_put_u16(), bc_put_u32(), bc_put_u64(), bc_put_u8() (+20 more)
+Cohesion: 0.23
+Nodes (25): bc_atom_to_idx(), bc_put_atom(), bc_put_leb128(), bc_put_sleb128(), bc_put_u16(), bc_put_u32(), bc_put_u64(), bc_put_u8() (+17 more)
 
 ### Community 388 - "[0.61.1] - 2026-12-14"
 Cohesion: 0.67
@@ -1705,14 +1742,14 @@ Nodes (3): [0.18.0] - 2026-09-02, Added, Changed
 
 ## Knowledge Gaps
 - **194 isolated node(s):** `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden`, `.childForHomeIndicatorAutoHidden`, `CoreHaptics` (+189 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2811 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **71 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2812 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **68 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `2024-05-24 - Content Security Policy (CSP) unsafe-eval` connect `storage.js` to `JSMinuteEngine`?**
-  _High betweenness centrality (0.349) - this node is a cross-community bridge._
+- **Why does `2024-05-24 - Content Security Policy (CSP) unsafe-eval` connect `mergeStateForDevWrite` to `JSMinuteEngine`?**
+  _High betweenness centrality (0.346) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `JS_FreeValue()` (e.g. with `describe_exception()` and `tens_js_eval()`) actually correct?**
   _`JS_FreeValue()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden` to the rest of the system?**
@@ -1720,8 +1757,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `MinuteEngineError` connect `JSMinuteEngine` to `String`, `MinuteModel`?**
-  _High betweenness centrality (0.327) - this node is a cross-community bridge._
+  _High betweenness centrality (0.324) - this node is a cross-community bridge._
 - **Are the 401 inferred relationships involving `JS_IsException()` (e.g. with `build_arg_list()` and `build_backtrace()`) actually correct?**
   _`JS_IsException()` has 401 INFERRED edges - model-reasoned connections that need verification._
-- **Should `MinuteTournament.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.10195035460992907 - nodes in this community are weakly interconnected._
+- **Should `dailyChallenges.test.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.08892921960072596 - nodes in this community are weakly interconnected._
