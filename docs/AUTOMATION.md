@@ -603,9 +603,19 @@ a token is and nothing it writes is ever executed on the runner:
   `graphify update .` and rewrites the stamp (graphify leaves `graph.json` untouched when the topology is unchanged).
   Back on the runner it copies only regular files at already-tracked `graphify-out/` paths from the copy into the
   clean checkout, runs the freshness check there and uploads the resulting diff.
-- `open-pr` (PAT): applies the diff, refuses it unless it only modifies already-tracked `graphify-out/` files with
-  no mode changes and stamps exactly the chosen version, pushes the branch and opens the PR. It runs no repo
-  scripts, so the PAT never meets repo code beyond git itself. Never merges; the PR babysitter does.
+- `open-pr` (dedicated keyless GitHub App): calls the reviewed publisher workflow at an immutable commit
+  SHA. The publisher validates the exact protected main source, accepts only modifications to already-tracked
+  regular `graphify-out/` files (no mode changes, additions, deletions or renames), and checks the chosen
+  version using a trusted validator and an isolated Git index. The original checkout is never patched.
+  After verifying the exact commit tree, current main and deduplication, it mints a short-lived scoped
+  TENS-only App token via OIDC to push the ordinary upgrade branch and open the PR. No PAT, private App key,
+  workflow-file writes, main push, force push or auto-merge. Required checks and protected review remain in
+  effect. The App token is revoked by the mint action's post-job cleanup.
+
+The federation policy matches the exact protected top-level `graphify-weekly-upgrade.yml` caller on
+`main`, only `schedule` or `workflow_dispatch`, and the exact immutable reusable publisher job reference.
+Only the publisher call job receives `id-token: write`; the producer has read-only repository permissions
+and the container has no publisher credentials.
 
 If another PR changes `graphify-out/` while an upgrade PR waits, resolve the conflict by taking main's
 `graphify-out/` and rerunning `graphify update .` with the upgrade PR's graphify version installed. A session still on

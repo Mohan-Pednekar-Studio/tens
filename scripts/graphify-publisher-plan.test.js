@@ -123,11 +123,11 @@ describe('provider-neutral Graphify publisher validation',()=>{
     f.git('add','graphify-out');expect(()=>f.inspect()).toThrow();
   },15000);
 });
-describe('dormant exact publisher workflow contract',()=>{
+describe('exact publisher workflow contract',()=>{
   const load=p=>parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
   const workflow=load('.github/workflows/graphify-publish-oidc.yml');
   const caller=load('.github/workflows/graphify-weekly-upgrade.yml');
-  it('is not wired to existing schedule/manual caller and default is off',()=>{
+  it('pins the reviewed caller to immutable publisher source while reusable default remains off',()=>{
     expect(Object.keys(workflow.on)).toEqual(['workflow_call']);
     expect(workflow.on.workflow_call.inputs['app-enabled'].default).toBe(false);
     expect(workflow.on.workflow_call.inputs['app-client-id'].default).toBe('');
@@ -138,7 +138,22 @@ describe('dormant exact publisher workflow contract',()=>{
     expect(workflow.jobs.publish.if).toContain("github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'");
     expect(caller.on.schedule).toEqual([{cron:'47 1 * * 1'}]);
     expect(caller.on).toHaveProperty('workflow_dispatch');
-    expect(caller.jobs['open-pr'].uses).toBeUndefined();
+    expect(Object.keys(caller.on)).toEqual(['schedule','workflow_dispatch']);
+    expect(caller.permissions).toEqual({contents:'read'});
+    const open=caller.jobs['open-pr'], regen=caller.jobs.regenerate;
+    expect(open.uses).toBe('Mohan-Pednekar-Studio/tens/.github/workflows/graphify-publish-oidc.yml@04628a8791833342ada749601d23765423b72a3d');
+    expect(open.needs).toBe('regenerate');
+    expect(open.permissions).toEqual({contents:'read','pull-requests':'read','id-token':'write'});
+    expect(open.with).toEqual({'app-enabled':true,'app-client-id':'Iv23liXh3pSJwcHtckv3','base-sha':'${{ github.sha }}',latest:'${{ needs.regenerate.outputs.latest }}',pinned:'${{ needs.regenerate.outputs.pinned }}'});
+    expect(open.if).toContain("needs.regenerate.outputs.upgrade == 'true'");
+    expect(open.if).toContain(regen.if.trim());
+    expect(open).not.toHaveProperty('secrets');
+    expect(open).not.toHaveProperty('steps');
+    expect(regen.permissions).toEqual({contents:'read','pull-requests':'read'});
+    expect(regen.steps.at(-1).with.name).toBe('graphify-patch');
+    expect(regen.steps.at(-1).with.path).toBe('${{ runner.temp }}/graphify.patch');
+    expect(JSON.stringify(caller)).not.toMatch(/secrets\.|GH_AUTOMATION_PAT|private-key:/);
+    expect(JSON.stringify(regen)).not.toMatch(/id-token|create-github-app-token|Iv23liXh3pSJwcHtckv3/);
     expect(caller.jobs.regenerate.steps[0].with['persist-credentials']).toBe(false);
   });
   it('validates/commits and dedupes before exact narrow mint, no PAT or workflow writes',()=>{

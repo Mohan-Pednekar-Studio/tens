@@ -16,9 +16,9 @@ name: graphify weekly upgrade
 #   COPY of the checkout and has no tokens. Back on the runner, only regular files at already-tracked
 #   graphify-out/ paths are copied from that copy into the clean checkout; the freshness check runs
 #   there and the diff is uploaded.
-# - `open-pr` (PAT): applies that diff only if it modifies nothing but existing graphify-out/ files
-#   (no mode changes) and stamps exactly that version (no repo scripts run in this job), pushes
-#   chore/graphify-upgrade-<version> and opens a PR.
+# - `open-pr` (dedicated keyless App): validates that diff in an isolated Git index using
+#   trusted protected-source code, commits the exact existing graphify-out/ changes, then mints
+#   a narrow App token to push chore/graphify-upgrade-<version> and open an ordinary PR.
 # Never pushes to main, never merges or enables auto-merge (auto-merge.yml skips chore/graphify-upgrade-*;
 # the PR babysitter routine merges these).
 # See docs/AUTOMATION.md "graphify weekly upgrade".
@@ -37,7 +37,11 @@ concurrency:
 
 jobs:
   regenerate:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'Mohan-Pednekar-Studio/tens' &&
+      github.repository_id == '342028987' && github.ref == 'refs/heads/main' &&
+      github.workflow_ref == 'Mohan-Pednekar-Studio/tens/.github/workflows/graphify-weekly-upgrade.yml@refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -171,7 +175,7 @@ jobs:
             fi
           done
           # Freshness check runs here, in the job without secrets, on exactly the patched tree, so the
-          # PAT job runs no repo scripts.
+          # publisher validates the patch independently before minting its scoped token.
           # Its output echoes paths from the regenerated graph.json, so log it with workflow commands disabled.
           rc=0
           node scripts/check-graphify-freshness.mjs > "$RUNNER_TEMP/fresh.log" 2>&1 || rc=$?
@@ -193,52 +197,20 @@ jobs:
 
   open-pr:
     needs: regenerate
-    if: needs.regenerate.outputs.upgrade == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # PAT so the pushed branch and PR trigger CI (GITHUB_TOKEN pushes don't).
-          token: ${{ secrets.GH_AUTOMATION_PAT }}
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: graphify-patch
-          path: ${{ runner.temp }}
-
-      - name: Apply the map update and open a PR
-        env:
-          GH_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}
-          LATEST: ${{ needs.regenerate.outputs.latest }}
-          PINNED: ${{ needs.regenerate.outputs.pinned }}
-        run: |
-          set -euo pipefail
-          re='^[0-9][0-9A-Za-z.+-]*$'
-          [[ "$LATEST" =~ $re ]] || { echo "::error::bad version '$LATEST'"; exit 1; }
-          git apply --index --whitespace=nowarn "$RUNNER_TEMP/graphify.patch"
-          if git diff --cached --summary | grep -q 'mode change'; then
-            echo "::error::patch changes file modes"; exit 1
-          fi
-          # The patch came from a job that ran unreviewed code: accept only modifications of
-          # files already tracked under graphify-out/, nothing else.
-          bad=$(git diff --cached --name-status | grep -v -E '^M[[:space:]]+graphify-out/' || true)
-          if [ -n "$bad" ]; then
-            echo "::error::patch touches more than existing graphify-out/ files:"; echo "$bad"; exit 1
-          fi
-          stamped=$(python3 -I -c 'import json; print(json.load(open("graphify-out/graph.json"))["graph"].get("graphify_version",""))')
-          if [ "$stamped" != "$LATEST" ]; then
-            echo "::error::patched graph.json is not stamped '$LATEST'"; exit 1
-          fi
-          branch="chore/graphify-upgrade-$LATEST"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
-          git commit -q -m "chore: upgrade graphify to $LATEST and regenerate code map"
-          git push -q origin "$branch"
-          body=$(printf '%s\n\n%s\n\n%s\n' \
-            "Before: the committed code map was stamped with graphify ${PINNED:-unknown}, so cloud sessions install that version." \
-            "After: the map is regenerated with graphify $LATEST, so cloud sessions install $LATEST once this merges." \
-            "Opened by the weekly \`graphify-weekly-upgrade.yml\` workflow. Only \`graphify-out/\` changes; the freshness check passed. If another PR changes graphify-out/ first, resolve by taking main's graphify-out/ and rerunning \`graphify update .\` with graphify $LATEST installed.")
-          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Upgrade graphify to $LATEST" \
-            -f head="$branch" -f base=main -f body="$body" --jq .html_url
+    if: >-
+      needs.regenerate.outputs.upgrade == 'true' &&
+      github.repository == 'Mohan-Pednekar-Studio/tens' &&
+      github.repository_id == '342028987' && github.ref == 'refs/heads/main' &&
+      github.workflow_ref == 'Mohan-Pednekar-Studio/tens/.github/workflows/graphify-weekly-upgrade.yml@refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    uses: Mohan-Pednekar-Studio/tens/.github/workflows/graphify-publish-oidc.yml@04628a8791833342ada749601d23765423b72a3d
+    with:
+      app-enabled: true
+      app-client-id: Iv23liXh3pSJwcHtckv3
+      base-sha: ${{ github.sha }}
+      latest: ${{ needs.regenerate.outputs.latest }}
+      pinned: ${{ needs.regenerate.outputs.pinned }}
