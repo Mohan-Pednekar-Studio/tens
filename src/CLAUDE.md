@@ -388,6 +388,8 @@ game/
                           the existing leaves and layers.js preserve shared registry and function identities.
                           Factory Challenge rules and pure run transitions also live there; the app orchestrates admission,
                           completion, Foundry-dependent Bit Rot and ordinary production.
+                          Power Charger/merge transitions also live there; the app supplies the unchanged live
+                          Bandwidth duration and assembles its nine boundary ticks in their original order.
   navAttention.js       ← pure selectors for AppNav dots (green = routine, orange = real blocker; distinct pending manual actions count up to four;
                           enabled automation, queued work and Reformat replay stay quiet; Storage cues fold into Foundry)
   purgeDividend.js      ← pure Purge Dividend (Firmware, 10 levels; level 1 free at 16 lifetime Purges): shortest-Purge record and PP payout per interval ("Purge Dividend" in ECONOMY_REFERENCE)

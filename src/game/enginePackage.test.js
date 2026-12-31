@@ -129,3 +129,27 @@ it('retains Challenge and currency facade identities and the actual engine barre
     for (const tier of v.tiers) expect(appEngine.getChallengeProductionMultiplier(v.state,tier.id)).toBe(tier.production)
   }
 })
+
+import * as computeMergeRules from '../../packages/tens-engine/src/compute/mergeRules.js'
+import * as computeMergeTransitions from '../../packages/tens-engine/src/compute/mergeTransitions.js'
+import computeMergeGolden from '../../packages/tens-engine/test/compute-merge-baseline-vectors.json'
+
+it('keeps the Power merge layer registries and legacy engine exports identical', () => {
+  expect(Object.keys(appEngine).sort()).toEqual(computeMergeGolden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(computeMergeGolden.layerKeys)
+  for (const [name,value] of Object.entries(computeMergeRules)) expect(appTierRules[name]).toBe(value)
+  for (const [name,value] of Object.entries(computeMergeTransitions)) {
+    if (name !== 'createComputeMergeBoundaryTicker') expect(appEngine[name]).toBe(value)
+  }
+})
+
+it('replays source-derived reserve transitions with actual app-side Bandwidth duration on every boundary', () => {
+  for (const row of computeMergeGolden.rows) {
+    const state = structuredClone(row.s)
+    expect(appEngine.getComputeMergeDurationSeconds(state,row.i)).toBe(row.duration)
+    const actual = appEngine[row.keys.tick](row.elapsed)(state)
+    expect(actual).toEqual(row.tick.after)
+    expect(actual === state).toBe(row.tick.same)
+    expect(state).toEqual(row.s)
+  }
+})
