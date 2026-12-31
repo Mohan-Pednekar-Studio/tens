@@ -280,3 +280,16 @@ the module never reads a clock. Actual save admission, mutation, persistence
 and practice reward recording remain in the app. Original-source vectors
 include pool bounds, malformed legacy values, override clamping, all earned
 cooldown precedence combinations and early/exact/late timestamp boundaries.
+
+## Disk tier topology
+
+`./storage/disk-tier-topology` contains the existing canonical next-disk
+geometry, same-pool write-cache eligibility geometry, tier/level mapping and
+its inverse, and the existing matching/advanced-tier projections. It uses
+the original shared tier objects and ladder functions. Disk admission, real
+pulls/grants, cache transfers, flushes, tick processing, achievement recording
+and saves remain app-owned. Original-source fixtures cover all 30 canonical
+tier/level endpoints, advanced/early tier states, beyond-ladder values and
+malformed inputs. Canonical values are asserted against the captured original
+ladder ordinal and the exact current-runtime size key, avoiding last-bit V8
+differences without accepting any alternative key.

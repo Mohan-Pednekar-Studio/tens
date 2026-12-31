@@ -410,3 +410,22 @@ it('preserves original Foundry speed selection and earned cooldown behavior with
     expect(appEngine.getFoundrySpeedRemainingSeconds(row.state,row.now)).toBe(row.remaining)
   }
 })
+
+import * as diskTierTopology from '../../packages/tens-engine/src/storage/diskTierTopology.js'
+import diskTierTopologyGolden from '../../packages/tens-engine/test/fixtures/disk-tier-topology.json'
+
+it('preserves original disk-to-tier geometry, stranded states and canonical write-cache size keys', () => {
+  const decode=(k,v)=>v&&typeof v==='object'&&Object.hasOwn(v,'nonfinite')?Number(v.nonfinite):v
+  const golden=JSON.parse(JSON.stringify(diskTierTopologyGolden),decode)
+  expect(Object.keys(appEngine).sort()).toEqual(golden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(golden.layerKeys)
+  for(const [name,value] of Object.entries(diskTierTopology)) if(name in appEngine) expect(appEngine[name]).toBe(value)
+  for(const row of golden.geometry){
+    const size=row.sourceStep===undefined?row.size:appEngine.getDiskLadderSizeBits(row.sourceStep)
+    expect(appEngine.getDiskRedeemTierName(row.state,size)).toBe(row.name)
+    expect(appEngine.isDiskRedeemable(row.state,size)).toBe(row.redeemable)
+    expect(appEngine.isDiskStrandedByAdvancedTier(row.state,size)).toBe(row.stranded)
+    expect(appEngine.canDiskSizeFeedWriteCache(size)).toBe(row.canFeed)
+    expect(appEngine.getNextDiskLadderSize(size)).toBe(row.next.step===null?row.next.raw:appEngine.getDiskLadderSizeBits(row.next.step))
+  }
+})
