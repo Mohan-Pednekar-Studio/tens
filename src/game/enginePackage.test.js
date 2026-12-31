@@ -214,3 +214,39 @@ it('uses the live achievement effect resolver and unchanged activation wrappers,
     expect(s).toEqual(row.state)
   }
 })
+
+import * as automationRules from '../../packages/tens-engine/src/automation/intervalRules.js'
+import * as automationStatic from '../../packages/tens-engine/src/automation/intervalMechanics.js'
+import * as siClean from '../../packages/tens-engine/src/numeric/siCleanSeries.js'
+import automationGolden from '../../packages/tens-engine/test/automation-interval-baseline-vectors.json'
+
+it('preserves the public automation and SI-ladder contracts and shared rule identities', () => {
+  expect(Object.keys(appEngine).sort()).toEqual(automationGolden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(automationGolden.layerKeys)
+  for(const [name,value] of Object.entries(automationRules)) expect(appTierRules[name]).toBe(value)
+  for(const [name,value] of Object.entries({...automationStatic,...siClean})) {
+    if(name in appEngine) expect(appEngine[name]).toBe(value)
+  }
+})
+
+it('retains actual app freeze and earned-effect admission, challenge gating and PP purchase achievement side effects', () => {
+  const sameNumber=(actual,want)=>Object.is(actual,want) ||
+    (!Number.isSafeInteger(want) && want!==0 && Number.isFinite(actual) &&
+      Number.isFinite(want) && Math.abs(actual-want)<=8*Number.EPSILON*Math.abs(want))
+  for(const row of automationGolden.intervalRows) {
+    expect(sameNumber(appEngine.getAutobuyerIntervalSeconds(row.s,row.id),row.effective)).toBe(true)
+  }
+  for(const row of automationGolden.globalRows) {
+    expect(sameNumber(appEngine.getAutomationIntervalSeconds(row.s,row.key),row.effective)).toBe(true)
+  }
+  for(const row of automationGolden.cases) {
+    const s=structuredClone({...automationGolden.initial,...row.overrides})
+    const before=structuredClone(s)
+    expect(appEngine.isProductionFrozen(s)).toBe(row.frozen)
+    const buy=row.kind==='tierAutobuyer'?appEngine.buyAutobuyerIntervalUpgrade:row.kind==='tierTickspeed'?appEngine.buyTierTickspeedIntervalUpgrade:appEngine.buyAutomationIntervalUpgrade
+    const result=buy(row.key)(s)
+    expect(result===s).toBe(row.after.same)
+    expect(result).toEqual({...s,...row.after.changed})
+    expect(s).toEqual(before)
+  }
+})

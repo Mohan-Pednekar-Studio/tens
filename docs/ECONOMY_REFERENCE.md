@@ -1527,6 +1527,10 @@ Gate-exempt alongside Boosters/Manual/More (`GATE_EXEMPT_PAGES` includes `'compu
 
 ### Prestige Points, autobuyer unlock, and the tickspeed multiplier
 
+Pure automation interval, bulk, milestone and PP cost rules are package-owned in
+`packages/tens-engine/src/automation/` with shared numeric 125-series math; the app supplies
+its unchanged earned-rate, freeze and achievement-counter callbacks.
+
 Prestiging awards **Prestige Points (PP)**, a permanent, cumulative currency (`purge.points`) that
 never resets and stacks across every future prestige (see `docs/DESIGN_HISTORY.md` for why this
 replaced direct production doubling). `getPrestigePointsAwarded(money, doublePpLevel, unbounded)` requires Money ≥
