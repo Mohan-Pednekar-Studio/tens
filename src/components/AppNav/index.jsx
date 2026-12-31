@@ -493,6 +493,7 @@ const AppNav = ({
       return {
         id: item.id,
         label: item.label,
+        glyph: item.icon,
         accessibilityLabel: item.ariaLabel,
         canCycle: canCycle(item),
         prominent: item.prominent === true,
