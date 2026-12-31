@@ -105,7 +105,7 @@ Use Yarn for all dependency work, not npm. `package-lock.json` is gitignored so 
 yarn install --frozen-lockfile   # CI does this; use plain `yarn install` locally after lockfile changes
 yarn dev          # dev server → http://127.0.0.1:<port>/tens/
 yarn build        # local compatibility build → dist/ (legacy `/tens/` fixture + PWA service worker)
-CF_PAGES=1 yarn build # canonical public Cloudflare layout → dist/ (`/web/` game + landing pages)
+CF_PAGES=1 yarn build # canonical public Cloudflare layout → dist/ (`/play/` game + landing pages)
 yarn build:capacitor # CAPACITOR=1 vite build → dist/ with relative base, no PWA plugin (for native wrap)
 yarn cap:sync     # cap sync (copies dist/ into the android/ + ios/ native projects — #70)
 yarn cap:android  # build:capacitor + cap sync android + open Android Studio (`yarn cap:ios` → Xcode)
@@ -148,7 +148,7 @@ runs (independent of the workflow's deny list — `docs/DESIGN_HISTORY.md`), so 
 No general code lint (`yarn lint` doesn't exist). CI's required `test` job runs `yarn lint:workflows`
 (`scripts/lint-workflow-shell.mjs` — `bash -n` over every workflow/action `run:` block, #738 — then
 `scripts/lint-conflict-markers.mjs`, #945) and `yarn test`. Cloudflare Pages builds `CF_PAGES=1 yarn build`
-and publishes the canonical game at `https://tens.mohanpednekar.com/web/`. The old GitHub Pages game publisher is retired. Copilot PR review is configured in repo settings,
+and publishes the canonical game at `https://tens.mohanpednekar.com/play/`. The old GitHub Pages game publisher is retired. Copilot PR review is configured in repo settings,
 not a workflow file.
 
 ## Guide authoring

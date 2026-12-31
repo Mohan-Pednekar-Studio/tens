@@ -23,7 +23,7 @@ icon, standalone display with no browser chrome, offline-capable after a first v
 - **`vite.config.js`** registers `VitePWA({ registerType: 'autoUpdate', includeAssets: [...], manifest:
   {...} })` alongside the existing `react()` plugin, using the plugin's default `generateSW` strategy
   (appropriate for this fully static, no-backend SPA — no custom runtime caching rules are configured).
-  The canonical public Cloudflare manifest uses `/web/` for both `start_url` and `scope`; the legacy
+  The canonical public Cloudflare manifest uses `/play/` for both `start_url` and `scope`; the legacy
   `/tens/` local compatibility fixture is still supported for historical tests, not published.
 - **Manifest fields:** `name`/`short_name: 'Tens'`, `display: 'fullscreen'` with `display_override: ['fullscreen', 'standalone']` (an installed PWA hides the status and navigation bars where supported, e.g. Android Chrome; iOS Safari falls back to standalone, where `black-translucent` draws under the status bar), `categories: ['games', 'entertainment']`, `orientation: 'any'` (tablets/foldables must rotate, epic #1152; phones can't be locked on the web — native phone locking is #1164), and `theme_color`/
   `background_color` both set to `#0c0d11` — the dark theme's `color.page` token value (see
@@ -67,27 +67,32 @@ icon, standalone display with no browser chrome, offline-capable after a first v
 
 ## Custom domain routing and installed-app migration
 
-Cloudflare Pages automatically builds with `CF_PAGES=1 yarn build` and publishes `dist/`. The resolver forces its reviewed public release profile; its emitted `/web/release-features.json` records the effective profile and build commit. Vite builds the
-game at `/web/`; the final assembly places it in `dist/web/` and copies the landing pages from
+Cloudflare Pages automatically builds with `CF_PAGES=1 yarn build` and publishes `dist/`. The resolver forces its reviewed public release profile; its emitted `/play/release-features.json` records the effective profile and build commit. Vite builds the
+game at `/play/`; the final assembly places it in `dist/play/` and copies the landing pages from
 `site/` to `dist/`. The beta, privacy, terms, support and legacy redirects stay at the domain root.
 The duplicate GitHub Pages game publisher is retired; Cloudflare is the only public game host.
 The legacy `/tens/` build remains a local compatibility fixture, and Capacitor still builds with relative
 links and no service worker or marketing pages. The canonical Cloudflare origin and save keys are unchanged.
 
 The manifest keeps the original implicit app identity (`id: '/'`), with a new `start_url` and
-`scope` of `/web/`. Both old and new manifest URLs remain available. The game registers only a
-`/web/` worker; on update, existing root registrations become a small compatibility worker.
+`scope` of `/play/`. Both old and new manifest URLs remain available. The game registers only a
+`/play/` worker; on update, existing root and `/web/` registrations become small compatibility workers.
+The old `/web`, `/web/` and `/web/index.html` now explain browser and PWA play. Ordinary visitors
+choose the Play link; legacy installed shortcuts alone redirect with their query and fragment.
+No second app or save namespace is served there. The old `/web/release-features.json` remains a
+byte-identical metadata alias for fixed health clients across asynchronous deployment.
 It never serves the old game shell or intercepts other routes; on an offline launch at the old
 root it offers a path to the cached game. The landing sends old home-screen shortcuts to
-`/web/` only in installed display mode, while ordinary visits stay on the landing. An existing
+`/play/` only in installed display mode, while ordinary visits stay on the landing. An existing
 shortcut may show the prior game until its old worker updates; reopen once online to install the
 new worker before relying on offline play. No caches or real saves are deleted.
 
 `node scripts/test-public-beta-web.mjs` verifies the sole canonical Cloudflare deployment layout and its emitted Production feature manifest, including visible Settings controls in Chromium. The focused Linux PR workflow runs this for release-policy changes.
 
-`node scripts/test-web-route.mjs` exercises two production builds on the same local origin using
-Chromium (optionally set `PW_CHROMIUM_PATH`). It verifies a real-schema saved game across the
-root-worker transition, ordinary and installed launches, and offline play after the new worker is
+`node scripts/test-web-route.mjs` exercises three production builds on the same local origin using
+Chromium (optionally set `PW_CHROMIUM_PATH`). The `--artifact-only` option builds and verifies static output
+without claiming browser or service-worker runtime proof. The full test verifies a real-schema saved game across the
+root-worker and nested /web/ worker transitions, ordinary and installed launches, and offline play after the new worker is
 ready. A real iOS home-screen test is still useful because Chromium only simulates Safari's
 installed display mode.
 

@@ -37,7 +37,7 @@ rules are unchanged.
 
 Every built web game emits `release-features.json` with the effective profile,
 hosting commit SHA when provided, and compiled boolean flags (no secrets).
-Verify it at `https://tens.mohanpednekar.com/web/release-features.json` after Cloudflare deployment.
+Verify it at `https://tens.mohanpednekar.com/play/release-features.json` after Cloudflare deployment.
 The retired GitHub Pages game publisher is not a second public release path.
 Do not infer App Store/TestFlight distribution from a web deployment.
 

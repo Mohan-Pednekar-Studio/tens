@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
+// Stable metadata alias across the asynchronous /web/ → /play/ rollout.
 export const PUBLIC_GAME_MANIFEST = 'https://tens.mohanpednekar.com/web/release-features.json'
 const features = {
   DEV_MODE_ENABLED: 'devMode', ADS_ENABLED: 'ads', IAP_ENABLED: 'purchases',
