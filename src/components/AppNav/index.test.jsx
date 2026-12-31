@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ThemeProvider } from 'theme'
 import { vi } from 'vitest'
 import AppNav, { UtilityNav } from 'components/AppNav'
