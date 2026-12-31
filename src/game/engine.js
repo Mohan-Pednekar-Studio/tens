@@ -1,3 +1,5 @@
+import { getNextIntroCapacity, snapCapacityBits, getStoragePoolCount, getPoolIndexForDiskSize, getPoolCapacityUnlockThresholdBits, getByteDecade, getStoragePoolSizes, getDecadePowerEquivalentBits, getStoragePoolCapacityAtRawCapacity } from '../../packages/tens-engine/src/storage/foundryCapacity.js'
+export { getNextIntroCapacity, snapCapacityBits, getStoragePoolCount, getPoolIndexForDiskSize, getPoolCapacityUnlockThresholdBits } from '../../packages/tens-engine/src/storage/foundryCapacity.js'
 import { getCompactedPoolCount, getReclamationLevel, getUnlockedDiskSteps, getDataStreamSpeedExponent, getDataStreamSpeedBytesPerSecond, isBitrateSyncedToCapacity, getMaxSpeedBasisBits, getMaxUpgradeSpeedBasisBits, snapBitrateBasisBits, getSpeedBasisBits, getBitrateGainBits, getIntroProductionRate, getSpeedUpgradeCostBits, getNextSpeedBasisBits } from '../../packages/tens-engine/src/storage/foundryBitrate.js'
 export { getCompactedPoolCount, getReclamationLevel, getUnlockedDiskSteps, getDataStreamSpeedExponent, getDataStreamSpeedBytesPerSecond, isBitrateSyncedToCapacity, getMaxSpeedBasisBits, getMaxUpgradeSpeedBasisBits, snapBitrateBasisBits, getSpeedBasisBits, getBitrateGainBits, getIntroProductionRate, getSpeedUpgradeCostBits, getNextSpeedBasisBits } from '../../packages/tens-engine/src/storage/foundryBitrate.js'
 import { getTickspeedMultiplierCost, getTickspeedMultiplierSpend, getLastTierXpTickspeedMinConsumption, createTierTickspeedMechanics } from '../../packages/tens-engine/src/economy/tierTickspeed.js'
@@ -2567,26 +2569,6 @@ export const getDataStreamDeliveredRate = (intro, state) =>
 export const isIntroUpgradePacingActive = intro =>
   intro?.byteCreated && !intro.mainGameUnlocked && intro.capacity < INTRO_DISK_UNLOCK_CAPACITY
 
-// The power of ten (in Bytes) a Capacity is at or just above, with float drift absorbed.
-const getByteDecade = bits => Math.floor(Math.log10(bits / BITS_PER_BYTE) + 1e-9)
-
-// The Capacity an upgrade from `capacity` lands on: the next power of ten Bytes.
-export const getNextIntroCapacity = capacity =>
-  BITS_PER_BYTE * INTRO_CAPACITY_STEP ** (getByteDecade(Math.max(capacity, BITS_PER_BYTE)) + 1)
-
-// Saves from the old binary ladder (2, 4, … 1,024 Bytes) move up to the next power of ten, never down, with
-// 1,024 treated as 1,000. A Capacity already on the ladder is returned unchanged; nothing lands past the
-// final pool's end bound.
-export const snapCapacityBits = bits => {
-  if (!(bits > BITS_PER_BYTE) || !Number.isFinite(bits)) return bits
-  const finalDecade = getByteDecade(getStoragePoolMemoryBounds(getStoragePoolCount()).endBits)
-  if (getByteDecade(bits) >= finalDecade) return BITS_PER_BYTE * INTRO_CAPACITY_STEP ** finalDecade
-  const onLadder = BITS_PER_BYTE * INTRO_CAPACITY_STEP ** getByteDecade(bits)
-  if (Math.abs(bits - onLadder) <= onLadder * 1e-9) return onLadder
-  const clean = getSiCleanEquivalentBits(bits) / BITS_PER_BYTE
-  return BITS_PER_BYTE * INTRO_CAPACITY_STEP ** Math.ceil(Math.log10(clean) - 1e-9)
-}
-
 // An upgrade costs the Capacity you have.
 export const getTimedCapacityUpgradeCostBits = intro => intro.capacity
 
@@ -2672,13 +2654,6 @@ export const combineIntroByte = state => {
   }
 }
 
-export const getStoragePoolCount = () => DATA_LAKE_TIER_COUNT
-
-export const getPoolIndexForDiskSize = sizeBits => {
-  const step = getDiskLadderStep(sizeBits)
-  return step ? Math.ceil(step / DATA_LAKE_SUB_SIZES.length) : null
-}
-
 // Whether pool `poolIndex` itself has EVERY one of its own three ladder sizes fully built
 // (DISK_ARRAY_LADDER_CAP disks each) — "the pool is complete." Answers a question about that pool
 // ON ITS OWN, unlike isStoragePoolUnlocked below (which answers "is THIS pool reachable," a
@@ -2694,11 +2669,6 @@ export const isStoragePoolFullyBuilt = (state, poolIndex) => {
     const size = getDiskLadderSizeBits(firstStep + offset)
     return (state.intro?.disksBuiltTotal?.[size] ?? 0) >= DISK_ARRAY_LADDER_CAP
   })
-}
-
-const getStoragePoolSizes = poolIndex => {
-  const firstStep = (poolIndex - 1) * DATA_LAKE_SUB_SIZES.length + 1
-  return DATA_LAKE_SUB_SIZES.map((_, offset) => getDiskLadderSizeBits(firstStep + offset))
 }
 
 // This UI-only high-water mark is independent of the shell-provisioning gate.
@@ -2759,14 +2729,6 @@ export const getUnlockedStoragePoolCount = state => {
   }
   return count
 }
-
-// Pool N's own CAPACITY gate: the Data Stream's capacity (intro.capacity) must have
-// reached 1000^N Bytes — 1 KB for pool 1, 1 MB for pool 2, 1 GB for pool 3, and so on. Pool 1's
-// own 1 KB (8,000-bit) threshold here is deliberately equal to isStorageUnlocked's own
-// INTRO_DISK_UNLOCK_CAPACITY, so pool 1's card and the whole Storage section reveal at the same
-// instant.
-export const getPoolCapacityUnlockThresholdBits = poolIndex =>
-  BITS_PER_BYTE * (MEMORY_UNIT_STEP ** poolIndex)
 
 // The number of pools that are genuinely LIVE right now — visible, with an active buffer/bandwidth
 // and a usable read cache — based on the Data Stream's own raw Capacity ALONE
@@ -2895,13 +2857,6 @@ const rewardFoundrySpeedPractice = (state, poolIndex, from, to, capacity, speed,
   return state
 }
 
-// The power of ten a Data Stream Capacity has reached (1 KB, 10 KB, 100 KB …), which each pool's own Capacity follows.
-const getDecadePowerEquivalentBits = rawBits => {
-  if (!Number.isFinite(rawBits)) return 0
-  if (rawBits < BITS_PER_BYTE) return Math.max(0, rawBits)
-  return (10 ** getByteDecade(rawBits)) * BITS_PER_BYTE
-}
-
 export const getStoragePoolBandwidth = (state, poolIndex) => {
   // Locked or invalid pools return 0. Callers must treat that as no available throughput:
   // Math.max(rate, Number.MIN_VALUE) makes timed pacing effectively infinite. Keyed on
@@ -2953,23 +2908,6 @@ export const getProjectedPoolBandwidth = (state, poolIndex) => {
   const atThreshold = getStoragePoolBandwidth({ ...state, intro: { ...state.intro, capacity, speedCapacity } }, poolIndex)
   if (atThreshold > 0) return atThreshold
   return getBinaryCleanEquivalentBits(getIntroProductionRate(state.intro ?? {}))
-}
-
-// The raw Capacity derivation for a given raw Data Stream capacity value (in bits), with no
-// visibility gate — getStoragePoolCapacity (below) calls this with the LIVE state.intro.capacity
-// plus a visibility early-return; getPoolBufferClampCeilingBits (below) calls this with a
-// SYNTHETIC capacity value instead (see there for why).
-const getStoragePoolCapacityAtRawCapacity = (rawCapacityBits, poolIndex) => {
-  // Capacity is the decade-power equivalent (getDecadePowerEquivalentBits) of the shared Memory
-  // doubling count, clamped to this pool's own window. It does not scale down when higher pools
-  // unlock, so pool 1 stays capped at 100 KB (SI) once maxed — see POOL_CAPACITY_SI_STEP in
-  // layers.js.
-  const rawCapacity = getDecadePowerEquivalentBits(rawCapacityBits ?? 0)
-  const floorBits = poolIndex === 1
-    ? getStoragePoolMemoryBounds(1).startBits
-    : getStoragePoolMemoryBounds(poolIndex - 1).endBits
-  const ceilingBits = getStoragePoolMemoryBounds(poolIndex).endBits
-  return Math.min(Math.max(rawCapacity, floorBits), ceilingBits)
 }
 
 export const getStoragePoolCapacity = (state, poolIndex) => {
