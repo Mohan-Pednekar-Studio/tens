@@ -745,6 +745,10 @@ after the permanent 1 KB unlock.
 
 #### Compute Cores / Nodes (Power)
 
+Power Boost presets, lane accounting and elapsed-time transitions are package-owned in
+`packages/tens-engine/src/compute/boost*.js`; app binds its unchanged earned-effect resolver and
+retains activation achievement counters. Existing rules and saved fields are unchanged.
+
 The pure Power ladder metadata, capacities, Charger and timed-reserve transitions are owned by
 `packages/tens-engine/src/compute/`; the app retains its live Bandwidth-derived duration and
 ordered tick orchestration. Existing mechanics and save fields are unchanged.

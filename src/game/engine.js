@@ -1,3 +1,6 @@
+import { isValidComputeBoostTier, getComputeBoostLanes, getComputeBoostLane, getDefaultComputeBoostType } from '../../packages/tens-engine/src/compute/boostLanes.js'
+export { getHighestAutomatedComputeTier, getComputeBoostTierField, getComputeBoostLanes, getComputeBoostLane, getComputeBoostCoveredTierCount, getUnusedComputeBoostStacks, canReclaimComputeBoost, reclaimComputeBoost, canForfeitComputeBoost, forfeitComputeBoost, isAnyComputeMergeInFlight, setComputeAutoBoostEnabled, getDefaultComputeBoostType, setDefaultComputeBoostType } from '../../packages/tens-engine/src/compute/boostLanes.js'
+import { createComputeBoostMechanics } from '../../packages/tens-engine/src/compute/boostMechanics.js'
 import { createEmptyDataLakes, getDiskLadderSizeBits, getDiskLadderStep, getDataLakeTierIndex, getDataLakeSubSize, getDataLakeTier, getDataLakeCapacityLevel, isDataLakeCapacityMaxed, getDataLakeCapacity, getDataLakeSlotCountsFor, getDataLakeSlotRepresentableUnits, getDataLakeDiskSlotCounts, getDataLakeReachableUnits, getDataLakeFillBits, getDataLakeSpendableUnits, getDataLakeBalanceUnits, isDataLakeBufferAccepting, isDataLakeDiskFillInProgress, isDataLakeAcquiring, isDataLakePoolReady, isDataLakeBoosterUnlocked, getBoosterPurchaseCost, isBoosterPurchaseAvailable, isBoosterEntityAtCap, buyBooster, getDataLakeManualFillBitsNeeded, getDataLakeSubSizeStep, getDataLakeUnitBits, fillDataLakeBuffer, applyDataLakeOverflow, createDataLakeTransferTicker } from '../../packages/tens-engine/src/storage/dataLakeTransitions.js'
 export { createEmptyDataLakes, getDiskLadderSizeBits, getDiskLadderStep, getDataLakeTierIndex, getDataLakeSubSize, getDataLakeTierLabel, getDataLakeTier, getDataLakeDepositedUnits, getDataLakeCapacityLevel, isDataLakeCapacityMaxed, getDataLakeCapacity, getDataLakeDiskSlotCounts, getDataLakeRepresentableUnits, getDataLakeReachableUnits, getDataLakeDiskCounts, getDataLakeFillBits, isDataLakeBufferFull, getDataLakeBufferFillFraction, getDataLakeCurrentDiskFillFraction, getDataLakeTransfer, getDataLakeTransferFraction, getDataLakeSpendableUnits, getDataLakeBalanceUnits, getDataLakeBoosterProgressPercent, isDataLakeBoosterCostReachable, isDataLakeBufferAccepting, getDataLakeNextTransferTarget, isDataLakeDiskFillInProgress, isDataLakeAcquiring, isDataLakePoolReady, isDataLakeBoosterUnlocked, getBoosterPurchaseCost, isBoosterPurchaseAvailable, isBoosterEntityAtCap, buyBooster, getDataLakeUnitBits } from '../../packages/tens-engine/src/storage/dataLakeTransitions.js'
 import { isComputeEntityAutoMergeUnlocked, getComputeEntityFieldRoom, tickComputeCharges, createComputeMergeBoundaryTicker } from '../../packages/tens-engine/src/compute/mergeTransitions.js'
@@ -29,6 +32,9 @@ export { isComputeFlopsPageRevealed, latchComputeFlopsPageUnlocked, getComputeFl
 
 import { createChallengeRun, tickChallengeClock, withChallengeRun, applyChallengePurchaseEffects, CHALLENGE_BOUNDARIES, applyChallengeMemoryLeak } from '../../packages/tens-engine/src/challenges/challengeTransitions.js'
 export { createChallengeRun } from '../../packages/tens-engine/src/challenges/challengeTransitions.js'
+
+const { getComputeBoostTierMultiplier, getComputeBoostTierDurationSeconds, getComputeBoostPoolBonusPercent, getComputeBoostMaxStacks, getComputeBoostMultiplier, getFactoryTierBoostMultiplier, getComputeBoostPoolMultiplier, canActivateComputeBoost, isComputeBoostTurnAvailable, canStackComputeBoost, isStackComputeBoostTurnAvailable, isComputeUpgradeTurnAvailable, tickComputeBoost, getLoginAutoBoostTier, activateComputeBoostCore } = createComputeBoostMechanics(getAchievementEffect)
+export { getComputeBoostTierMultiplier, getComputeBoostTierDurationSeconds, getComputeBoostPoolBonusPercent, getComputeBoostMaxStacks, getComputeBoostMultiplier, getFactoryTierBoostMultiplier, getComputeBoostPoolMultiplier, canActivateComputeBoost, isComputeBoostTurnAvailable, canStackComputeBoost, isStackComputeBoostTurnAvailable, isComputeUpgradeTurnAvailable, tickComputeBoost, getLoginAutoBoostTier }
 
 // Floor for getEffectiveTierTickSpeedSeconds' returned period — a pure numerical-safety guard,
 // not a balance constant. A sufficiently large tickspeed multiplier (in practice, only the last
@@ -1396,14 +1402,6 @@ export const getAchievementProductionMultiplier = state =>
 // Main-game speed from the Sprint streak, unspent Checkpoints and Monthly wins (snapshots kept in `state.daily` by dailyChallenges.js).
 export const getDailyStreakMultiplier = state =>
   Math.round((1 + DAILY_STREAK_BONUS_PER_DAY * Math.max(0, state.daily?.streak ?? 0) + DAILY_CHECKPOINT_BONUS * Math.max(0, state.daily?.checkpoints ?? 0) + MONTHLY_SPRINT_SPEED_BONUS * Math.max(0, state.daily?.monthlySpeedWins ?? 0)) * 1e6) / 1e6
-
-// Highest Power tier (1-based) whose merge is automated, 0 when none.
-export const getHighestAutomatedComputeTier = state => {
-  for (let tierIndex = COMPUTE_BOOST_TIER_FIELDS.length; tierIndex >= 1; tierIndex--) {
-    if (isComputeEntityAutoMergeUnlocked(state, tierIndex)) return tierIndex
-  }
-  return 0
-}
 
 // Adds one unit of a Power tier (a Trial reward). Same reference when the tier is out of range or has no room.
 export const grantComputeEntity = tierIndex => state => {
@@ -6519,245 +6517,9 @@ const AUTO_MERGE_TICKERS = [
   tickAutoMergeSupercomputersIntoMegacomputer,
 ]
 
-// --- Compute Boosts --- each preset (Turbo ×20 / Balanced ×5 / Eco ×2) is its own multiplier LANE.
-// Lanes of DIFFERENT multipliers run in PARALLEL and their multipliers ADD UP on whatever they cover.
-// Boosts of the SAME multiplier QUEUE inside their lane: the running head (queue[0]) finishes first and
-// is never preempted; the waiting ones run afterwards in descending strength (funding tier = how many
-// Factory tiers it covers), each for its full duration. A boost's multiplier and duration are the
-// preset's own whichever compute-ladder tier (1 = Core … 10 = Megacomputer) funds it; the funding
-// tier only sets BREADTH (the first `tierIndex` Factory tiers / Storage pools).
-// State: intro.computeBoosts = { [boostType]: { queue: [tierIndex, …], remainingSeconds } } —
-// remainingSeconds is the running head's countdown; an absent lane is inactive. Saves from before
-// lanes carried computeBoostType/TierIndex/Stacks/RemainingSeconds; getComputeBoostLanes reads those
-// as one lane and the next write replaces them.
-const isValidComputeBoostTier = tierIndex => Number.isInteger(tierIndex) && tierIndex >= 1 && tierIndex <= COMPUTE_BOOST_TIER_FIELDS.length
-
-export const getComputeBoostTierField = tierIndex =>
-  isValidComputeBoostTier(tierIndex) ? COMPUTE_BOOST_TIER_FIELDS[tierIndex - 1] : null
-
-export const getComputeBoostTierMultiplier = (boostType, tierIndex, state) => {
-  const preset = COMPUTE_BOOST_PRESETS[boostType]
-  if (!preset || !isValidComputeBoostTier(tierIndex)) return 0
-  return preset.multiplier * getAchievementEffect(state, boostType === 'burst' ? 'boostTurboPower' : 'boostBalancedEcoPower')
-}
-
-export const getComputeBoostTierDurationSeconds = (boostType, tierIndex, state) => {
-  const preset = COMPUTE_BOOST_PRESETS[boostType]
-  if (!preset || !isValidComputeBoostTier(tierIndex)) return 0
-  return Math.round(preset.durationSeconds * getAchievementEffect(state, 'boostDuration'))
-}
-
-export const getComputeBoostPoolBonusPercent = (boostType, state) =>
-  Math.round((COMPUTE_BOOST_PRESETS[boostType]?.poolBonusPercent ?? 0) * getAchievementEffect(state, 'boostPoolBonus'))
-
-export const getComputeBoostMaxStacks = state =>
-  COMPUTE_BOOST_MAX_STACKS * getAchievementEffect(state, 'boostStackCapacity')
-
-const getLegacyComputeBoostLane = intro => {
-  const type = intro?.computeBoostType ?? null
-  if (!type || !COMPUTE_BOOST_PRESETS[type]) return null
-  const rawTier = intro.computeBoostTierIndex ?? 1
-  const tierIndex = isValidComputeBoostTier(rawTier) ? rawTier : 1
-  const duration = COMPUTE_BOOST_PRESETS[type].durationSeconds
-  const remaining = intro.computeBoostRemainingSeconds ?? 0
-  // The old pooled timer held every stack's duration at once.
-  const stacks = Math.max(1, Math.min(intro.computeBoostStacks ?? 1, Math.ceil(remaining / duration)))
-  return { type, queue: Array(stacks).fill(tierIndex), remainingSeconds: remaining - (stacks - 1) * duration }
-}
-
-// Active lanes in COMPUTE_BOOST_PRESETS order: [{ type, queue, remainingSeconds }].
-export const getComputeBoostLanes = intro => {
-  const stored = intro?.computeBoosts ?? {}
-  const legacy = getLegacyComputeBoostLane(intro)
-  const lanes = []
-  for (const type of Object.keys(COMPUTE_BOOST_PRESETS)) {
-    const lane = stored[type]
-    if (Array.isArray(lane?.queue) && lane.queue.length > 0) {
-      lanes.push({ type, queue: lane.queue, remainingSeconds: lane.remainingSeconds ?? 0 })
-    } else if (legacy?.type === type) {
-      lanes.push(legacy)
-    }
-  }
-  return lanes
-}
-
-export const getComputeBoostLane = (intro, boostType) =>
-  getComputeBoostLanes(intro).find(lane => lane.type === boostType) ?? null
-
-const writeComputeBoostLanes = (state, lanes) => {
-  const computeBoosts = {}
-  for (const lane of lanes) {
-    if (lane.queue.length > 0) computeBoosts[lane.type] = { queue: lane.queue, remainingSeconds: lane.remainingSeconds }
-  }
-  // eslint-disable-next-line no-unused-vars
-  const { computeBoostType, computeBoostTierIndex, computeBoostStacks, computeBoostRemainingSeconds, ...introRest } = state.intro
-  return { ...state, intro: { ...introRest, computeBoosts } }
-}
-
-// Production multiplier for Memory / the Data Stream: every running lane's multiplier summed, 1 while none runs.
-export const getComputeBoostMultiplier = (intro, state) =>
-  getComputeBoostLanes(intro).reduce((sum, lane) => sum + getComputeBoostTierMultiplier(lane.type, lane.queue[0], state), 0) || 1
-
-// Production multiplier for Factory tier `tierNumber` (1-based): the multipliers of every running lane
-// whose head covers it, summed; 1 when none does.
-export const getFactoryTierBoostMultiplier = (intro, tierNumber, state) =>
-  getComputeBoostLanes(intro).reduce(
-    (sum, lane) => sum + (lane.queue[0] >= tierNumber ? getComputeBoostTierMultiplier(lane.type, lane.queue[0], state) : 0),
-    0,
-  ) || 1
-
-// Broadest running boost's coverage (Factory tiers / pools 1..N), 0 while none runs.
-export const getComputeBoostCoveredTierCount = intro =>
-  getComputeBoostLanes(intro).reduce((max, lane) => Math.max(max, lane.queue[0]), 0)
-
-// Fill-speed multiplier for one Storage pool's buffer (pool N ↔ Factory tier N): 1 + the summed
-// `poolBonusPercent` (+200% / +50% / +10%) of every running lane covering it.
-export const getComputeBoostPoolMultiplier = (intro, poolIndex, state) =>
-  1 + getComputeBoostLanes(intro).reduce(
-    (sum, lane) => sum + (lane.queue[0] >= poolIndex ? getComputeBoostPoolBonusPercent(lane.type, state) : 0),
-    0,
-  ) / 100
-
-// Spend 1 token of tier `tierIndex` to start/queue a `boostType` boost: a valid preset+tier, a token
-// held, and room in the lane (COMPUTE_BOOST_MAX_STACKS). Enforced by activateComputeBoost itself.
-export const canActivateComputeBoost = (state, boostType, tierIndex) => {
-  if (!COMPUTE_BOOST_PRESETS[boostType]) return false
-  const field = getComputeBoostTierField(tierIndex)
-  if (!field) return false
-  if ((getComputeBoostLane(state.intro, boostType)?.queue.length ?? 0) >= getComputeBoostMaxStacks(state)) return false
-  return (state.intro[field] ?? 0) >= 1
-}
-
-// Boosts are no longer arbitrated against Disk Fill / Provision Disk: they live on their own Power screen,
-// where a Foundry-side blocker is invisible, so a held token always activates.
-export const isComputeBoostTurnAvailable = (state, boostType, tierIndex) =>
-  canActivateComputeBoost(state, boostType, tierIndex)
-
-// Stack = queue one more boost of the lane's running head tier.
-export const canStackComputeBoost = (state, boostType) => {
-  const lane = getComputeBoostLane(state.intro, boostType)
-  return Boolean(lane) && canActivateComputeBoost(state, boostType, lane.queue[0])
-}
-
-export const isStackComputeBoostTurnAvailable = (state, boostType) =>
-  canStackComputeBoost(state, boostType)
-
-// Whether any Compute Boost action currently has its turn.
-export const isComputeUpgradeTurnAvailable = state =>
-  COMPUTE_BOOST_TIER_FIELDS.some((field, index) =>
-    Object.keys(COMPUTE_BOOST_PRESETS).some(boostType => isComputeBoostTurnAvailable(state, boostType, index + 1))
-  )
-
-// Queued (not yet started) boosts in a lane — Pop refunds them; 0 for an inactive lane.
-export const getUnusedComputeBoostStacks = (state, boostType) =>
-  Math.max(0, (getComputeBoostLane(state.intro, boostType)?.queue.length ?? 0) - 1)
-
-export const canReclaimComputeBoost = (state, boostType) => getUnusedComputeBoostStacks(state, boostType) > 0
-
-// Pop: refunds the weakest queued boost of the lane (uncapped — the token was the player's before it
-// was spent). Same-reference no-op when nothing is queued.
-export const reclaimComputeBoost = boostType => state => {
-  if (!canReclaimComputeBoost(state, boostType)) return state
-  const lanes = getComputeBoostLanes(state.intro)
-  const lane = lanes.find(l => l.type === boostType)
-  const tierIndex = lane.queue[lane.queue.length - 1]
-  const field = getComputeBoostTierField(tierIndex)
-  const next = writeComputeBoostLanes(state, lanes.map(l => (l === lane ? { ...l, queue: l.queue.slice(0, -1) } : l)))
-  return { ...next, intro: { ...next.intro, [field]: (state.intro[field] ?? 0) + 1 } }
-}
-
-// Forfeit cancels a lane's RUNNING boost with no refund; only once nothing is queued behind it
-// (Pop first), so it can never discard tokens outright. UI must confirm.
-export const canForfeitComputeBoost = (state, boostType) => {
-  const lane = getComputeBoostLane(state.intro, boostType)
-  return Boolean(lane) && lane.queue.length === 1
-}
-
-export const forfeitComputeBoost = boostType => state => {
-  if (!canForfeitComputeBoost(state, boostType)) return state
-  return writeComputeBoostLanes(state, getComputeBoostLanes(state.intro).filter(l => l.type !== boostType))
-}
-
-// Starts a `boostType` boost funded by `tierIndex` — or queues it behind that lane's running one, in
-// descending strength order after the head. A running head is never preempted. Same-reference no-op
-// without its turn.
-const activateComputeBoostCore = (boostType, tierIndex) => state => {
-  if (!isComputeBoostTurnAvailable(state, boostType, tierIndex)) return state
-
-  const field = getComputeBoostTierField(tierIndex)
-  const lanes = getComputeBoostLanes(state.intro)
-  const lane = lanes.find(l => l.type === boostType)
-  let nextLane
-  if (lane) {
-    const queue = lane.queue.slice()
-    let at = queue.length
-    while (at > 1 && queue[at - 1] < tierIndex) at -= 1
-    queue.splice(at, 0, tierIndex)
-    nextLane = { ...lane, queue }
-  } else {
-    nextLane = { type: boostType, queue: [tierIndex], remainingSeconds: getComputeBoostTierDurationSeconds(boostType, tierIndex, state) }
-  }
-  const next = writeComputeBoostLanes(state, [...lanes.filter(l => l !== lane), nextLane])
-  return { ...next, intro: { ...next.intro, [field]: (state.intro[field] ?? 0) - 1 } }
-}
-
 export const stackComputeBoost = boostType => state => {
   if (!isStackComputeBoostTurnAvailable(state, boostType)) return state
   return activateComputeBoost(boostType, getComputeBoostLane(state.intro, boostType).queue[0])(state)
-}
-
-// Counts every lane's running head down each tick (frozen or not); a finished head hands over to the
-// next queued boost (carrying any overshoot), and an empty lane clears. Same-reference no-op while idle.
-export const tickComputeBoost = elapsedSeconds => state => {
-  const lanes = getComputeBoostLanes(state.intro)
-  if (lanes.length === 0) return state
-
-  const nextLanes = []
-  for (const lane of lanes) {
-    let queue = lane.queue
-    let remaining = lane.remainingSeconds - elapsedSeconds
-    while (remaining <= 0 && queue.length > 0) {
-      queue = queue.slice(1)
-      if (queue.length === 0) break
-      remaining += getComputeBoostTierDurationSeconds(lane.type, queue[0], state)
-    }
-    if (queue.length > 0) nextLanes.push({ type: lane.type, queue, remainingSeconds: remaining })
-  }
-  return writeComputeBoostLanes(state, nextLanes)
-}
-
-// True while any reserve-merge countdown is still running (Core→Node … Supercomputer→Megacomputer).
-export const isAnyComputeMergeInFlight = state =>
-  COMPUTE_MERGE_BOUNDARIES.some(boundary => (state.intro?.[boundary.timerField] ?? 0) > 0)
-
-// Toggles the login Auto Boost on/off (a plain preference, always allowed). Same-reference no-op if unchanged.
-export const setComputeAutoBoostEnabled = enabled => state => {
-  if ((state.intro?.computeAutoBoostEnabled ?? true) === !!enabled) return state
-  return { ...state, intro: { ...state.intro, computeAutoBoostEnabled: !!enabled } }
-}
-
-// The shared preference is used only for automatic spending. An explicit
-// manual Turbo, Balanced, or Eco activation is never overridden.
-export const getDefaultComputeBoostType = state => {
-  const type = state.intro?.computeDefaultBoostType
-  return Object.hasOwn(COMPUTE_BOOST_PRESETS, type) ? type : DEFAULT_COMPUTE_BOOST_PRESET
-}
-
-export const setDefaultComputeBoostType = boostType => state => {
-  if (!Object.hasOwn(COMPUTE_BOOST_PRESETS, boostType) || state.intro?.computeDefaultBoostType === boostType) return state
-  return { ...state, intro: { ...state.intro, computeDefaultBoostType: boostType } }
-}
-
-// Auto Boost runs at login (applyLoginAutoBoost): every time the game is opened or brought back from the
-// background, if no Boost lane is running, one token of the highest automated Power tier that holds one
-// uses the shared default preset (Eco unless the player changed it). Same-reference no-op
-// when Auto Boost is paused, any Boost is already running, or no automated tier has a token.
-export const getLoginAutoBoostTier = state => {
-  for (let tierIndex = getHighestAutomatedComputeTier(state); tierIndex >= 1; tierIndex--) {
-    if (isComputeEntityAutoMergeUnlocked(state, tierIndex) &&
-      isComputeBoostTurnAvailable(state, getDefaultComputeBoostType(state), tierIndex)) return tierIndex
-  }
-  return 0
 }
 
 export const applyLoginAutoBoost = state => {
