@@ -19,7 +19,11 @@
     "./economy/eon-purchases": "./src/economy/eonPurchases.js",
     "./economy/eon-rules": "./src/economy/eonRules.js",
     "./economy/flops-purchases": "./src/economy/flopsPurchases.js",
-    "./economy/flops-rules": "./src/economy/flopsRules.js"
+    "./economy/flops-rules": "./src/economy/flopsRules.js",
+    "./economy/currency-rules": "./src/economy/currencyRules.js",
+    "./challenges/definitions": "./src/challenges/challengeDefinitions.js",
+    "./challenges/rules": "./src/challenges/challengeRules.js",
+    "./challenges/transitions": "./src/challenges/challengeTransitions.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"

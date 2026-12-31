@@ -115,3 +115,21 @@ change is introduced. Node fixture tests replay ten tiers, reveal/affordability
 boundaries, unknown ids, purchase and autobuyer transitions from pre-extraction
 source `73211dcb124a51e1d5712a583f44f17656545463`; the existing app facade and
 Watch checks remain independent.
+
+## Factory Challenge rules and run transitions
+
+The 25 Factory Challenge definitions, numeric rule constants and mutable live
+rollout Set are single package-owned objects (`./challenges/definitions`). The
+shared Bits/Bytes currency and Purge threshold literals are in
+`./economy/currency-rules`. `./challenges/rules` evaluates the exact active-run
+levers, tier price/rate overrides, available tiers, duty-cycle phase and
+automation challenge gates. `./challenges/transitions` includes run
+initialization, explicit elapsed-clock updates, post-purchase effects,
+already-existing timing boundary transformations and Memory Leak decay with
+carried remainder. The app still owns challenge admission/completion, Bit Rot
+Foundry-dependent corruption/reset and ordinary production/tick orchestration.
+No clock, provider, storage, competitive eligibility or save-shape behavior
+changes. App import names and object/Set identities are unchanged. Source-derived
+fixtures use exact pre-extraction `cf0182ac661a35ee6f333e428c20a7533c5d8aa7`
+run-state selectors and transitions (private original functions were exposed
+only in a temporary baseline test copy, not the app).

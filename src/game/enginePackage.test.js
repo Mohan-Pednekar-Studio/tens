@@ -96,3 +96,36 @@ it('maintains the exact shared Flops purchase registry, engine leaf and app barr
     for (const t of v.ticks) expect(legacyMeta.tickComputeFlopsAutobuyers(t.elapsed)(v.state)).toEqual(t.result)
   }
 })
+
+import * as legacyChallenge from './engine/challenges.js'
+import * as challengeDefinitions from '../../packages/tens-engine/src/challenges/challengeDefinitions.js'
+import * as currencyRules from '../../packages/tens-engine/src/economy/currencyRules.js'
+import challengeGolden from '../../packages/tens-engine/test/challenge-baseline-vectors.json'
+
+it('retains Challenge and currency facade identities and the actual engine barrel boundaries', () => {
+  for (const [name,value] of Object.entries({...challengeDefinitions,...currencyRules})) {
+    expect(appTierRules[name]).toBe(value)
+    expect(standalone[name]).toBe(value)
+  }
+  const originallyPublic = ['getActiveChallenge','isChallengeCompleted','mergeRunPeaks','getChallengeProductionMultiplier','getChallengeTier','getEffectiveTierCount','getEffectiveLastTier','getPurgeGoalBits','getLiveChallengeForAutomation']
+  for (const [name,value] of Object.entries(legacyChallenge)) {
+    expect(standalone[name]).toBe(value)
+    if (originallyPublic.includes(name)) expect(appEngine[name]).toBe(value)
+    else expect(appEngine[name]).toBeUndefined()
+  }
+  expect(appEngine.createChallengeRun).toBe(standalone.createChallengeRun)
+  for(const name of ['tickChallengeClock','withChallengeRun','applyChallengePurchaseEffects','CHALLENGE_BOUNDARIES','applyChallengeMemoryLeak']) expect(appEngine[name]).toBeUndefined()
+  const live = appTierRules.LIVE_CHALLENGE_IDS, prior=[...live]
+  try {
+    live.delete('F6')
+    const state={challenges:{active:'F6'}}
+    expect(appEngine.getActiveChallenge(state)).toBeNull()
+    expect(appEngine.getEffectiveTierCount(state)).toBe(appTierRules.TIER_DEFINITIONS.length)
+  } finally { live.clear(); prior.forEach(id=>live.add(id)) }
+  for (const v of challengeGolden.selectors) {
+    expect(appEngine.getEffectiveTierCount(v.state)).toBe(v.count)
+    expect(appEngine.getPurgeGoalBits(v.state)).toBe(v.goal)
+    expect(appEngine.mergeRunPeaks(challengeGolden.previous,v.state)).toEqual(v.peaks)
+    for (const tier of v.tiers) expect(appEngine.getChallengeProductionMultiplier(v.state,tier.id)).toBe(tier.production)
+  }
+})
