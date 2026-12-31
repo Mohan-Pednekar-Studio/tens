@@ -1,3 +1,6 @@
+import { getXpMilestoneExponent, getPrestigePowersPerPp, checkMilestones } from '../../packages/tens-engine/src/economy/purgeEconomy.js'
+export { isPrestigeSpeedBonusUnlocked, buyPrestigeSpeedBonus, buyPrestigeDoublePp, getXpMilestoneExponent, getMoneyExponent, getPurgePercent, getNextBytePowerProgressFraction, getPrestigeDoublePpHalvingLevels, getPrestigePowersPerPp, getPrestigePpPerPower, getPrestigeDoublePpUpgradeCost } from '../../packages/tens-engine/src/economy/purgeEconomy.js'
+import { createPurgeEconomyMechanics } from '../../packages/tens-engine/src/economy/purgeEconomy.js'
 import { getAutobuyerUnlockMilestone, getTierTickspeedAutobuyerMilestone, applyAutobuyerMilestones, getAutobuyerBulkLevels, getPurchasedAutomationIntervalSeconds, isAutomationIntervalChainAvailable, getTierTickspeedIntervalSeconds } from '../../packages/tens-engine/src/automation/intervalMechanics.js'
 export { getAutobuyerUnlockCost, getAutobuyerUnlockMilestone, getTierTickspeedAutobuyerMilestone, applyAutobuyerMilestones, getAutobuyerBaseIntervalSeconds, getAutobuyerIntervalMaxLevel, getAutobuyerIntervalSecondsAtLevel, getPurchasedAutobuyerIntervalSeconds, getAutobuyerBulkExtraLevels, getAutobuyerBulkLevels, getAutobuyerSpeedUpgradeMaxLevel, getAutobuyerIntervalUpgradeCost, getAutomationIntervalMaxLevel, getPurchasedAutomationIntervalSeconds, getAutomationIntervalUpgradeCost, isAutomationIntervalChainUnlocked, getTierTickspeedIntervalMaxLevel, getTierTickspeedIntervalSeconds, getTierTickspeedIntervalUpgradeCost } from '../../packages/tens-engine/src/automation/intervalMechanics.js'
 import { getSiCleanEquivalentBits, getBinaryCleanEquivalentBits } from '../../packages/tens-engine/src/numeric/siCleanSeries.js'
@@ -40,6 +43,9 @@ export { createChallengeRun } from '../../packages/tens-engine/src/challenges/ch
 
 const { getComputeBoostTierMultiplier, getComputeBoostTierDurationSeconds, getComputeBoostPoolBonusPercent, getComputeBoostMaxStacks, getComputeBoostMultiplier, getFactoryTierBoostMultiplier, getComputeBoostPoolMultiplier, canActivateComputeBoost, isComputeBoostTurnAvailable, canStackComputeBoost, isStackComputeBoostTurnAvailable, isComputeUpgradeTurnAvailable, tickComputeBoost, getLoginAutoBoostTier, activateComputeBoostCore } = createComputeBoostMechanics(getAchievementEffect)
 export { getComputeBoostTierMultiplier, getComputeBoostTierDurationSeconds, getComputeBoostPoolBonusPercent, getComputeBoostMaxStacks, getComputeBoostMultiplier, getFactoryTierBoostMultiplier, getComputeBoostPoolMultiplier, canActivateComputeBoost, isComputeBoostTurnAvailable, canStackComputeBoost, isStackComputeBoostTurnAvailable, isComputeUpgradeTurnAvailable, tickComputeBoost, getLoginAutoBoostTier }
+
+const { getPrestigeBonusTenths, getPrestigeProductionMultiplier, getPrestigePointsAwarded } = createPurgeEconomyMechanics(getAchievementEffect)
+export { getPrestigeProductionMultiplier, getPrestigePointsAwarded }
 
 // Floor for getEffectiveTierTickSpeedSeconds' returned period — a pure numerical-safety guard,
 // not a balance constant. A sufficiently large tickspeed multiplier (in practice, only the last
@@ -799,27 +805,6 @@ export const getLastTierXpTickspeedMinConsumption = xpConsumed => Math.max(
   Math.ceil(LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT * clampNonNegative(xpConsumed))
 )
 
-// This permanent 1 PP purchase adds 10% of base Factory production per completed Purge.
-const getPrestigeBonusTenths = (purgeCount, state) =>
-  clampNonNegative(purgeCount) + Math.round(getAchievementEffect(state, 'purgeSpeedBonus') * 10)
-
-export const getPrestigeProductionMultiplier = (purgeCount, unlocked = true, state) =>
-  unlocked ? 1 + PRESTIGE_SPEED_BONUS_PER_PURGE * getPrestigeBonusTenths(purgeCount, state) : 1
-
-export const isPrestigeSpeedBonusUnlocked = state => Boolean(state.prestigeSpeedBonusUnlocked)
-
-// One-time PP unlock (PRESTIGE_SPEED_BONUS_UNLOCK_COST). Permanent; not blocked by production freeze.
-export const buyPrestigeSpeedBonus = state => {
-  if (state.prestigeSpeedBonusUnlocked) return state
-  if (clampNonNegative(state.purge.points) < PRESTIGE_SPEED_BONUS_UNLOCK_COST) return state
-  const latched = latchComputeFlopsPageUnlocked(state)
-  return {
-    ...latched,
-    purge: { ...latched.purge, points: latched.purge.points - PRESTIGE_SPEED_BONUS_UNLOCK_COST },
-    prestigeSpeedBonusUnlocked: true,
-  }
-}
-
 // Playtime bonus: +PLAYTIME_BONUS_PER_HOUR (1%) per hour of active play once unlocked.
 export const getPlaytimeProductionMultiplier = state =>
   state.playtimeBonusUnlocked
@@ -1454,22 +1439,6 @@ const eraGameCore = state => {
   return startFactoryLadder(applyFlopsAutobuyerMilestones(base), state)
 }
 
-// Leveled PP upgrade: each purchase halves powers-per-PP until 1, then doubles PP-per-power
-// (see getPrestigePowersPerPp/getPrestigePpPerPower). Cost is 10^(level+1) PP. Not blocked by
-// production freeze — buying before an optional Prestige is the point. Permanent once bought.
-export const buyPrestigeDoublePp = state => {
-  const currentLevel = state.prestigeDoublePpLevel ?? 0
-  const cost = getPrestigeDoublePpUpgradeCost(currentLevel)
-  if (clampNonNegative(state.purge.points) < cost) return state
-
-  const latched = latchComputeFlopsPageUnlocked(state)
-  return {
-    ...latched,
-    purge: { ...latched.purge, points: latched.purge.points - cost },
-    prestigeDoublePpLevel: currentLevel + 1,
-  }
-}
-
 // Production is multiplied by the level multiplier base (getLevelMultiplierBase: 1.0, +0.1 for the first-Kilobytes achievement, +0.05 per Level power achievement) every time a tier
 // completes another level — the same boundary where getTierCost's cost-epoch exponent steps up, so
 // completing a fresh level always pays off with production alongside the steeper price. But every
@@ -1754,36 +1723,6 @@ export const isTierUnlocked = state => tier => {
   return (state.purchaseLevels?.[prevTier.id] ?? 1) >= 3
 }
 
-// Money's order of magnitude, floored (money < 1 has no positive exponent, so reads as 0).
-// XP milestones count powers of ten of BYTES (the headline unit), not of the Bits the balance is
-// stored in: 1 Byte = 8 Bits, so the exponent is that of money / BITS_PER_BYTE.
-export const getXpMilestoneExponent = moneyBits => getMoneyExponent(clampNonNegative(moneyBits) / BITS_PER_BYTE)
-
-export const getMoneyExponent = money => {
-  const safeMoney = clampNonNegative(money)
-  return safeMoney < 1 ? 0 : Math.floor(Math.log10(safeMoney))
-}
-
-// How far the current money exponent is toward GOOGOL's exponent (100), as a whole percent.
-export const getPurgePercent = (money, goalBits = PURGE_THRESHOLD) => {
-  // Exponent of the goal in Bytes (1 Googol → 100; a raised challenge goal → e.g. 110).
-  const goalExponent = goalBits === PURGE_THRESHOLD ? Math.floor(Math.log10(GOOGOL)) : Math.round(Math.log10(goalBits / BITS_PER_BYTE))
-  const percent = (getMoneyExponent(money) / goalExponent) * 100
-  return Math.min(100, Math.max(0, Math.round(percent)))
-}
-
-// Progress (0–1) toward the next power-of-ten Bytes threshold, measured in Bits.
-// Money is stored in Bits; dividing by BITS_PER_BYTE yields whole Bytes, then the next 10^n
-// Bytes ceiling is the target.
-export const getNextBytePowerProgressFraction = moneyBits => {
-  const safeBits = clampNonNegative(moneyBits)
-  if (safeBits <= 0) return 0
-  const bytes = safeBits / BITS_PER_BYTE
-  const nextPowerBytes = 10 ** (Math.floor(Math.log10(bytes)) + 1)
-  if (!Number.isFinite(nextPowerBytes) || nextPowerBytes <= 0) return 0
-  return Math.min(1, bytes / nextPowerBytes)
-}
-
 // Cost (Bits) the MainPage balance bar scales to: the cheapest next level (per-unit price × full
 // block, challenge-priced) over the UNLOCKED tiers. Level costs and block size only rise within a
 // run, so it never falls for no reason; a newly unlocked tier that really is cheaper may lower it.
@@ -1870,60 +1809,6 @@ export const getTierProductionProgressPercent = (state, tierId, previousAccumula
   if (previousAccumulator != null && previousAccumulator + elapsedSeconds >= tickSpeed - TICK_ACCUMULATION_EPSILON) return 100
   const accumulated = state.tierProductionAccumulators?.[tierId] ?? 0
   return Math.min(100, Math.max(0, Math.round((accumulated / tickSpeed) * 100)))
-}
-
-// How many Prestige Points a prestige action awards at the current money balance, given how many
-// Double PP upgrades have been bought. Requires at least PURGE_THRESHOLD money (1 Googol
-// Bytes) — below that, returns 0. At exactly Googol-scale money the award is always at least 1 PP
-// (× getPrestigePpPerPower when past the halving phase). Beyond Googol, each additional block of
-// getPrestigePowersPerPp money-exponent "powers" adds another PP unit, scaled by getPrestigePpPerPower.
-export const getPrestigeDoublePpHalvingLevels = () => Math.log2(PRESTIGE_POWERS_PER_PP_BASE)
-
-export const getPrestigePowersPerPp = (doublePpLevel = 0) => {
-  const level = clampNonNegative(doublePpLevel)
-  const halvingLevels = Math.min(level, getPrestigeDoublePpHalvingLevels())
-  return PRESTIGE_POWERS_PER_PP_BASE / (2 ** halvingLevels)
-}
-
-export const getPrestigePpPerPower = (doublePpLevel = 0) => {
-  const level = clampNonNegative(doublePpLevel)
-  const halvingCap = getPrestigeDoublePpHalvingLevels()
-  return level > halvingCap ? 2 ** (level - halvingCap) : 1
-}
-
-export const getPrestigeDoublePpUpgradeCost = (currentLevel = 0) =>
-  PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE ** (clampNonNegative(currentLevel) + 1)
-
-// PP follow the money's ACTUAL powers of ten (Bytes exponent: Bits ÷ 8), not the excess over Googol: floor(powers /
-// powers-per-PP) × PP-per-power — 100/64 = 1 PP at Googol, 100/32 = 3 after one Compression. `unbounded` (Overflow
-// mode / DeGoogol) lets the exponent keep growing; otherwise it is held at Googol's own 100.
-export const getPrestigePointsAwarded = (money, doublePpLevel = 0, unbounded = false, state) => {
-  const safeMoney = clampNonNegative(money)
-  if (safeMoney < PURGE_THRESHOLD) return 0
-
-  const googolExponent = Math.floor(Math.log10(GOOGOL))
-  const powers = unbounded ? Math.max(googolExponent, getMoneyExponent(safeMoney / BITS_PER_BYTE)) : googolExponent
-  const powersPerPp = getPrestigePowersPerPp(doublePpLevel)
-  const ppPerPower = getPrestigePpPerPower(doublePpLevel)
-  const award = Math.floor(powers / powersPerPp) * ppPerPower
-  const rewardTenths = Math.round((getAchievementEffect(state, 'purgePointAward') - 1) * 10)
-  // Each achievement adds one tenth of the original award, not of another reward.
-  // Floor only the final award; avoid 1.1^n and floating-point boundary underpayment.
-  return rewardTenths === 0 ? award : Math.floor(award + award / 10 * rewardTenths)
-}
-
-const checkMilestones = (resources, purge) => {
-  const money = clampNonNegative(resources[MONEY_ID])
-  const currentMilestone = getXpMilestoneExponent(money)
-  if (currentMilestone <= 0) return purge
-
-  if (currentMilestone <= purge.highestMilestone) return purge
-
-  return {
-    ...purge,
-    xp: purge.xp + (currentMilestone - purge.highestMilestone),
-    highestMilestone: currentMilestone,
-  }
 }
 
 // Interval-driven automation: accrues elapsed / intervalSeconds into a budget and fires `attempt`

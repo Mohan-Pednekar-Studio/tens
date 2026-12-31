@@ -191,3 +191,13 @@ three PP-funded upgrades and bulk-only no-achievement behavior are preserved.
 No clock, provider, gameplay, UI, or save-shape change. Golden cases were
 derived from the exact source of the preceding Power Boost overlay while
 holding all existing app functions unchanged.
+
+## Purge economy
+
+`./economy/purge-economy-rules` owns the existing PP, Compression and purchased
+Purge-speed constants. `./economy/purge-economy` owns deterministic award,
+progress geometry, PP purchases and XP-watermark transitions. Its factory
+accepts the unchanged app achievement-effect resolver once; reset admission,
+achievement detection, reset orchestration and providers stay in the app.
+The baseline vectors derive from protected source
+`bd77ffbe1da34fb23eb4eb8ace2285364f3e76ad`.
