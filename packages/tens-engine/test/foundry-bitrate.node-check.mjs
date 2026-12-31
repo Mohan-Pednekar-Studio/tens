@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { getSiCleanEquivalentBits } from '../src/numeric/siCleanSeries.js'
 import * as rules from '../src/storage/foundryBitrateRules.js'
 import * as bitrate from '../src/storage/foundryBitrate.js'
 import * as core from '../src/index.js'
@@ -45,4 +47,31 @@ test('legacy and synced intro states retain exact gain, next basis, upgrade rate
   assert.equal(bitrate.getNextSpeedBasisBits(intro),row.next)
   assert.deepEqual(intro,before)
  }
+})
+
+
+test('extreme finite Capacity returns the highest finite increasing basis for both ladders and synced Bitrate',()=>{
+ const capacities=[8e32,1e300,1e307,2**1023,Number.MAX_VALUE/2,Number.MAX_VALUE*.99,Number.MAX_VALUE]
+ // Enumerate representable binary exponents, independent of the production next-basis loop.
+ const expected=(capacity,increment)=>{
+  const candidates=Array.from({length:Math.floor((1023-3)/increment)+1},(_,i)=>2**(3+i*increment))
+  return candidates.filter(basis=>getSiCleanEquivalentBits(basis)<=capacity).at(-1)
+ }
+ const moduleURL=new URL('../src/storage/foundryBitrate.js',import.meta.url).href
+ const child=spawnSync(process.execPath,['--input-type=module','-e',`
+  import { getMaxSpeedBasisBits,getMaxUpgradeSpeedBasisBits,getSpeedBasisBits } from ${JSON.stringify(moduleURL)}
+  const pools=Object.fromEntries(Array.from({length:10},(_,i)=>[i+1,1]))
+  const result=${JSON.stringify(capacities)}.map(capacity=>[
+   getMaxSpeedBasisBits(capacity),
+   getMaxUpgradeSpeedBasisBits(capacity),
+   getSpeedBasisBits({capacity,speedCapacity:8,poolExponentBonuses:pools})
+  ])
+  process.stdout.write(JSON.stringify(result))
+ `],{encoding:'utf8',timeout:3000})
+ // A regression to the old non-finite loop must fail the test, not hang the test worker.
+ assert.equal(child.error,undefined,child.error?.message)
+ assert.equal(child.status,0,child.stderr)
+ const actual=JSON.parse(child.stdout)
+ assert.deepEqual(actual,capacities.map(capacity=>[expected(capacity,1),expected(capacity,2),expected(capacity,1)]))
+ for(const row of actual)for(const basis of row)assert.ok(Number.isFinite(basis)&&basis>=8)
 })
