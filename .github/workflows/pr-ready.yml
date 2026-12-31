@@ -1,13 +1,9 @@
 name: PR ready
-
-# Does nothing itself: when it ends, Auto-merge (workflow_run, main's copy) takes another look at the
-# PR, so marking it ready or removing a hold label can turn auto-merge on without another push.
+# No credentials or privileged actions. A signal only; the protected caller re-reads live PR state.
 on:
   pull_request:
-    types: [ready_for_review, unlabeled]
-
+    types: [synchronize, labeled, converted_to_draft, ready_for_review, unlabeled]
 permissions: {}
-
 jobs:
   noted:
     runs-on: ubuntu-latest
