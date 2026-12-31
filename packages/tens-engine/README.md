@@ -259,3 +259,14 @@ to the mechanics factory; admission, purchases, resets, achievements and save
 ownership remain with the app. `./economy/scale-overclock-rules` owns the four
 unchanged balance constants. The original-source vectors cover standard and
 challenge ladders, earned tuning, isolated runs and legacy Overclock.
+
+## Accelerate
+
+`./economy/accelerate` contains the existing price, affordability and compounded
+clock-rate projections, including challenge suppression and isolation detection.
+The original app provides achievement and effective Factory tuning callbacks.
+Reveal eligibility and latching, actual purchase/freeze checks, debit and
+achievement recording remain app-owned. The three literal price/rate constants
+live in `./economy/accelerate-rules`; compatibility exports are unchanged.
+Original-source vectors cover ordinary and seeded runs, all Factory challenges,
+legacy Overclock, earned discount and per-level step effects.
