@@ -79,3 +79,15 @@ interval settles whole PP without carrying a fractional remainder into later
 intervals; pending accrual is solely the unfinished interval, including an
 existing mid-interval rate change. Standalone tests replay 117 source-derived
 record/rule and 176 tick cases, plus explicit whole-credit and finite guards.
+
+## Tier definition and cost contracts
+
+The shared tier definition array and both existing null-prototype indexes,
+four purchase/spacing constants, core clamp/tick primitives and per-tier cost
+kernel are now local package leaves. The tier and core source code is unchanged
+apart from import paths; the app exports the **same mutable singletons**, not
+copies. Symbol rendering, feature flags and the main simulation remain app
+concerns. Golden tests replay all ten tier IDs, unknown/prototype-collision
+IDs, exact discrete cost exponents, bulk and block-size boundaries and overflow.
+The package's Node checks run independently; the assembled app's tests and
+Watch bundle validate their legacy import locations and existing behavior.

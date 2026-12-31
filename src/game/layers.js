@@ -1,51 +1,5 @@
-// Every tier is bought directly with the base currency (Bits); production cascades down
-// through `producesResourceId` into the tier below's owned/resource count.
-// `id` is a naming-agnostic key (tier01…tier10), decoupled from `name`/`symbol`
-// so a future re-theme never has to touch state keys, tests, or save data.
-// 'tier01' is bought with Bits but produces Bytes (see BYTES_ID below) — the Factory's
-// byte-scale output currency for Speed Up. `tickGame` also mirrors each Byte into Bits at
-// `BITS_PER_BYTE` so MoneyHero / Prestige / Buys (still Bits-denominated) keep moving. Bytes
-// themselves are still not a purchasable tier here; the Byte Foundry pre-game screen (see the
-// "Byte Foundry" constants section and `intro` state below) hands the player their first
-// Kilobytes directly once its own bit economy crosses a threshold, replacing the old cheap
-// self-producing tier01 as the game's actual bootstrap. See docs/DESIGN_HISTORY.md for why
-// Bytes was pulled out of this ladder.
-// `baseTickSpeedSeconds` is each tier's own independent base production cadence, in seconds (see
-// getTierBaseTickSpeedSeconds/tickGame in engine.js) — a plain per-tier field, not derived from
-// tier order, so any single tier's cadence can be tuned or upgraded directly without touching a
-// shared formula or any other tier. Each tier's cadence increases by 1s down the list — tier01=1s
-// up through tier10=10s — since a slower cadence divides that tier's real throughput (see
-// getTierBaseTickSpeedSeconds below) by up to 10x for the last tier, on top of the already-steep
-// cost curve (see getTierCost/getTierCostExponent in engine.js). This ladder was tried once before
-// the tickspeed-multiplier system existed and reverted to a uniform 1s because nothing could offset
-// the slowdown; now that both the per-tier (tickspeedLevels) and global (globalTickspeedMultiplier)
-// tickspeed multipliers exist to shrink getEffectiveTierTickSpeedSeconds back down, later tiers are
-// meant to be sped back up by investing in those rather than being structurally unable to keep pace
-// — see docs/DESIGN_HISTORY.md for both the original revert and this reintroduction.
-export const TIER_DEFINITIONS = [
-  { id: 'tier01', name: 'Kilobytes',   symbol: 'KB', baseCost: 1E3,  costResourceId: 'base', producesResourceId: 'bytes', baseTickSpeedSeconds: 1  },
-  { id: 'tier02', name: 'Megabytes',   symbol: 'MB', baseCost: 1E6,  costResourceId: 'base', producesResourceId: 'tier01', baseTickSpeedSeconds: 2  },
-  { id: 'tier03', name: 'Gigabytes',   symbol: 'GB', baseCost: 1E9,  costResourceId: 'base', producesResourceId: 'tier02', baseTickSpeedSeconds: 3  },
-  { id: 'tier04', name: 'Terabytes',   symbol: 'TB', baseCost: 1E12, costResourceId: 'base', producesResourceId: 'tier03', baseTickSpeedSeconds: 4  },
-  { id: 'tier05', name: 'Petabytes',   symbol: 'PB', baseCost: 1E15, costResourceId: 'base', producesResourceId: 'tier04', baseTickSpeedSeconds: 5  },
-  { id: 'tier06', name: 'Exabytes',    symbol: 'EB', baseCost: 1E18, costResourceId: 'base', producesResourceId: 'tier05', baseTickSpeedSeconds: 6  },
-  { id: 'tier07', name: 'Zettabytes',  symbol: 'ZB', baseCost: 1E21, costResourceId: 'base', producesResourceId: 'tier06', baseTickSpeedSeconds: 7  },
-  { id: 'tier08', name: 'Yottabytes',  symbol: 'YB', baseCost: 1E24, costResourceId: 'base', producesResourceId: 'tier07', baseTickSpeedSeconds: 8  },
-  { id: 'tier09', name: 'Ronnabytes',  symbol: 'RB', baseCost: 1E27, costResourceId: 'base', producesResourceId: 'tier08', baseTickSpeedSeconds: 9  },
-  { id: 'tier10', name: 'Quettabytes', symbol: 'QB', baseCost: 1E30, costResourceId: 'base', producesResourceId: 'tier09', baseTickSpeedSeconds: 10 },
-]
-
-
-// Precompute dictionaries for O(1) lookups rather than O(N) Array.find calls.
-// Keys are tier ids ('tier01', etc).
-// Null-prototype so ids that collide with Object.prototype members ('toString', 'constructor')
-// miss instead of resolving to an inherited value.
-export const TIER_BY_ID = Object.assign(Object.create(null), Object.fromEntries(
-  TIER_DEFINITIONS.map(t => [t.id, t])
-))
-export const TIER_INDEX_BY_ID = Object.assign(Object.create(null), Object.fromEntries(
-  TIER_DEFINITIONS.map((t, index) => [t.id, index])
-))
+import { TIER_DEFINITIONS } from '../../packages/tens-engine/src/economy/tierDefinitions.js'
+export { TIER_DEFINITIONS, TIER_BY_ID, TIER_INDEX_BY_ID } from '../../packages/tens-engine/src/economy/tierDefinitions.js'
 
 const TIER_SYMBOLS = Object.fromEntries(
   TIER_DEFINITIONS.map(t => [t.id, t.symbol])
@@ -1032,29 +986,7 @@ export const MUSEUM_PIN_CAP = 10
 export const OPS_SAMPLE_CAP = 60
 export const OPS_SAMPLE_INTERVAL_MS = 2000
 
-// The purchase block size a tier's level 1 (the very start of a run) requires to complete: buying
-// this many pieces of it advances a tier from level 1 to level 2. This is only the *default/
-// starting* value, not a fixed constant used throughout the game — the effective, current block
-// size is computed at runtime by engine.js's getPurchaseBlockSize(state) and can grow over the
-// course of a run (see PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS/PURCHASE_BLOCK_SIZE_GROWTH_STEP
-// below), so nothing in the game should treat this value as fixed forever. A tier's current level
-// and its progress toward completing that level are tracked directly in state
-// (purchaseLevels/purchaseLevelProgress, see engine.js's createInitialGameState) rather than
-// derived by dividing a lifetime purchase count by a block size — see docs/DESIGN_HISTORY.md for
-// why (the block size isn't fixed, so there's no single divisor to derive a level from after the
-// fact).
-export const DEFAULT_PURCHASE_BLOCK_SIZE = 8
-
-// Every this many levels the LAST tier completes, the (global, shared-by-every-tier) purchase
-// block size grows by PURCHASE_BLOCK_SIZE_GROWTH_STEP (see engine.js's getPurchaseBlockSize) — ties
-// growth to the same "flagship" progress marker getScaleUpRequirement/isLastTierTickspeedXpUnlocked/
-// purgeCardEverRevealed already key off, rather than any other tier or a global total.
-export const PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS = 100
-// Factory tier cost spacing (powers of ten between consecutive levels, after the first three) starts at
-// the tier number and grows by 1 after every this-many levels at the same spacing (getTierCostExponent).
-export const TIER_COST_SPACING_GROWTH_LEVELS = 10
-// The amount the block size grows by every PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS.
-export const PURCHASE_BLOCK_SIZE_GROWTH_STEP = 1
+export { DEFAULT_PURCHASE_BLOCK_SIZE, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS } from '../../packages/tens-engine/src/economy/tierCostRules.js'
 
 // Buy max mode (see isBuyMaxUnlocked/buyTierMaxLevels/repeatPurchaseMax in engine.js): a safety cap
 // on how many purchases one Buy-max click can chain. Every ladder it repeats has exponentially

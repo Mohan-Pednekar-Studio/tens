@@ -11,7 +11,11 @@
     "./state/save-migration": "./src/state/save-migration/index.js",
     "./state/history": "./src/state/history/index.js",
     "./economy/purge-dividend": "./src/economy/purgeDividend.js",
-    "./economy/purge-dividend-rules": "./src/economy/purgeDividendRules.js"
+    "./economy/purge-dividend-rules": "./src/economy/purgeDividendRules.js",
+    "./economy/tier-cost": "./src/economy/tierCost.js",
+    "./economy/tier-rules": "./src/economy/tierCostRules.js",
+    "./economy/tier-definitions": "./src/economy/tierDefinitions.js",
+    "./numeric/engine-core": "./src/numeric/engineCore.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"
