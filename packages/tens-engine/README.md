@@ -293,3 +293,15 @@ tier/level endpoints, advanced/early tier states, beyond-ladder values and
 malformed inputs. Canonical values are asserted against the captured original
 ladder ordinal and the exact current-runtime size key, avoiding last-bit V8
 differences without accepting any alternative key.
+
+## Disk cache projections
+
+`./storage/disk-cache-projections` owns the existing read/write cache state
+views, legacy transfer projection, collected bits, transfer/segment/flush
+progress, same-pool source geometry, read-cache structural eligibility, and
+current tier-claim pause decisions. Current transfer arrays and existing
+cache objects retain reference identity. Actual cache admission, starting,
+bandwidth/duration calculations, mutation, ticking, achievements and
+persistence remain app-owned. Source-derived fixtures cover legacy and
+current forms, exact and malformed progress values, absent caches, expedited
+state, redeemable versus advanced tiers, and all ladder pool boundaries.
