@@ -221,15 +221,15 @@ private class GameTabBarController: UITabBarController, UITabBarControllerDelega
 
     // UIKit owns selection and layout. Rasterize only the existing game
     // icon, preserving the emoji's own colours rather than tinting a template.
-    private func emojiImage(_ glyph: String) -> UIImage? {
+    private func emojiImage(_ glyph: String, pointSize: CGFloat) -> UIImage? {
         // Using the actual colour-emoji font is intentional; a missing font
         // or invalid dimensions must leave the standard SF Symbol available.
-        guard let font = UIFont(name: "AppleColorEmoji", size: 19) else { return nil }
+        guard let font = UIFont(name: "AppleColorEmoji", size: pointSize) else { return nil }
         let text = glyph as NSString
         let attributes: [NSAttributedString.Key: Any] = [.font: font]
         let size = text.size(withAttributes: attributes)
         guard size.width.isFinite, size.height.isFinite,
-              size.width > 0, size.width <= 24, size.height > 0, size.height <= 25 else { return nil }
+              size.width > 0, size.width <= 30, size.height > 0, size.height <= 30 else { return nil }
         return UIGraphicsImageRenderer(size: size).image { _ in
             text.draw(at: .zero, withAttributes: attributes)
         }.withRenderingMode(.alwaysOriginal)
@@ -237,16 +237,30 @@ private class GameTabBarController: UITabBarController, UITabBarControllerDelega
 
     // Keep the existing bounded dot, size and knockout; never replace the
     // system tab bar, its selection effects or its actual tap targets.
-    private func icon(_ state: IconState, glyph: UIImage) -> UIImage {
-        let canvas = CGSize(width: 28, height: 25)
+    private func icon(_ state: IconState, glyph: UIImage, gameArtwork: Bool = false,
+                      illuminated: Bool = false) -> UIImage {
+        // Preserve the old template/contrast path at exactly its existing
+        // dimensions. The original game art gets extra room in both states.
+        let canvas = gameArtwork ? CGSize(width: 32, height: 30) : CGSize(width: 28, height: 25)
         let traits = UITraitCollection(userInterfaceStyle: state.dark ? .dark : .light)
-        let rendered = UIGraphicsImageRenderer(size: canvas).image { _ in
-            let centerX: CGFloat = state.weight > 0 ? 12 : 14
+        let rendered = UIGraphicsImageRenderer(size: canvas).image { renderer in
+            let centerX = canvas.width / 2 - (state.weight > 0 ? 2 : 0)
+            let context = renderer.cgContext
+            context.saveGState()
+            if gameArtwork && illuminated {
+                // Subtle light behind the selected physical game object,
+                // with its genuine emoji colours retained on the glass.
+                let glow = state.dark ? UIColor.white.withAlphaComponent(0.40) : UIColor.black.withAlphaComponent(0.16)
+                context.setShadow(offset: .zero, blur: 1.5, color: glow.cgColor)
+            }
             glyph.draw(at: CGPoint(x: centerX - glyph.size.width / 2, y: (canvas.height - glyph.size.height) / 2))
+            context.restoreGState()
             if state.weight > 0 {
                 let diameter = CGFloat(state.important ? min(12, 8 + 2 * state.weight) : 2 + 2 * state.weight)
                 let dot = (state.important ? UIColor.systemOrange : UIColor.systemGreen).resolvedColor(with: traits)
-                let rect = CGRect(x: 22.0 - diameter / 2, y: 6.0 - diameter / 2, width: diameter, height: diameter)
+                let rect = CGRect(x: (gameArtwork ? 26.0 : 22.0) - diameter / 2,
+                                  y: (gameArtwork ? 7.0 : 6.0) - diameter / 2,
+                                  width: diameter, height: diameter)
                 // Knock a small clear gap out of the glyph so the existing
                 // attention mark stays distinct on translucent glass.
                 UIColor.clear.setFill()
@@ -311,11 +325,14 @@ private class GameTabBarController: UITabBarController, UITabBarControllerDelega
     }
 
     fileprivate func tabImages(for state: IconState, snapshot: NavigationSnapshot) -> (normal: UIImage?, selected: UIImage?) {
-        // Increase Contrast uses the existing tintable symbols instead of
-        // multicolour artwork. Both native states keep the same original icon.
-        if !state.highContrast, let glyph = state.glyph, let artwork = emojiImage(glyph) {
-            let image = icon(state, glyph: artwork)
-            return (image, image)
+        // Increase Contrast still uses the existing tintable symbols. Both
+        // native states use the authentic Classic game artwork; the selected
+        // state has slightly more presence, with no change to bar chrome.
+        if !state.highContrast, let glyph = state.glyph,
+           let normal = emojiImage(glyph, pointSize: 23),
+           let selected = emojiImage(glyph, pointSize: 24) {
+            return (icon(state, glyph: normal, gameArtwork: true),
+                    icon(state, glyph: selected, gameArtwork: true, illuminated: true))
         }
         guard state.weight > 0 else {
             return (UIImage(systemName: state.symbol) ?? UIImage(systemName: "square"), nil)
