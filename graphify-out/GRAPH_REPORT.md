@@ -1,12 +1,12 @@
 # Graph Report - tens-vivid-native-2114  (2026-12-31)
 
 ## Corpus Check
-- 770 files · ~1,490,906 words
+- 770 files · ~1,490,959 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 38 file(s) not represented in the graph (top: (none) 13, .xml 9, .xcscheme 3)
 
 ## Summary
-- 10866 nodes · 39774 edges · 438 communities (372 shown, 66 thin omitted)
+- 10866 nodes · 39774 edges · 439 communities (371 shown, 68 thin omitted)
 - Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 4094 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
@@ -307,7 +307,7 @@
 - NavigationStyleUITests
 - SeriesPanel
 - backfill
-- [0.27.0] - 2026-10-22
+- [0.42.0] - 2026-11-26
 - reboot-simulation.mjs
 - mergeStateForDevWrite
 - with
@@ -410,8 +410,11 @@
 - [0.9.0] - 2026-08-10
 - online-save-gate-modal.e2e.js
 - [0.23.0] - 2026-09-12
+- [0.36.2] - 2026-11-16
 - [0.48.0] - 2026-12-02
-- [0.65.1] - 2026-12-17
+- [0.44.0] - 2026-11-27
+- [0.54.0] - 2026-12-09
+- [0.69.0] - 2026-12-19
 - exact-linux
 - [0.37.0] - 2026-11-19
 - ItemDetails
@@ -424,9 +427,7 @@
 - Documentation
 - featureCard
 - on
-- [0.47.0] - 2026-12-02
 - [0.24.3] - 2026-09-26
-- [0.31.1] - 2026-11-03
 - [0.48.1] - 2026-12-02
 - [0.61.2] - 2026-12-14
 - [0.9.2] - 2026-08-12
@@ -444,21 +445,21 @@
 10. `JS_IsUndefined()` - 154 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Compute Boost lanes (parallel multipliers + same-multiplier queue)` --references--> `getComputeBoostLanes()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → packages/tens-engine/src/compute/boostLanes.js
-- `Compute Boost: tier funds breadth, not strength (reverses the 4× power / 2× duration scaling)` --references--> `getComputeBoostCoveredTierCount()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → packages/tens-engine/src/compute/boostLanes.js
-- `Kernel shop (#414) — 2026-11-23` --references--> `getEonsAwarded()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → packages/tens-engine/src/economy/eonPurchases.js
-- `XP status` --references--> `checkMilestones()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → packages/tens-engine/src/economy/purgeEconomy.js
-- `When editing the simulation` --references--> `getScaleUpRequirement()`  [INFERRED]
-  .claude/skills/simulate-run-times/SKILL.md → packages/tens-engine/src/economy/scaleOverclock.js
+- `Fixed` --references--> `buyBooster()`  [INFERRED]
+  CHANGELOG.md → packages/tens-engine/src/storage/dataLakeTransitions.js
+- `Fixed` --references--> `tickDiskWriteCache()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
+- `Changed` --references--> `isDataLakePoolReady()`  [INFERRED]
+  CHANGELOG.md → packages/tens-engine/src/storage/dataLakeTransitions.js
+- `Changed` --references--> `getCostEpochExponent()`  [INFERRED]
+  CHANGELOG.md → packages/tens-engine/src/economy/tierCost.js
+- `Removed` --references--> `tickIntroAutoInvest()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (438 total, 66 thin omitted)
+## Communities (439 total, 68 thin omitted)
 
 ### Community 0 - "steps"
 Cohesion: 0.07
@@ -550,7 +551,7 @@ Nodes (40): getTabStops(), managedModals, DisabledInitial(), Modal(), NullRefMod
 
 ### Community 22 - "Changelog"
 Cohesion: 0.02
-Nodes (87): [0.1.0] - 2026-07-05, [0.20.1] - 2026-09-05, [0.20.2] - 2026-09-06, [0.21.2] - 2026-09-10, [0.22.0] - 2026-09-11, [0.23.1] - 2026-09-13, [0.23.2] - 2026-09-14, [0.23.4] - 2026-09-16 (+79 more)
+Nodes (86): [0.1.0] - 2026-07-05, [0.20.1] - 2026-09-05, [0.20.2] - 2026-09-06, [0.21.2] - 2026-09-10, [0.22.0] - 2026-09-11, [0.23.1] - 2026-09-13, [0.23.2] - 2026-09-14, [0.23.4] - 2026-09-16 (+78 more)
 
 ### Community 23 - "steps"
 Cohesion: 0.05
@@ -1520,9 +1521,9 @@ Nodes (14): getAchievementLongRequirement(), getAchievementReward(), Achievement
 Cohesion: 0.40
 Nodes (5): if, needs, runs-on, timeout-minutes, backfill
 
-### Community 313 - "[0.27.0] - 2026-10-22"
+### Community 313 - "[0.42.0] - 2026-11-26"
 Cohesion: 0.67
-Nodes (3): [0.27.0] - 2026-10-22, Added, Changed
+Nodes (3): [0.42.0] - 2026-11-26, Added, Changed
 
 ### Community 314 - "reboot-simulation.mjs"
 Cohesion: 0.18
@@ -1951,28 +1952,24 @@ Nodes (4): manifest_sha256, description, required, type
 Cohesion: 0.50
 Nodes (4): on, push, workflow_dispatch, tags
 
-### Community 438 - "[0.47.0] - 2026-12-02"
-Cohesion: 0.67
-Nodes (3): [0.47.0] - 2026-12-02, Added, Changed
-
 ## Knowledge Gaps
-- **195 isolated node(s):** `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden`, `.childForHomeIndicatorAutoHidden`, `CoreHaptics` (+190 more)
+- **195 isolated node(s):** `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js`, `file:src/game/storagePrefix.test.js`, `file:src/pages/SettingsPage/ManualSaveSection.jsx` (+190 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3018 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **66 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **68 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `2024-05-24 - Content Security Policy (CSP) unsafe-eval` connect `mergeStateForDevWrite` to `JSMinuteEngine`?**
-  _High betweenness centrality (0.339) - this node is a cross-community bridge._
+  _High betweenness centrality (0.354) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `JS_FreeValue()` (e.g. with `describe_exception()` and `tens_js_eval()`) actually correct?**
   _`JS_FreeValue()` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden` to the rest of the system?**
+- **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
   _195 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `MinuteEngineError` connect `JSMinuteEngine` to `ICloudBackupPlugin`, `MinuteModel`?**
-  _High betweenness centrality (0.314) - this node is a cross-community bridge._
+  _High betweenness centrality (0.294) - this node is a cross-community bridge._
 - **Are the 401 inferred relationships involving `JS_IsException()` (e.g. with `build_arg_list()` and `build_backtrace()`) actually correct?**
   _`JS_IsException()` has 401 INFERRED edges - model-reasoned connections that need verification._
 - **Should `storage.js` be split into smaller, more focused modules?**
