@@ -1,3 +1,5 @@
+import { getFoundrySpeedMaximum, getFoundrySpeed, getPoolFoundrySpeedOverride, getPoolFoundrySpeed, createFoundrySpeedCooldown } from '../../packages/tens-engine/src/storage/foundrySpeedSelection.js'
+export { getFoundrySpeedMaximum, getFoundrySpeed, getPoolFoundrySpeedOverride, getPoolFoundrySpeed } from '../../packages/tens-engine/src/storage/foundrySpeedSelection.js'
 import { isIsolatedAccelerateRun, createAccelerateMechanics } from '../../packages/tens-engine/src/economy/accelerate.js'
 import { getScaleUpTunedBase, getOverclockTunedBase, getScaleUpMultiplier, getScaleUpTargetTier, getScaleUpRequirement, getOverclockLevel, getOverclockMultiplier, advanceScaleUpProgress, createScaleOverclockMechanics } from '../../packages/tens-engine/src/economy/scaleOverclock.js'
 export { getScaleUpTunedBase, getOverclockTunedBase, getScaleUpMultiplier, getScaleUpTargetTier, getScaleUpRequirement, getOverclockLevel, getOverclockMultiplier } from '../../packages/tens-engine/src/economy/scaleOverclock.js'
@@ -2653,47 +2655,8 @@ export const getVisibleStoragePoolCount = state => {
   return getFoundrySpeedMaximum(state.intro)
 }
 
-export const getFoundrySpeedMaximum = intro => {
-  let count = 1
-  for (let poolIndex = 2; poolIndex <= getStoragePoolCount(); poolIndex += 1) {
-    if ((intro?.capacity ?? 0) < getPoolCapacityUnlockThresholdBits(poolIndex)) break
-    count = poolIndex
-  }
-  return count
-}
-
-// A saved maximum is represented by null. A concrete selection survives temporary
-// capacity loss during Reformat/Reboot and is clamped until its pool comes online again.
-export const getFoundrySpeed = (intro, maximum = getFoundrySpeedMaximum(intro)) =>
-  Number.isFinite(intro?.foundrySpeedSelection)
-    ? Math.min(maximum, Math.max(1, intro.foundrySpeedSelection))
-    : maximum
-
-const FOUNDRY_SPEED_COOLDOWNS = [
-  ['foundryHandoff', 60],
-  ['foundrySlowWins', 600],
-  ['foundrySprint', 3600],
-]
-
-export const getFoundrySpeedCooldownSeconds = state =>
-  FOUNDRY_SPEED_COOLDOWNS.find(([id]) => isAchievementEarned(state, id))?.[1] ?? 36000
-
-export const getFoundrySpeedRemainingSeconds = (state, nowMs) => {
-  const saved = state.intro?.foundrySpeedSavedAtMs
-  if (!Number.isFinite(saved)) return 0
-  const cooldown = getFoundrySpeedCooldownSeconds(state)
-  return Math.min(cooldown, Math.max(0, cooldown - (nowMs - saved) / 1000))
-}
-
-export const getPoolFoundrySpeedOverride = (intro, poolIndex) => {
-  const speed = intro?.poolFoundrySpeedSelections?.[poolIndex]
-  return Number.isInteger(speed) && speed >= 1 && speed <= getStoragePoolCount() ? speed : null
-}
-
-export const getPoolFoundrySpeed = (intro, poolIndex, maximum = getFoundrySpeedMaximum(intro)) => {
-  const override = getPoolFoundrySpeedOverride(intro, poolIndex)
-  return override === null ? getFoundrySpeed(intro, maximum) : Math.min(maximum, override)
-}
+const { getFoundrySpeedCooldownSeconds, getFoundrySpeedRemainingSeconds } = createFoundrySpeedCooldown(isAchievementEarned)
+export { getFoundrySpeedCooldownSeconds, getFoundrySpeedRemainingSeconds }
 
 const canSaveFoundrySpeed = (state, nowMs, maximum) =>
   maximum >= 2 && Number.isFinite(nowMs) && getFoundrySpeedRemainingSeconds(state, nowMs) === 0
