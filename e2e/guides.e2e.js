@@ -1,11 +1,16 @@
-import { expect, test, openSystemsPage } from './player-test.js'
+import { expect, test, openManual, openSystemsPage } from './player-test.js'
 
 const saveKey = 'tens_game_state'
 const factoryGuide = page => page.getByRole('dialog', { name: 'Foundry feeds the Factory', exact: true })
 const openToolsView = async (page, view) => {
   const tools = page.getByRole('button', { name: `open ${view.toLowerCase()}` })
   const active = page.getByRole('heading', { level: 1, name: view, exact: true })
-  for (let i = 0; i < 3 && !await active.isVisible(); i++) await tools.click()
+  for (let i = 0; i < 3 && !await active.isVisible(); i++) {
+    if (view === 'Manual') { await openManual(page); continue }
+    // Compact screens offer Dev Mode from Settings.
+    if (view === 'Dev Mode' && !await tools.isVisible()) await page.getByRole('button', { name: 'open settings' }).click()
+    await tools.click()
+  }
   await expect(active).toBeVisible()
 }
 const openSettings = page => openToolsView(page, 'Settings')

@@ -680,6 +680,8 @@ export const StickyBalances = styled.div`
 // return. The negative margin preserves the sticky cards’ natural position.
 export const BalancesSentinel = styled.div`
   height: 16px;
+  /* Only an IntersectionObserver target; it is pulled up over whatever sits above it. */
+  pointer-events: none;
   margin-top: calc(-0.85rem - 16px);
 `
 

@@ -1,4 +1,4 @@
-import { PageNeighborContext } from 'components/PageHeader'
+import { PageNeighborContext, PageUtilityContext } from 'components/PageHeader'
 import { SwipeStage } from 'components/SwipeViews/SwipeStage'
 import { PageIndicator } from 'components/SwipeViews/PageIndicator.jsx'
 import { adjacentSwipeView, useSwipeViews } from 'components/SwipeViews/useSwipeViews'
@@ -13,11 +13,10 @@ import { NAV_UTILITIES } from 'components/AppNav/groups'
 const Frame = styled.div`
   /* AppLayout transfers a player's explicit scroll offset between the page
      and pane on fold/rotation. Browser scroll anchoring must not rebase it
-     on a moving child (the utility strip switches between frame and rail). */
+     on a moving child (the utility buttons switch between header and rail). */
   overflow-anchor: none;
   ${props => props.$utility && css`
-    --tens-phone-page-top: .375rem;
-    --app-utility-height: calc(44px + env(safe-area-inset-top, 0px));
+    --tens-phone-page-top: calc(env(safe-area-inset-top, 0px) + .375rem);
   `}
   ${props => (props.$rail || props.$centerPrimary || props.$swipe || props.$foldSingle) && css`
     display: flex;
@@ -98,7 +97,7 @@ const Pane = styled.section`
   `}
 
   ${props => props.$factoryFlipped && css`
-    height: ${props.$rail ? '100%' : `calc(100dvh - ${APP_NAV_BOTTOM_PAD} - var(--app-utility-height, 0px))`};
+    height: ${props.$rail ? '100%' : `calc(100dvh - ${APP_NAV_BOTTOM_PAD})`};
     overflow: auto;
     overscroll-behavior: contain;
     transform: rotate(180deg);
@@ -111,7 +110,7 @@ const Pane = styled.section`
 
 const AppLayout = ({
   rail, foldSingle, railSide = 'left', railInset, mirrored, primary, centerPrimary, secondary,
-  renderPage, factoryFlipped, navigation, utilityNavigation, banner, navClearance,
+  renderPage, factoryFlipped, navigation, utilities = null, banner, navClearance,
   swipeViews, onSwipeView, swipeBlocked, attention = {},
 }) => {
   const theme = useTheme()
@@ -182,16 +181,17 @@ const AppLayout = ({
       clearFocus: swipe.clearKeyboardLanding,
     } : currentAttention?.level ? { currentAttention } : null
     return (
-      <PageNeighborContext.Provider value={neighbors}>
-        {renderPage(id, true, isPreview)}
-      </PageNeighborContext.Provider>
+      <PageUtilityContext.Provider value={utilities}>
+        <PageNeighborContext.Provider value={neighbors}>
+          {renderPage(id, true, isPreview)}
+        </PageNeighborContext.Provider>
+      </PageUtilityContext.Provider>
     )
   }
 
   return (
-    <Frame $utility={Boolean(utilityNavigation)} $rail={rail} $foldSingle={foldSingle} $railSide={railSide} $railInset={railInset} $mirrored={mirrored} $centerPrimary={centerPrimary} $swipe={swipe.eligible}
+    <Frame $utility={Boolean(utilities)} $rail={rail} $foldSingle={foldSingle} $railSide={railSide} $railInset={railInset} $mirrored={mirrored} $centerPrimary={centerPrimary} $swipe={swipe.eligible}
       style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
-      {utilityNavigation}
       {banner}
       <Panes $rail={rail} $foldSingle={foldSingle} $centerPrimary={centerPrimary} $swipe={swipe.eligible} $fold={split}>
         <Pane data-factory-inverted={factoryFlipped && primary === 'game' ? '' : undefined} $factoryFlipped={factoryFlipped && primary === 'game'} ref={primaryPane} $foldSingle={foldSingle} data-swipe-views={swipeEnabled ? true : undefined} $darkWeb={primary === 'darkweb'} $rail={rail} $swipe={swipe.eligible} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} data-view-scrollport={paneScroll ? '' : undefined} style={primaryStyle}>

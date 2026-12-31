@@ -1,7 +1,9 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ThemeProvider } from 'theme'
+import { useState } from 'react'
 import { vi } from 'vitest'
 import AppNav, { UtilityNav } from 'components/AppNav'
+import PageHeader, { PageUtilityContext } from 'components/PageHeader'
 import { NAV_GROUPS } from 'components/AppNav/groups'
 
 const { nativeRender, nativeHide } = vi.hoisted(() => ({
@@ -348,4 +350,59 @@ test('native accessory snapshot contains only the current cue and rejects stale 
   await waitFor(() => expect(JSON.parse(nativeRender.mock.lastCall[0].snapshot).accessory).toBeNull())
   act(() => select(accessory.id))
   expect(action).toHaveBeenCalledTimes(1)
+})
+
+// Compact layouts draw the same utilities inside each screen's title row.
+const showHeader = (header, utilities) => render(
+  <ThemeProvider mode="dark">
+    <PageUtilityContext.Provider value={utilities}>{header}</PageUtilityContext.Provider>
+  </ThemeProvider>,
+)
+const names = () => screen.getAllByRole('button').map(button => button.getAttribute('aria-label'))
+
+test('a compact title row carries settings and the manual', () => {
+  const onNavigate = vi.fn()
+  showHeader(<PageHeader title="Stats" />, { currentPage: 'stats', onNavigate, showDev: true })
+  expect(names()).toEqual(['open settings', 'open manual'])
+  fireEvent.click(screen.getByRole('button', { name: 'open manual' }))
+  expect(onNavigate).toHaveBeenCalledWith('info')
+})
+
+test('a screen with its own help has one "?", which links the Manual', () => {
+  const onNavigate = vi.fn()
+  showHeader(<PageHeader hidden title="Byte Factory" help={[['Tier', 'A generator.']]} />, { currentPage: 'game', onNavigate, showDev: false })
+  expect(names()).toEqual(['open settings', 'How it works'])
+  expect(screen.getByRole('heading', { name: 'Byte Factory' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'How it works' }))
+  fireEvent.click(screen.getByRole('button', { name: 'open manual' }))
+  expect(onNavigate).toHaveBeenCalledWith('info')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('Dev Mode is offered beside the gear on Settings only when available', () => {
+  showHeader(<PageHeader title="Settings" />, { currentPage: 'settings', onNavigate: vi.fn(), showDev: true })
+  expect(names()).toEqual(['open settings', 'open dev mode', 'open manual'])
+  expect(screen.getByRole('button', { name: 'open settings' })).toHaveAttribute('aria-current', 'page')
+})
+
+test('without the compact context the header has no utility buttons', () => {
+  showHeader(<PageHeader title="Stats" />, null)
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+})
+
+test('keyboard use of a title row button keeps focus on it at the destination', () => {
+  const Screens = () => {
+    const [page, setPage] = useState('stats')
+    return (
+      <ThemeProvider mode="dark">
+        <PageUtilityContext.Provider value={{ currentPage: page, onNavigate: setPage, showDev: false }}>
+          <PageHeader key={page} title={page} />
+        </PageUtilityContext.Provider>
+      </ThemeProvider>
+    )
+  }
+  render(<Screens />)
+  screen.getByRole('button', { name: 'open settings' }).focus()
+  fireEvent.click(screen.getByRole('button', { name: 'open settings' }))
+  expect(screen.getByRole('button', { name: 'open settings' })).toHaveFocus()
 })

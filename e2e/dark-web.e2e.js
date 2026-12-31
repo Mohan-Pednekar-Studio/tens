@@ -1,4 +1,4 @@
-import { expect, test, openSystemsPage } from './player-test.js'
+import { expect, test, openManual as clickManual, openSystemsPage } from './player-test.js'
 import { detectAchievements } from '../src/game/engine.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
@@ -93,9 +93,8 @@ const openingCounters = page => page.evaluate(() => {
 })
 
 const openManual = async page => {
-  const tools = page.getByRole('button', { name: 'open manual', exact: true })
   const title = page.getByRole('heading', { name: 'Manual', exact: true, level: 1 })
-  for (let i = 0; i < 3 && !await title.isVisible(); i++) await tools.click()
+  for (let i = 0; i < 3 && !await title.isVisible(); i++) await clickManual(page)
   await expect(title).toBeVisible()
 }
 

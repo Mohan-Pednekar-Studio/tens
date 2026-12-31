@@ -1,5 +1,5 @@
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
-import { expect, test, openSystemsPage, openSprints, dismissStartupAchievementToasts } from './player-test.js'
+import { expect, test, openSystemsPage, openSprints, dismissStartupAchievementToasts, openManual } from './player-test.js'
 import { detectAchievements } from '../src/game/engine.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 import { navigateCapturePage } from '../scripts/lib/capture.mjs'
@@ -223,7 +223,7 @@ test('the first-run Foundry gate keeps Factory out of navigation', async ({ page
 
 test('the primary scroll position survives folding and unfolding', async ({ page }) => {
   await loadStage(page, 's2', { width: 466, height: 678 })
-  await page.getByRole('button', { name: 'open manual' }).click()
+  await openManual(page)
   await page.getByRole('button', { name: 'byte foundry topic' }).click()
   await page.getByRole('button', { name: 'storage topic' }).click()
   // Clicking Storage can itself scroll the page to its visible control.
@@ -443,11 +443,8 @@ for (const [width, theme] of [[320, 'light'], [430, 'dark']]) {
   const heading = name => page.getByRole('heading', { level: 1, name, exact: true })
   const arena = bar.getByRole('button', { name: 'open arena', exact: true })
   const challenges = bar.getByRole('button', { name: 'open challenges', exact: true })
-  const utility = page.getByRole('navigation', { name: 'utility navigation' })
-  await expect(utility).toBeVisible()
-  expect((await utility.boundingBox()).width).toBeLessThan(width / 2)
-  await expect(utility.getByRole('button', { name: 'open settings' })).toBeInViewport()
-  await expect(utility.getByRole('button', { name: 'open manual' })).toBeInViewport()
+  const settings = page.getByRole('button', { name: 'open settings', exact: true })
+  await expect(settings).toBeInViewport()
   await challenges.click()
   await expect(heading('Sprints')).toBeVisible()
   await challenges.click()
@@ -456,11 +453,11 @@ for (const [width, theme] of [[320, 'light'], [430, 'dark']]) {
   await expect(heading('Min It')).toBeVisible()
   await arena.click()
   await expect(heading('Min It')).toBeVisible()
-  await utility.getByRole('button', { name: 'open manual' }).click()
+  await openManual(page)
   await expect(heading('Manual')).toBeVisible()
   await challenges.click()
   await expect(heading('Factory Challenges')).toBeVisible()
-  await utility.getByRole('button', { name: 'open settings' }).click()
+  await settings.click()
   await expect(heading('Settings')).toBeVisible()
   await bar.getByRole('button', { name: 'open progress' }).click()
   await expect(heading('Achievements')).toBeVisible()
@@ -763,25 +760,63 @@ for (const [width, theme] of [[320, 'light'], [430, 'dark'], [1133, 'dark']]) {
   })
 }
 
+// Compact screens have no utility row: settings and help share the title's row.
+for (const [width, theme] of [[320, 'light'], [320, 'dark'], [430, 'light'], [430, 'dark']]) {
+  test(`settings and help share the title row at ${width}px (${theme})`, async ({ page }) => {
+    // Emulated native safe area: with no utility row, each title row must clear it itself.
+    const inset = width === 320 ? 44 : 59
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset, topMax: inset } })
+    await page.addInitScript(theme => {
+      window.CapacitorCustomPlatform = { name: 'ios' }
+      localStorage.setItem('tens_theme_preference', theme)
+    }, theme)
+    await loadStage(page, 's3', { width, height: 850 })
+    await dismissStartupAchievementToasts(page)
+    const settings = page.getByRole('button', { name: 'open settings', exact: true })
+    const help = page.getByRole('button', { name: 'How it works', exact: true })
+    const manual = page.getByRole('button', { name: 'open manual', exact: true })
+    const title = name => page.getByRole('heading', { name, level: 1, exact: true })
+    const sharesRow = async (heading, buttons) => {
+      const titleBox = await heading.boundingBox()
+      for (const button of buttons) {
+        await expect(button).toBeInViewport({ ratio: 1 })
+        const rect = await button.boundingBox()
+        expect(rect.width).toBeGreaterThanOrEqual(44)
+        expect(rect.height).toBeGreaterThanOrEqual(44)
+        expect(rect.y).toBeGreaterThanOrEqual(inset)
+        expect(rect.y).toBeLessThan(titleBox.y + titleBox.height)
+        expect(rect.y + rect.height).toBeGreaterThan(titleBox.y)
+        expect(rect.x + rect.width <= titleBox.x + 1 || rect.x >= titleBox.x + titleBox.width - 1).toBe(true)
+      }
+    }
+    await openSystemsPage(page, 'Byte Factory', 'open byte factory')
+    await expect(manual).toHaveCount(0)
+    await sharesRow(title('Byte Factory'), [settings, help])
+    await page.screenshot({ path: test.info().outputPath(`title-row-factory-${width}-${theme}.png`), animations: 'disabled' })
+    await openSystemsPage(page, 'Byte Foundry', 'open byte foundry')
+    await sharesRow(title('Byte Foundry'), [settings, help])
+    await page.screenshot({ path: test.info().outputPath(`title-row-foundry-${width}-${theme}.png`), animations: 'disabled' })
+    await openManual(page)
+    await sharesRow(title('Manual'), [settings, manual])
+    await page.screenshot({ path: test.info().outputPath(`title-row-manual-${width}-${theme}.png`), animations: 'disabled' })
+    await settings.click()
+    await sharesRow(title('Settings'), [settings, manual])
+    await page.screenshot({ path: test.info().outputPath(`title-row-settings-${width}-${theme}.png`), animations: 'disabled' })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  })
+}
+
 // Same-stage normal/Dev fixtures establish the starting state only. The
 // actual save switch, dock, Sandbox and navigation use player-visible controls.
 for (const [width, height, theme] of [
-  [320, 850, 'light'], [320, 850, 'dark'], [430, 850, 'light'], [430, 850, 'dark'],
   [1133, 744, 'light'], [1133, 744, 'dark'],
 ]) {
   test(`utility controls stay anchored through real Dev switches at ${width}px (${theme})`, async ({ page }) => {
     test.setTimeout(90_000)
-    const rail = width > 800
     await page.setViewportSize({ width, height })
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme })
-    if (!rail) {
-      const cdp = await page.context().newCDPSession(page)
-      const inset = width === 320 ? 44 : 59
-      // Emulated native safe area, not player input or a production override.
-      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset, topMax: inset } })
-    }
-    await page.addInitScript(({ state, theme, rail }) => {
-      if (!rail) window.CapacitorCustomPlatform = { name: 'ios' }
+    await page.addInitScript(({ state, theme }) => {
       localStorage.setItem('tens_game_state', JSON.stringify(state))
       localStorage.setItem('tens_dev_state', JSON.stringify(state))
       localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
@@ -790,7 +825,7 @@ for (const [width, height, theme] of [
       localStorage.setItem('tens_theme_preference', theme)
       localStorage.setItem('tens_theme_style', 'tenspop')
       localStorage.setItem('tens_achievement_notification_seconds', '3')
-    }, { state: { ...SEEDS.s3(), guides: guidesAcknowledged }, theme, rail })
+    }, { state: { ...SEEDS.s3(), guides: guidesAcknowledged }, theme })
     await page.goto('')
     await page.waitForFunction(() => document.fonts.status === 'loaded')
     const heading = page.getByRole('heading', { name: 'Byte Factory', level: 1, exact: true })
@@ -802,7 +837,7 @@ for (const [width, height, theme] of [
     const manual = utilities.getByRole('button', { name: 'open manual', exact: true })
     const dev = utilities.getByRole('button', { name: 'open dev mode', exact: true })
     const nav = page.getByRole('navigation', { name: 'main navigation', exact: true })
-    const navItem = nav.getByRole('button', { name: rail ? 'open byte factory' : 'open systems', exact: true })
+    const navItem = nav.getByRole('button', { name: 'open byte factory', exact: true })
     const tier = page.getByRole('region', { name: 'Kilobytes layer', exact: true })
     const columnHeading = page.getByText('Tier · owned', { exact: true })
     const mission = page.getByRole('region', { name: 'Current mission', exact: true })
@@ -864,14 +899,8 @@ for (const [width, height, theme] of [
       expect(rect.height).toBeGreaterThanOrEqual(44)
     }
     const [optional, gear, help] = await Promise.all([box(dev), box(settings), box(manual)])
-    if (rail) {
-      expect(optional.y + optional.height).toBeLessThanOrEqual(gear.y + 1)
-      expect(gear.y + gear.height).toBeLessThanOrEqual(help.y + 1)
-    } else {
-      expect(optional.x + optional.width).toBeLessThanOrEqual(gear.x + 1)
-      expect(gear.x + gear.width).toBeLessThanOrEqual(help.x + 1)
-      expect((await box(utilities)).width).toBeLessThan(width / 2)
-    }
+    expect(optional.y + optional.height).toBeLessThanOrEqual(gear.y + 1)
+    expect(gear.y + gear.height).toBeLessThanOrEqual(help.y + 1)
     const before = await factorySnapshot()
     await capture('normal')
 
@@ -910,7 +939,7 @@ for (const [width, height, theme] of [
     await expect(dev).toHaveCount(0)
     await openSystemsPage(page, 'Byte Factory', 'open byte factory')
     await expect(heading).toBeVisible()
-    stable(before.boxes, await geometry(), rail ? ['settings', 'manual', 'utilities', 'nav', 'navItem'] : ['settings', 'manual', 'utilities', 'nav'])
+    stable(before.boxes, await geometry(), ['settings', 'manual', 'utilities', 'nav', 'navItem'])
     await capture('sandbox-dev-hidden')
     await page.getByRole('button', { name: 'Exit Sandbox', exact: true }).click()
     await expect(dev).toBeVisible()
@@ -983,7 +1012,7 @@ for (const width of [320, 430, 1024]) for (const theme of ['dark', 'light']) {
     })
     await expect(bar).toBeVisible()
     await expect(settings).toBeInViewport()
-    await expect(manual).toBeInViewport()
+    if (wide) await expect(manual).toBeInViewport()
     expect(await page.evaluate(() => window.nativeNavSnapshots.length)).toBe(0)
 
     // Capture the actual Factory and real Settings rather than the empty frame
