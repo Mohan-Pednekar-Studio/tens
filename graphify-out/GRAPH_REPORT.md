@@ -1,12 +1,12 @@
-# Graph Report - tens-1678-final-protected  (2026-12-31)
+# Graph Report - tens-vivid-native-2114  (2026-12-31)
 
 ## Corpus Check
-- 770 files · ~1,490,706 words
+- 770 files · ~1,490,906 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 38 file(s) not represented in the graph (top: (none) 13, .xml 9, .xcscheme 3)
 
 ## Summary
-- 10866 nodes · 39772 edges · 438 communities (372 shown, 66 thin omitted)
+- 10866 nodes · 39774 edges · 438 communities (372 shown, 66 thin omitted)
 - Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 4094 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
@@ -785,7 +785,7 @@ Cohesion: 0.07
 Nodes (48): ExampleInstrumentedTest, ExampleUnitTest, clz32(), clz64(), clz_uintptr(), ctz32(), build_mul_log2_radix_table(), dtoa_free() (+40 more)
 
 ### Community 81 - "GameTabBarController"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (13): GameAccessoryButton, .intrinsicContentSize, GameTabBarController, IconState, .unselectedTint, IdentifiedGameTabBarController, NavigationSnapshot, Accessory (+5 more)
 
 ### Community 82 - "manualAssistant.js"
@@ -1957,7 +1957,7 @@ Nodes (3): [0.47.0] - 2026-12-02, Added, Changed
 
 ## Knowledge Gaps
 - **195 isolated node(s):** `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden`, `.childForHomeIndicatorAutoHidden`, `CoreHaptics` (+190 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3019 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3018 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **66 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
