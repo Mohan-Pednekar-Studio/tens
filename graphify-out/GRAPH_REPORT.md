@@ -1,17 +1,17 @@
-# Graph Report - tens-native-nav-reachable.a1667c2  (2026-12-31)
+# Graph Report - tens-ios26-reachable.7451ca9  (2026-12-31)
 
 ## Corpus Check
-- 760 files · ~1,423,155 words
+- 760 files · ~1,423,103 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 38 file(s) not represented in the graph (top: (none) 13, .xml 9, .xcscheme 3)
 
 ## Summary
-- 10829 nodes · 39589 edges · 440 communities (367 shown, 73 thin omitted)
-- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 4088 edges (avg confidence: 0.91)
+- 10829 nodes · 39587 edges · 439 communities (369 shown, 70 thin omitted)
+- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 4087 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a1667c23`
+- Built from commit: `7451ca97`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -374,7 +374,7 @@
 - [0.14.1] - 2026-08-23
 - WEB_REWARDED_ADS.md
 - JSEvalOptions
-- [0.42.0] - 2026-11-26
+- [0.34.0] - 2026-11-11
 - player-overlays.e2e.js
 - [0.57.1] - 2026-12-12
 - XCODE_CLOUD_PILOT.md
@@ -410,14 +410,14 @@
 - [0.9.0] - 2026-08-10
 - online-save-gate-modal.e2e.js
 - [0.23.0] - 2026-09-12
-- [0.23.2] - 2026-09-14
-- [0.23.6] - 2026-09-18
+- [0.47.0] - 2026-12-02
+- [0.48.0] - 2026-12-02
 - [0.31.1] - 2026-11-03
-- [0.32.2] - 2026-11-09
-- [0.36.1] - 2026-11-15
-- [0.40.1] - 2026-11-23
+- [0.24.3] - 2026-09-26
+- [0.48.1] - 2026-12-02
+- [0.65.1] - 2026-12-17
 - Economy model
-- [0.7.1] - 2026-08-06
+- [0.9.2] - 2026-08-12
 - [0.37.0] - 2026-11-19
 - [0.61.2] - 2026-12-14
 - [0.73.0] - 2026-12-30
@@ -425,7 +425,6 @@
 - Faster autobuyer unlocks, 5× challenge unlocks, cheaper PP upgrades (2026-11)
 - price
 - list_head
-- [0.55.0] - 2026-12-09
 - Distribution
 - Documentation
 - featureCard
@@ -460,7 +459,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (440 total, 73 thin omitted)
+## Communities (439 total, 70 thin omitted)
 
 ### Community 0 - "steps"
 Cohesion: 0.07
@@ -552,7 +551,7 @@ Nodes (41): confirmed, Game(), listeners, portalCase, PortalGame(), progress, pu
 
 ### Community 22 - "Changelog"
 Cohesion: 0.02
-Nodes (87): [0.1.0] - 2026-07-05, [0.20.1] - 2026-09-05, [0.20.2] - 2026-09-06, [0.21.2] - 2026-09-10, [0.22.0] - 2026-09-11, [0.23.1] - 2026-09-13, [0.23.4] - 2026-09-16, [0.23.7] - 2026-09-19 (+79 more)
+Nodes (87): [0.1.0] - 2026-07-05, [0.20.1] - 2026-09-05, [0.20.2] - 2026-09-06, [0.21.2] - 2026-09-10, [0.22.0] - 2026-09-11, [0.23.1] - 2026-09-13, [0.23.2] - 2026-09-14, [0.23.4] - 2026-09-16 (+79 more)
 
 ### Community 23 - "steps"
 Cohesion: 0.05
@@ -1778,9 +1777,9 @@ Nodes (3): [0.14.1] - 2026-08-23, Changed, Fixed
 Cohesion: 0.40
 Nodes (5): JSEvalOptions, eval_flags, filename, line_num, version
 
-### Community 382 - "[0.42.0] - 2026-11-26"
+### Community 382 - "[0.34.0] - 2026-11-11"
 Cohesion: 0.67
-Nodes (3): [0.42.0] - 2026-11-26, Added, Changed
+Nodes (3): [0.34.0] - 2026-11-11, Added, Changed
 
 ### Community 384 - "[0.57.1] - 2026-12-12"
 Cohesion: 0.67
@@ -1902,6 +1901,14 @@ Nodes (3): [0.15.2] - 2026-08-27, Changed, Fixed
 Cohesion: 0.67
 Nodes (3): [0.9.0] - 2026-08-10, Added, Changed
 
+### Community 418 - "[0.47.0] - 2026-12-02"
+Cohesion: 0.67
+Nodes (3): [0.47.0] - 2026-12-02, Added, Changed
+
+### Community 419 - "[0.48.0] - 2026-12-02"
+Cohesion: 0.67
+Nodes (3): [0.48.0] - 2026-12-02, Added, Removed
+
 ### Community 424 - "Economy model"
 Cohesion: 0.33
 Nodes (4): Economy model, Guide screens (#1228), Screen density, Source layout
@@ -1933,7 +1940,7 @@ Nodes (3): list_head, next, prev
 ## Knowledge Gaps
 - **194 isolated node(s):** `PATH`, `.childForStatusBarStyle`, `.childForStatusBarHidden`, `.childForHomeIndicatorAutoHidden`, `CoreHaptics` (+189 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2999 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **73 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **70 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
