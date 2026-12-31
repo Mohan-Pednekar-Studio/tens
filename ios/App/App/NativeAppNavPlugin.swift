@@ -11,6 +11,7 @@ private struct NavigationSnapshot: Decodable {
         let attention: String
         let attentionWeight: Int?
         let canCycle: Bool?
+        let prominent: Bool?
 
         var symbol: String {
             switch id {
@@ -146,7 +147,7 @@ private final class GameAccessoryButton: UIButton {
     }
 }
 
-private final class GameTabBarController: UITabBarController, UITabBarControllerDelegate {
+private class GameTabBarController: UITabBarController, UITabBarControllerDelegate {
     var onSelect: ((String) -> Void)?
     var onLayout: (() -> Void)?
 
@@ -155,9 +156,9 @@ private final class GameTabBarController: UITabBarController, UITabBarController
         onLayout?()
     }
     private(set) var accessoryButton: GameAccessoryButton?
-    private var tabIDs: [String] = []
-    private var applyingSnapshot = false
-    private struct IconState: Equatable {
+    fileprivate var tabIDs: [String] = []
+    fileprivate var applyingSnapshot = false
+    fileprivate struct IconState: Equatable {
         let symbol: String
         let weight: Int
         let important: Bool
@@ -167,7 +168,7 @@ private final class GameTabBarController: UITabBarController, UITabBarController
         let highContrast: Bool
     }
 
-    private var appliedIcons: [String: IconState] = [:]
+    fileprivate var appliedIcons: [String: IconState] = [:]
 
     // UIKit badges have a system-set size. Draw the bounded dot alongside an
     // SF Symbol instead, without replacing the system tab bar or its controls.
@@ -217,6 +218,51 @@ private final class GameTabBarController: UITabBarController, UITabBarController
                     blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
         } ?? .systemBlue
         tabBar.unselectedItemTintColor = unselectedTint
+        guard applyTabSelection(snapshot, tintRGB: tintRGB, activeIndex: activeIndex) else { return false }
+        if #available(iOS 26.0, *) {
+            if let state = snapshot.accessory {
+                let button = accessoryButton ?? GameAccessoryButton(frame: .zero)
+                button.onSelect = { [weak self] id in self?.onSelect?(id) }
+                button.apply(state, tint: tabBar.tintColor)
+                if accessoryButton == nil {
+                    accessoryButton = button
+                    bottomAccessory = UITabAccessory(contentView: button)
+                }
+            } else if accessoryButton != nil {
+                bottomAccessory = nil
+                accessoryButton = nil
+            }
+        }
+        return true
+    }
+
+    fileprivate func iconState(for item: NavigationSnapshot.Item, snapshot: NavigationSnapshot, tintRGB: UInt32?) -> IconState {
+        let weight = item.attention.isEmpty ? 0 : min(4, max(1, item.attentionWeight ?? 1))
+        return IconState(symbol: item.symbol, weight: weight,
+                         important: item.attention == "high",
+                         dark: snapshot.dark, tintRGB: tintRGB,
+                         highContrast: traitCollection.accessibilityContrast == .high)
+    }
+
+    fileprivate func tabImages(for state: IconState, snapshot: NavigationSnapshot) -> (normal: UIImage?, selected: UIImage?) {
+        guard state.weight > 0 else {
+            return (UIImage(systemName: state.symbol) ?? UIImage(systemName: "square"), nil)
+        }
+        let traits = traitCollection.modifyingTraits { $0.userInterfaceStyle = snapshot.dark ? .dark : .light }
+        let normal = unselectedTint.resolvedColor(with: traits)
+        let selected = tabBar.tintColor.resolvedColor(with: traits)
+        return (icon(state, tint: normal), icon(state, tint: selected))
+    }
+
+    fileprivate func tabAccessibilityLabel(for item: NavigationSnapshot.Item, state: IconState) -> String {
+        let hint: String
+        if state.weight == 0 { hint = "" }
+        else if state.weight == 1 { hint = state.important ? "Important action available" : "Action available" }
+        else { hint = state.important ? "Multiple actions, including an important action" : "Multiple actions available" }
+        return hint.isEmpty ? item.accessibilityLabel : "\(item.accessibilityLabel), \(hint)"
+    }
+
+    fileprivate func applyTabSelection(_ snapshot: NavigationSnapshot, tintRGB: UInt32?, activeIndex: Int) -> Bool {
         let ids = snapshot.items.map(\.id)
         if tabIDs != ids {
             // Keep surviving tab controllers when an unlocked section appears.
@@ -239,54 +285,22 @@ private final class GameTabBarController: UITabBarController, UITabBarController
         }
         for (controller, item) in zip(viewControllers ?? [], snapshot.items) {
             let tab = controller.tabBarItem
-            let weight = item.attention.isEmpty ? 0 : min(4, max(1, item.attentionWeight ?? 1))
-            let iconState = IconState(symbol: item.symbol, weight: weight,
-                                      important: item.attention == "high",
-                                      dark: snapshot.dark, tintRGB: tintRGB,
-                                      highContrast: traitCollection.accessibilityContrast == .high)
-            if appliedIcons[item.id] != iconState {
-                if weight > 0 {
-                    // Keep the device's other traits (Increase Contrast) so the glyph matches plain tabs.
-                    let traits = traitCollection.modifyingTraits { $0.userInterfaceStyle = snapshot.dark ? .dark : .light }
-                    let normal = unselectedTint.resolvedColor(with: traits)
-                    let selected = tabBar.tintColor.resolvedColor(with: traits)
-                    tab?.image = icon(iconState, tint: normal)
-                    tab?.selectedImage = icon(iconState, tint: selected)
-                } else {
-                    tab?.image = UIImage(systemName: item.symbol) ?? UIImage(systemName: "square")
-                    tab?.selectedImage = nil
-                }
-                appliedIcons[item.id] = iconState
+            let state = iconState(for: item, snapshot: snapshot, tintRGB: tintRGB)
+            if appliedIcons[item.id] != state {
+                let images = tabImages(for: state, snapshot: snapshot)
+                tab?.image = images.normal
+                tab?.selectedImage = images.selected
+                appliedIcons[item.id] = state
             }
-            if tab?.title != item.label {
-                tab?.title = item.label
-            }
+            if tab?.title != item.label { tab?.title = item.label }
             tab?.accessibilityHint = item.showsCycle ? "Activate again to switch views" : nil
-            let hint: String
-            if weight == 0 { hint = "" }
-            else if weight == 1 { hint = iconState.important ? "Important action available" : "Action available" }
-            else { hint = iconState.important ? "Multiple actions, including an important action" : "Multiple actions available" }
-            let label = hint.isEmpty ? item.accessibilityLabel : "\(item.accessibilityLabel), \(hint)"
+            let label = tabAccessibilityLabel(for: item, state: state)
             if tab?.accessibilityLabel != label { tab?.accessibilityLabel = label }
         }
         // Select only a real member after the current controller array is installed.
         guard let controllers = viewControllers, controllers.indices.contains(activeIndex) else { return false }
         let selection = controllers[activeIndex]
         if selectedViewController !== selection { selectedViewController = selection }
-        if #available(iOS 26.0, *) {
-            if let state = snapshot.accessory {
-                let button = accessoryButton ?? GameAccessoryButton(frame: .zero)
-                button.onSelect = { [weak self] id in self?.onSelect?(id) }
-                button.apply(state, tint: tabBar.tintColor)
-                if accessoryButton == nil {
-                    accessoryButton = button
-                    bottomAccessory = UITabAccessory(contentView: button)
-                }
-            } else if accessoryButton != nil {
-                bottomAccessory = nil
-                accessoryButton = nil
-            }
-        }
         return true
     }
 
@@ -297,6 +311,97 @@ private final class GameTabBarController: UITabBarController, UITabBarController
         onSelect?(tabIDs[index])
     }
 }
+
+// On iOS 27 the system's prominent-tab API works with stable UITab
+// identifiers, not the old positional UITabBarItem controller array.
+// Keep the same game-owned IDs and existing selection event bridge.
+#if compiler(>=6.4)
+@available(iOS 27.0, *)
+private final class IdentifiedGameTabBarController: GameTabBarController {
+    override fileprivate func applyTabSelection(_ snapshot: NavigationSnapshot, tintRGB: UInt32?, activeIndex: Int) -> Bool {
+        let ids = snapshot.items.map(\.id)
+        // Only competitive Arena is prominent, not solo Sprints' historical page ID.
+        let prominentID = snapshot.items.first(where: { $0.id == "arena" && $0.prominent == true })?.id
+        if tabIDs != ids {
+            if let oldProminent = prominentTabIdentifier, !ids.contains(oldProminent) {
+                setProminentTabIdentifier(nil, animated: false)
+            }
+            let existing = Dictionary(uniqueKeysWithValues: tabs.map { ($0.identifier, $0) })
+            tabIDs = ids
+            tabs = snapshot.items.map { item in
+                if let previous = existing[item.id] { return previous }
+                let tab = UITab(title: item.label, image: UIImage(systemName: item.symbol), identifier: item.id) { _ in
+                    let controller = UIViewController()
+                    controller.view.backgroundColor = .clear
+                    return controller
+                }
+                tab.allowsHiding = false
+                tab.accessibilityIdentifier = item.id
+                return tab
+            }
+            appliedIcons = appliedIcons.filter { ids.contains($0.key) }
+        }
+        for item in snapshot.items {
+            guard let tab = tab(forIdentifier: item.id) else { return false }
+            let state = iconState(for: item, snapshot: snapshot, tintRGB: tintRGB)
+            if appliedIcons[item.id] != state {
+                let images = tabImages(for: state, snapshot: snapshot)
+                tab.image = images.normal
+                tab.selectedImage = images.selected
+                appliedIcons[item.id] = state
+            }
+            if tab.title != item.label { tab.title = item.label }
+            let label = tabAccessibilityLabel(for: item, state: state)
+            tab.accessibilityLabel = label
+            tab.accessibilityHint = item.showsCycle ? "Activate again to switch views" : nil
+            // Preserve labels for any backing UITabBarItem exposed by UIKit.
+            tab.viewController?.tabBarItem?.accessibilityLabel = label
+            tab.viewController?.tabBarItem?.accessibilityHint = tab.accessibilityHint
+        }
+        if prominentTabIdentifier != prominentID {
+            setProminentTabIdentifier(prominentID, animated: false)
+        }
+        guard let selection = tab(forIdentifier: snapshot.items[activeIndex].id) else { return false }
+        if selectedTab !== selection { selectedTab = selection }
+        // UITab labels are also copied to the actual public tab-bar items.
+        // Match by unique game title rather than position because the system
+        // owns prominent placement (and can rearrange the visible controls).
+        for item in snapshot.items {
+            guard let barItem = tabBar.items?.first(where: { $0.title == item.label }) else { continue }
+            let state = iconState(for: item, snapshot: snapshot, tintRGB: tintRGB)
+            barItem.accessibilityLabel = tabAccessibilityLabel(for: item, state: state)
+            barItem.accessibilityHint = item.showsCycle ? "Activate again to switch views" : nil
+            barItem.accessibilityIdentifier = item.id
+        }
+        return true
+    }
+
+    @objc(tabBarController:shouldSelectTab:)
+    func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab candidate: UITab) -> Bool {
+        if applyingSnapshot { return true }
+        guard tabIDs.contains(candidate.identifier),
+              tab(forIdentifier: candidate.identifier) === candidate else { return false }
+        if selectedTab === candidate {
+            // React owns the page cycle within this group. A repeat tap
+            // doesn't change the native selection; don't emit a second
+            // event from UIKit's didSelect callback for this repeat.
+            onSelect?(candidate.identifier)
+            return false
+        }
+        return true
+    }
+
+    @objc(tabBarController:didSelectTab:previousTab:)
+    func tabBarController(_ tabBarController: UITabBarController, didSelectTab selectedTab: UITab, previousTab: UITab?) {
+        guard !applyingSnapshot, tabIDs.contains(selectedTab.identifier),
+              tab(forIdentifier: selectedTab.identifier) === selectedTab else { return }
+        onSelect?(selectedTab.identifier)
+    }
+    // The legacy positional callback can coexist with the modern delegate;
+    // only the identified delegate forwards native user selection on this OS.
+    override func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {}
+}
+#endif
 
 /// The native glass and dots are decorative. They never claim input, reserve
 /// space in the web layout, or become an extra VoiceOver navigation control.
@@ -554,7 +659,16 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         guard let container, let parent = container.view else { return false }
 
-        let tabs = GameTabBarController()
+        let tabs: GameTabBarController
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) {
+            tabs = IdentifiedGameTabBarController()
+        } else {
+            tabs = GameTabBarController()
+        }
+        #else
+        tabs = GameTabBarController()
+        #endif
         tabs.delegate = tabs
         tabs.onLayout = { [weak self] in self?.reportTabBarLayout() }
         tabs.onSelect = { [weak self] id in
