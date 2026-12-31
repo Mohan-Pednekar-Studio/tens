@@ -269,3 +269,20 @@ it('preserves Purge economy app exports, rules and achievement-bound awards', ()
     expect(appEngine.getPrestigeProductionMultiplier(row.count,row.unlocked,row.state)).toBeCloseTo(row.multiplier,10)
   }
 })
+
+import * as offlineRules from '../../packages/tens-engine/src/state/offlineRules.js'
+import * as offlinePolicy from '../../packages/tens-engine/src/state/offlinePolicy.js'
+import offlineGolden from '../../packages/tens-engine/test/fixtures/offline-policy.json'
+
+it('preserves the exact offline policy app surface, cap array and earned capture', () => {
+  expect(Object.keys(appEngine).sort()).toEqual(offlineGolden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(offlineGolden.layerKeys)
+  for (const [name,value] of Object.entries(offlineRules)) expect(appTierRules[name]).toBe(value)
+  for (const [name,value] of Object.entries(offlinePolicy)) if (name in appEngine) expect(appEngine[name]).toBe(value)
+  for (const row of offlineGolden.policy) expect(appEngine.getOfflineProgressPolicy(row.state)).toEqual(row.policy)
+  for (const row of offlineGolden.plans) {
+    const plan=appEngine.getOfflineProgressPlan(row.seconds,row.state)
+    expect(plan).toEqual(row.actual)
+    expect(Object.isFrozen(plan)).toBe(row.frozen)
+  }
+})
