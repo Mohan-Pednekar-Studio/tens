@@ -342,3 +342,28 @@ it('preserves shared Foundry Capacity geometry and the app-owned live visibility
     else expect(Math.abs(actual-expected)).toBeLessThanOrEqual(16*Number.EPSILON*Math.abs(expected))
   }
 })
+
+import * as scaleOverclockRules from '../../packages/tens-engine/src/economy/scaleOverclockRules.js'
+import * as scaleOverclock from '../../packages/tens-engine/src/economy/scaleOverclock.js'
+import scaleOverclockGolden from '../../packages/tens-engine/test/fixtures/scale-overclock.json'
+
+it('preserves app Scale Up and Overclock projections, live achievement and isolation policies', () => {
+  expect(Object.keys(appEngine).sort()).toEqual(scaleOverclockGolden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(scaleOverclockGolden.layerKeys)
+  for (const [name,value] of Object.entries(scaleOverclockRules)) expect(appTierRules[name]).toBe(value)
+  for (const [name,value] of Object.entries(scaleOverclock)) if (name in appEngine) expect(appEngine[name]).toBe(value)
+  const close = (actual,expected) => {
+    if (!Number.isFinite(actual) || !Number.isFinite(expected) || Number.isSafeInteger(expected)) expect(actual).toBe(expected)
+    else expect(Math.abs(actual-expected)).toBeLessThanOrEqual(16*Number.EPSILON*Math.abs(expected))
+  }
+  for (const row of scaleOverclockGolden.states) {
+    const {state}=row
+    expect(appEngine.getScaleUpTargetTier(state).id).toBe(row.target)
+    expect(appEngine.getScaleUpRequirement(state)).toBe(row.requirement)
+    expect(appEngine.getOverclockLevel(state)).toBe(row.overclockLevel)
+    expect(appEngine.getOverclockRequirement(state)).toBe(row.overclockRequirement)
+    expect(appEngine.getOverclockRequirementStep(state)).toBe(row.overclockStep)
+    close(appEngine.getScaleUpStepMultiplier(state),row.step)
+    for (let i=0;i<row.multipliers.length;i++) close(appEngine.getTierScaleUpMultiplier(state,`tier${String(i+1).padStart(2,'0')}`),row.multipliers[i])
+  }
+})

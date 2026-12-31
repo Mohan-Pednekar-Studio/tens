@@ -248,3 +248,14 @@ The app retains visible/live pool admission, legacy buffer migration,
 Bandwidth, funding, drain, resets, persistence and UI. Golden vectors
 derive from exact reviewed source
 `b9e30f907ec4f29888e957321bb37317cd7be3b9`.
+
+## Factory Scale Up and Overclock
+
+`./economy/scale-overclock` contains the tuning multipliers, target/requirement
+projections, legacy Overclock level interpretation and pure four-field ladder
+advance shared by live Scale Up and the head start. The app supplies the
+original achievement registry, earned-effect policy and isolated-run tuning
+to the mechanics factory; admission, purchases, resets, achievements and save
+ownership remain with the app. `./economy/scale-overclock-rules` owns the four
+unchanged balance constants. The original-source vectors cover standard and
+challenge ladders, earned tuning, isolated runs and legacy Overclock.
