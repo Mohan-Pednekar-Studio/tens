@@ -388,8 +388,9 @@ Legal for Ad privacy options when UMP requires it. Demo builds don't offer the R
 ## iOS build toolchain
 
 Store archives and the iOS Simulator CI build use GitHub's standard `xcode-27` runner. CI logs the
-selected Xcode and SDK and rejects SDKs older than 27 before building. This changes the SDK used to
-build Tens, not its iOS 18 deployment target or which devices can install it.
+selected Xcode and SDK and rejects SDKs older than 27 before building. The SDK and the minimum
+deployment target are different: subsequent source builds now require iOS/iPadOS 26.0. Existing
+signed binaries, including the frozen premiere candidate, are unchanged.
 
 ## Running locally
 

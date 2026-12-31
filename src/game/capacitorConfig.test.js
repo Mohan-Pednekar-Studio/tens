@@ -11,6 +11,25 @@ function pluginNames(config) {
   return config.plugins.flat(Infinity).map((plugin) => plugin && plugin.name)
 }
 
+describe('native deployment targets', () => {
+  it('requires iOS and iPadOS 26 consistently in the project and app-local Capacitor package', () => {
+    const project = readFileSync(join(root, 'ios/App/App.xcodeproj/project.pbxproj'), 'utf8')
+    const iosTargets = [...project.matchAll(/IPHONEOS_DEPLOYMENT_TARGET = ([^;]+);/g)].map(match => match[1])
+    expect(iosTargets).toEqual(Array(6).fill('26.0'))
+    const appPackage = readFileSync(join(root, 'ios/App/CapApp-SPM/Package.swift'), 'utf8')
+    expect(capacitorConfig.experimental.ios.spm.swiftToolsVersion).toBe('6.2')
+    expect(appPackage).toMatch(/^\/\/ swift-tools-version: 6\.2$/m)
+    expect(appPackage).toMatch(/platforms: \[\.iOS\(\.v26\)\]/)
+  })
+
+  it('leaves the independent Watch and Android deployment floors unchanged', () => {
+    const project = readFileSync(join(root, 'ios/App/App.xcodeproj/project.pbxproj'), 'utf8')
+    const watchTargets = [...project.matchAll(/WATCHOS_DEPLOYMENT_TARGET = ([^;]+);/g)].map(match => match[1])
+    expect(watchTargets).toEqual(['11.0', '11.0'])
+    expect(readFileSync(join(root, 'android/variables.gradle'), 'utf8')).toMatch(/minSdkVersion = 34\b/)
+  })
+})
+
 describe('versioned release profile', () => {
   it('keeps the production candidate core-only despite Alpha settings being present', () => {
     const env = {

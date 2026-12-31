@@ -589,7 +589,7 @@ leaves `localStorage` saves alone: `docs/PWA_REFERENCE.md` — read it before to
 Android/iOS apps wrap the web build via Capacitor 9 (app id `com.mohanpednekar.tens`, `webDir: dist`;
 `capacitor.config.js`). Key commands: `yarn build:capacitor` (`CAPACITOR=1`: relative base, no PWA plugin),
 `yarn cap:sync`, `yarn cap:android`/`cap:ios`. `android/` and `ios/` are committed — regenerate only via
-`npx cap add`, never by hand. Min OS is Android 14 / iOS 18 (maintainer policy). Ads/IAP/cloud-save/game services are
+`npx cap add`, never by hand. Min OS is Android 14 / iOS and iPadOS 26 (maintainer policy); the independent watchOS 11 target is unchanged. Ads/IAP/cloud-save/game services are
 off by default and never bundled in web builds (`virtual:tens-features`); Sentry error reporting (`services/errorReporting`) is off and
 unbundled until `VITE_SENTRY_DSN` is set at build time (web builds too). Saves are per-WebView
 `localStorage`, separate from the browser/PWA. **Read `docs/NATIVE_APPS_REFERENCE.md`** (release signing,

@@ -66,7 +66,19 @@ headless Chromium against a real `yarn dev` server (Playwright's `webServer` sta
 to `127.0.0.1` (never `0.0.0.0`), matching the dev/test server convention, and targets the real `/tens/`
 base path.
 
-- **Native navigation visual check (#1813)**: on the next supported iOS simulator and signed internal build, verify Classic first, select Liquid Glass in Settings, then use the visible native tab bar to select and reselect Systems, Firmware, Challenges and Progress, then Arena when genuinely unlocked. Confirm stable labels/symbols, distinct Challenges and Arena, weighted attention and readable light/dark styling. Open Settings and Manual using the utility controls; verify no main group falsely appears selected, and return by tapping a group. Open/dismiss an existing blocking game dialog; verify the native bar cannot intercept it and only one usable navigation bar remains on dismissal. Rotate into the direct wide rail and back; check reachable controls, safe-area clearance, VoiceOver order and Reduce Motion. Capture actual screenshots at compact and wide sizes. AppNav's mocked bridge tests verify snapshot/event/fallback contracts, not system glass, native layout or physical interaction. Classic is the default, optional actual Liquid Glass on iOS 26+; older iOS uses Classic. Switch style in Settings, reopen last group/subpage, confirm progress and reload preference; change width and ensure the rail remains unchanged. Browser bridge simulation cannot prove the native bar itself. The arbitrary prominent Arena role awaits the supported iOS 27 SDK and real-device proof. Do not add a fake Search tab or filler accessory.
+- **Native navigation visual check (#1813)**: on the supported iOS 26/27 simulators and next admitted
+  signed internal build, verify automatic real Liquid Glass navigation without any Classic/navigation
+  style setting. Use visible native controls to select and reselect Systems, Firmware, Challenges
+  and Progress, then Arena when genuinely unlocked. Confirm stable labels/symbols, weighted attention
+  and light/dark styling; iOS 27 uses the genuine prominent Arena tab, iOS 26 ordinary native tab
+  selection. Open Settings and Manual using visible utility controls, return to a game group and
+  reopen its prior subpage. Open/dismiss a blocking game dialog; confirm native cannot intercept it.
+  Rotate into the direct wide rail and back; check measured safe-area clearance, VoiceOver, Reduce
+  Motion and no concealed controls. Native takeover must acknowledge the current measured request;
+  invalid/unavailable geometry or bridges retain visible HTML navigation. Mocked AppNav/browser
+  tests exercise request, layout and fallback contracts, not actual UIKit rendering or touch behavior.
+  Verify real native integration only on the next separately admitted native run; no PR Mac.
+  Do not add a fake Search tab or filler accessory.
 - **System Chromium**: where the Playwright-managed browser isn't installed (e.g. CI runners), run `PW_CHROMIUM_PATH=/usr/bin/chromium yarn test:e2e` (`playwright.config.js` passes it as `executablePath`); `--workers=1` avoids load flakes. Firmware's Prestige tab is reached with `openPrestigeTab(page)` from `e2e/player-test.js` (the title bar only previews the adjacent view). The config launches Chromium with `--disable-features=OverscrollHistoryNavigation` — newer builds turn a boundary touch swipe into history-back (blank page). Touch flings keep scrolling after a drag (let them settle, then drag back to the top; `scripts/lint-e2e-player-actions.mjs` rejects `scrollTo`), and achievement toasts can cover gesture start points (hide `[aria-label="achievement notifications"]`).
 - **One-time setup**: `npx playwright install --with-deps chromium` (or `yarn playwright install
   chromium` if the sandbox can't install system package dependencies) — the browser binary isn't bundled

@@ -1,14 +1,14 @@
 # iOS release (App Store)
 
 The iOS app is the same Capacitor 9 project (`ios/App`, Swift Package Manager — no CocoaPods).
-Bundle id `com.mohanpednekar.tens`, display name **Tens**, deployment target iOS 18.0,
+Bundle id `com.mohanpednekar.tens`, display name **Tens**, deployment target iOS/iPadOS 26.0 for subsequent native builds,
 `MARKETING_VERSION` mirrors `package.json` (bump it with each release), build number =
 `CURRENT_PROJECT_VERSION`.
 
-**Building requires macOS with Xcode 16+.** Without a Mac, use a cloud build service — e.g.
-Ionic Appflow, Codemagic, Bitrise or a GitHub Actions `macos-latest` runner with your signing
-certificate and provisioning profile stored as secrets (`mobile-build.yml` already builds the
-unsigned Simulator app on `macos-latest`).
+**Native build policy uses Xcode 27 (iOS SDK 27), independently of the minimum deployment target.**
+The admitted GitHub-hosted native build uses the standard `xcode-27` runner; no PR Mac job.
+The app-local Capacitor Swift package uses PackageDescription 6.2 for `.iOS(.v26)`.
+The independent Watch target and already-built release candidates are unchanged.
 
 ## One-time setup
 

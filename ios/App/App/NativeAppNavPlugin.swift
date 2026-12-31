@@ -81,8 +81,8 @@ private final class TabBarOverlay: UIView {
     }
 }
 
-/// UIKit owns the tab bar. On iOS 26+ it places this accessory in glass;
-/// earlier systems use the same native button directly above the standard bar.
+/// UIKit owns the glass, its placement and the tab bar. Only the content of
+/// this measured native accessory is game-owned.
 private final class GameAccessoryButton: UIButton {
     private let glyph = UIImageView()
     private let nameLabel = UILabel()
@@ -198,10 +198,7 @@ private class GameTabBarController: UITabBarController, UITabBarControllerDelega
     // One colour for every unselected glyph. A dotted tab is a pre-rendered image, so it can't take
     // the bar's own tint; pinning the bar to this colour and drawing dotted glyphs in it keeps a tab
     // with a dot exactly as bright as its neighbours (secondaryLabel's 60% alpha made them look dull).
-    private var unselectedTint: UIColor {
-        if #available(iOS 26.0, *) { return .label }
-        return .systemGray
-    }
+    private var unselectedTint: UIColor { .label }
 
     func apply(_ snapshot: NavigationSnapshot) -> Bool {
         // UIKit must receive a real selected controller belonging to its array.
@@ -227,16 +224,10 @@ private class GameTabBarController: UITabBarController, UITabBarControllerDelega
             button.overrideUserInterfaceStyle = snapshot.dark ? .dark : .light
             if accessoryButton == nil {
                 accessoryButton = button
-                if #available(iOS 26.0, *) {
-                    bottomAccessory = UITabAccessory(contentView: button)
-                } else {
-                    // Real UIKit control, not a simulated glass surface.
-                    button.backgroundColor = .secondarySystemBackground
-                    button.layer.cornerRadius = 12
-                }
+                bottomAccessory = UITabAccessory(contentView: button)
             }
         } else if accessoryButton != nil {
-            if #available(iOS 26.0, *) { bottomAccessory = nil }
+            bottomAccessory = nil
             accessoryButton = nil
         }
         return true
@@ -429,7 +420,7 @@ private final class NativePageIndicator: UIView {
         dots.translatesAutoresizingMaskIntoConstraints = false
         dots.backgroundStyle = .minimal
         dots.isUserInteractionEnabled = false
-        if #available(iOS 26.0, *) { glass.cornerConfiguration = .capsule() }
+        glass.cornerConfiguration = .capsule()
         addSubview(glass)
         glass.contentView.addSubview(dots)
         parent.addSubview(self)
@@ -471,12 +462,10 @@ private final class NativePageIndicator: UIView {
         dots.currentPageIndicatorTintColor = foreground.withAlphaComponent(0.92)
         dots.pageIndicatorTintColor = foreground.withAlphaComponent(0.38)
         isHidden = false
-        if #available(iOS 26.0, *) {
-            if glass.effect == nil {
-                let effect = UIGlassEffect(style: .regular)
-                effect.isInteractive = false
-                glass.effect = effect
-            }
+        if glass.effect == nil {
+            let effect = UIGlassEffect(style: .regular)
+            effect.isInteractive = false
+            glass.effect = effect
         }
         dots.layer.removeAllAnimations()
         UIView.performWithoutAnimation { dots.alpha = 1 }
@@ -530,14 +519,9 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
     private var currentRequestID: String?
     private var renderingSnapshot = false
     private var overlayTop: NSLayoutConstraint?
-    private weak var standardAccessory: GameAccessoryButton?
 
     @objc func getCapabilities(_ call: CAPPluginCall) {
-        if #available(iOS 26.0, *) {
-            call.resolve(["nativeTabs": true, "liquidGlass": true])
-        } else {
-            call.resolve(["nativeTabs": true, "liquidGlass": false])
-        }
+        call.resolve(["nativeTabs": true, "liquidGlass": true])
     }
 
     @objc func render(_ call: CAPPluginCall) {
@@ -690,30 +674,12 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         bridge?.triggerWindowJSEvent(eventName: "tensNativeNavLayout", data: json)
     }
 
-    /// The standard iOS 18–25 UITabBarController has no bottomAccessory API.
-    /// Keep the same action reachable as a native 44pt button inside the
-    /// bounded host, directly above the real tab bar.
+    /// The system owns its accessory hierarchy and layout. The overlay only
+    /// retains the actual content for hit testing and measured clearance.
     @MainActor
     private func syncAccessory(tabs: GameTabBarController, overlay: TabBarOverlay) {
-        let button = tabs.accessoryButton
-        if #available(iOS 26.0, *) {
-            // The system owns its accessory hierarchy and layout.
-        } else if standardAccessory !== button {
-            standardAccessory?.removeFromSuperview()
-            standardAccessory = button
-            if let button {
-                button.translatesAutoresizingMaskIntoConstraints = false
-                overlay.addSubview(button)
-                NSLayoutConstraint.activate([
-                    button.leadingAnchor.constraint(equalTo: overlay.safeAreaLayoutGuide.leadingAnchor, constant: 12),
-                    button.trailingAnchor.constraint(equalTo: overlay.safeAreaLayoutGuide.trailingAnchor, constant: -12),
-                    button.bottomAnchor.constraint(equalTo: tabs.tabBar.topAnchor, constant: -4),
-                    button.heightAnchor.constraint(equalToConstant: 44)
-                ])
-            }
-        }
-        overlay.accessoryView = button
-        overlayTop?.constant = button == nil ? -74 : -136
+        overlay.accessoryView = tabs.accessoryButton
+        overlayTop?.constant = tabs.accessoryButton == nil ? -74 : -136
     }
 
     @MainActor

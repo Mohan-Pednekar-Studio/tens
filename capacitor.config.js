@@ -47,7 +47,8 @@ const config = {
   experimental: {
     ios: {
       spm: {
-        swiftToolsVersion: '6.0',
+        // PackageDescription .iOS(.v26) requires tools 6.2.
+        swiftToolsVersion: '6.2',
       },
     },
   },
