@@ -174,7 +174,9 @@ test('Firmware remains its own compact group with inner tabs', async ({ page }) 
 })
 
 test('the wide Progress gesture follows its visible tabs and does not start in the companion', async ({ page }) => {
-  await open(page, 's2', { width: 1133, height: 744 })
+  // Start from the game's actual settled achievement state, not a backlog of
+  // startup reward popups over the two gesture surfaces.
+  await open(page, 's2', { width: 1133, height: 744 }, true)
   await emulateSeamlessFold(page)
   await page.getByRole('button', { name: 'open progress', exact: true }).tap()
   const tabs = page.getByRole('tablist', { name: 'progress views' })
@@ -182,8 +184,20 @@ test('the wide Progress gesture follows its visible tabs and does not start in t
   const milestones = tabs.getByRole('tab', { name: 'open milestones' })
   await expect(achievements).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('region', { name: 'Side: Milestones' })).toBeVisible()
+  await dismissStartupAchievementToasts(page, { quietMs: 350 })
+  const gestureStart = (x, pane) => expect.poll(() => page.evaluate(x => {
+    const hit = document.elementFromPoint(x, 400)
+    return {
+      pane: hit?.closest('[data-pane]')?.getAttribute('data-pane'),
+      blocked: Boolean(hit?.closest('button, a, input, [role=button], [role=tablist], [data-toast-viewport], [data-no-view-swipe]')),
+    }
+  }, x)).toEqual({ pane, blocked: false })
+  // Check real hit targets before sending touch input; the companion must not
+  // inherit the primary swipe, and neither start can land on a toast/control.
+  await gestureStart(950, 'side')
   await drag(page, { x: 950, y: 400 }, { x: 765, y: 400 })
   await expect(achievements).toHaveAttribute('aria-selected', 'true')
+  await gestureStart(560, 'primary')
   await drag(page, { x: 560, y: 400 }, { x: 325, y: 400 })
   await expect(milestones).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('region', { name: 'Side: Achievements' })).toBeVisible()
@@ -503,22 +517,50 @@ test('leaving mid-slide cancels the flight without taking over the new page', as
       if (this.matches('[data-swipe-stage] > div, [data-swipe-icon-flight]') && frames[0]?.transform) {
         animation.playbackRate = 0.12
         if (this.hasAttribute('data-swipe-icon-flight')) {
-          animation.finished.then(() => { window.edgeFlightCancelled = false }, () => { window.edgeFlightCancelled = true })
+          const id = window.edgeFlightSerial = (window.edgeFlightSerial ?? 0) + 1
+          animation.finished.then(() => { window.edgeFlightOutcome = { id, cancelled: false } }, () => { window.edgeFlightOutcome = { id, cancelled: true } })
         }
       }
       return animation
     }
   })
-  await open(page, 's2', { width: 390, height: 844 })
+  await open(page, 's2', { width: 390, height: 844 }, true)
   await page.getByRole('button', { name: 'open progress', exact: true }).tap()
-  await page.getByRole('button', { name: 'Next screen: Milestones', exact: true }).tap()
+  // Use a real held horizontal gesture, not a cold title-tap that may
+  // intentionally jump when its lazy preview misses the tap animation window.
+  const heading = title(page, 'Achievements')
   const flight = page.locator('[data-swipe-icon-flight]')
+  await expect(heading).toBeVisible()
+  await expect(page.getByText('Hello, World', { exact: true }).first()).toBeVisible()
+  await dismissStartupAchievementToasts(page, { quietMs: 350 })
+  const box = await heading.boundingBox()
+  const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  // The actual title must own this touch; do not send input through a toast.
+  await expect.poll(() => heading.evaluate((element, point) => {
+    const hit = document.elementFromPoint(point.x, point.y)
+    return Boolean(element.contains(hit) && hit.closest('[data-swipe-views]') && !hit.closest('button, a, [data-toast-viewport]'))
+  }, from)).toBe(true)
+  const before = await page.evaluate(() => window.edgeFlightSerial ?? 0)
+  const cdp = await page.context().newCDPSession(page)
+  const send = (type, point) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [{ ...point, id: 0 }] : [] })
+  try {
+    await send('touchStart', from)
+    await send('touchMove', { x: from.x - 30, y: from.y })
+    // A player can hold the finger while the real neighbouring view appears.
+    await expect(flight).toBeVisible()
+    await send('touchMove', { x: from.x - 125, y: from.y })
+    await send('touchEnd')
+  } finally {
+    await cdp.detach()
+  }
+  await expect.poll(() => page.evaluate(() => window.edgeFlightSerial ?? 0)).toBeGreaterThan(before)
+  const flightId = await page.evaluate(() => window.edgeFlightSerial)
   await expect(flight).toBeVisible()
   // The bottom bar stays put mid-slide; the title row's buttons travel with the page.
   const systems = page.getByRole('button', { name: 'open systems', exact: true })
   await systems.tap()
   await expect(systems).toHaveAttribute('aria-current', 'page')
-  await expect.poll(() => page.evaluate(() => window.edgeFlightCancelled)).toBe(true)
+  await expect.poll(() => page.evaluate(() => window.edgeFlightOutcome)).toEqual({ id: flightId, cancelled: true })
   await expect(flight).toBeHidden()
   await expect(page.locator('[data-swipe-icon-hidden]')).toHaveCount(0)
 })

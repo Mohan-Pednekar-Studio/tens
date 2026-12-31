@@ -301,6 +301,9 @@ test('open, start and revisit Sprint details on a phone', async ({ page }) => {
   await active.getByRole('button', { name: 'sprint 10m details' }).click()
   await expect(details.getByRole('heading', { name: 'This run' })).toBeVisible()
   await details.getByRole('button', { name: 'Close Sprint details' }).click()
+  // A run can earn High five while the details are open. Its visible toast
+  // must be dismissed before the player can reach the Back button.
+  await dismissStartupAchievementToasts(page, { quietMs: 350 })
   await active.getByRole('button', { name: 'back to sprints' }).click()
   await expect(page.getByRole('progressbar', { name: 'sprint 10m progress' })).toBeVisible()
   await dismissStartupAchievementToasts(page)

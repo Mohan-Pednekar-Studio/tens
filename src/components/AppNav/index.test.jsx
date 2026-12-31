@@ -27,7 +27,7 @@ beforeEach(() => {
 })
 afterEach(() => localStorage.removeItem('tens_navigation_style'))
 
-test('iOS uses group IDs and labels for its symbols without losing native reselect events', async () => {
+test('iOS uses group IDs, labels and original Classic glyphs without losing native reselect events', async () => {
   const navigate = vi.fn()
   render(
     <ThemeProvider mode="dark">
@@ -39,6 +39,7 @@ test('iOS uses group IDs and labels for its symbols without losing native resele
   expect(JSON.parse(snapshot).items).toEqual(NAV_GROUPS.map(group => ({
     id: group.id,
     label: group.label,
+    glyph: group.icon,
     accessibilityLabel: group.ariaLabel,
     active: group.id === 'game',
     canCycle: group.id === 'game',
@@ -46,6 +47,8 @@ test('iOS uses group IDs and labels for its symbols without losing native resele
     attention: '',
     attentionWeight: 0,
   })))
+
+  expect(JSON.parse(snapshot).items.map(item => item.glyph)).toEqual(['🏭', '🔧', '🏁', '🏅', '🏟️'])
 
   // Capacitor sends the selected group ID even on a repeat tap.
   const select = () => window.dispatchEvent(Object.assign(new Event('tensNativeNavSelect'), { id: 'game' }))
