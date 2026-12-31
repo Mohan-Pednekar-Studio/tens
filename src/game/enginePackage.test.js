@@ -69,3 +69,30 @@ it('maintains exact legacy Eon purchase interfaces and shared registry', () => {
     for(const u of v.upgrades) expect(appEngine.buyEonUpgrade(u.id)(v.state)).toEqual(u.after)
   }
 })
+
+import * as flopsPurchase from '../../packages/tens-engine/src/economy/flopsPurchases.js'
+import * as flopsRules from '../../packages/tens-engine/src/economy/flopsRules.js'
+import flopsGolden from '../../packages/tens-engine/test/flops-baseline-vectors.json'
+
+it('maintains the exact shared Flops purchase registry, engine leaf and app barrel interfaces', () => {
+  for (const [name,value] of Object.entries(flopsPurchase)) {
+    expect(legacyMeta[name]).toBe(value)
+    expect(standalone[name]).toBe(value)
+    // The autobuyer tick remains an internal engine import, not a new app export.
+    if (name === 'tickComputeFlopsAutobuyers') expect(appEngine[name]).toBeUndefined()
+    else expect(appEngine[name]).toBe(value)
+  }
+  for (const [name,value] of Object.entries(flopsRules)) {
+    expect(appTierRules[name]).toBe(value)
+    expect(standalone[name]).toBe(value)
+  }
+  expect(Object.getPrototypeOf(appTierRules.COMPUTE_FLOPS_TIER_BY_ID)).toBe(null)
+  expect(Object.getPrototypeOf(appTierRules.COMPUTE_FLOPS_TIER_INDEX_BY_ID)).toBe(null)
+  for (const tier of appTierRules.COMPUTE_FLOPS_TIER_DEFINITIONS) expect(appTierRules.COMPUTE_FLOPS_TIER_BY_ID[tier.id]).toBe(tier)
+  for (const v of flopsGolden.stateRows) {
+    expect(appEngine.latchComputeFlopsPageUnlocked(v.state)).toEqual(v.latched)
+    expect(appEngine.applyFlopsAutobuyerMilestones(v.state)).toEqual(v.milestones)
+    for (const p of v.purchases) expect(appEngine.buyComputeFlopsTier(p.id,3)(v.state)).toEqual(p.bought)
+    for (const t of v.ticks) expect(legacyMeta.tickComputeFlopsAutobuyers(t.elapsed)(v.state)).toEqual(t.result)
+  }
+})

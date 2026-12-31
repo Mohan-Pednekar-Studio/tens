@@ -101,3 +101,17 @@ including null-prototype behavior and per-level caps. The package tests use
 source-derived cost and state-transition vectors covering valid/unknown IDs,
 saturation, affordability, auto-purchase admission and no-op identity. Existing
 engine export names remain exact aliases, with no save format or policy change.
+
+## Pure PP Compute (Flops) purchase and autobuyer contracts
+
+`./economy/flops-purchases` owns the reveal latch, tier costs, manual and bulk
+purchases, cumulative-state queries, Reboot-linked autobuyer unlocks, and
+explicit elapsed-second autobuyer budgets. The literal Flops registry and
+null-prototype lookup objects live in `./economy/flops-rules`; legacy app
+imports re-export the same mutable registry objects. Achievement-adjusted
+production rates, actual Flops production ticks, Era eligibility and UI
+formatting remain in the app. No provider, clock, storage or save-format
+change is introduced. Node fixture tests replay ten tiers, reveal/affordability
+boundaries, unknown ids, purchase and autobuyer transitions from pre-extraction
+source `73211dcb124a51e1d5712a583f44f17656545463`; the existing app facade and
+Watch checks remain independent.

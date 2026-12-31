@@ -384,6 +384,8 @@ game/
   engine.js             ← pure state functions (no React, no side effects); being split one domain per PR into
                           `engine/*.js` leaf modules (`core.js` primitives, `challenges.js` Challenge-rule helpers, `format.js` number/currency formatters, `tierCost.js` tier-cost primitives, `metaProgression.js` PP Flops / Era / Kernel shop) that
                           never import engine.js; engine.js re-exports their public names, so importers don't change
+                          Pure PP Flops rules/purchases/autobuyer budget and Eon purchase contracts live in `packages/tens-engine`;
+                          the existing leaves and layers.js preserve shared registry and function identities.
   navAttention.js       ← pure selectors for AppNav dots (green = routine, orange = real blocker; distinct pending manual actions count up to four;
                           enabled automation, queued work and Reformat replay stay quiet; Storage cues fold into Foundry)
   purgeDividend.js      ← pure Purge Dividend (Firmware, 10 levels; level 1 free at 16 lifetime Purges): shortest-Purge record and PP payout per interval ("Purge Dividend" in ECONOMY_REFERENCE)

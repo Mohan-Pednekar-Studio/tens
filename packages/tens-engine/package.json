@@ -17,7 +17,9 @@
     "./economy/tier-definitions": "./src/economy/tierDefinitions.js",
     "./numeric/engine-core": "./src/numeric/engineCore.js",
     "./economy/eon-purchases": "./src/economy/eonPurchases.js",
-    "./economy/eon-rules": "./src/economy/eonRules.js"
+    "./economy/eon-rules": "./src/economy/eonRules.js",
+    "./economy/flops-purchases": "./src/economy/flopsPurchases.js",
+    "./economy/flops-rules": "./src/economy/flopsRules.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"
