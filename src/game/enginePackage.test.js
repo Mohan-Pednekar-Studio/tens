@@ -153,3 +153,31 @@ it('replays source-derived reserve transitions with actual app-side Bandwidth du
     expect(state).toEqual(row.s)
   }
 })
+
+import * as dataLakeRules from '../../packages/tens-engine/src/storage/dataLakeRules.js'
+import * as dataLakeTransitions from '../../packages/tens-engine/src/storage/dataLakeTransitions.js'
+import dataLakeGolden from '../../packages/tens-engine/test/data-lake-baseline-vectors.json'
+
+it('preserves Data Lake registry identities and the complete existing app export sets', () => {
+  expect(Object.keys(appEngine).sort()).toEqual(dataLakeGolden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(dataLakeGolden.layerKeys)
+  for (const [name,value] of Object.entries(dataLakeRules)) expect(appTierRules[name]).toBe(value)
+  for (const [name,value] of Object.entries(dataLakeTransitions)) {
+    if (name in appEngine) expect(appEngine[name]).toBe(value)
+  }
+  expect(appEngine.createEmptyDataLakes()).toEqual(dataLakeGolden.empty)
+})
+
+it('replays the exact source-derived app-side Data Lake purchase and transfer state transitions', () => {
+  for (const row of dataLakeGolden.rows) {
+    const state=structuredClone(row.state)
+    for (const [target,rate] of row.rates) expect(appEngine.getDataLakeTransferRate(state,row.tier,target)).toBe(rate)
+    const after=appEngine.tickDataLakeTransfers(row.elapsed)(state)
+    expect(after).toEqual(row.tick.after)
+    expect(after===state).toBe(row.tick.same)
+    const purchase=appEngine.buyBooster(row.tier,4)(state)
+    expect(purchase).toEqual(row.buy.after)
+    expect(purchase===state).toBe(row.buy.same)
+    expect(state).toEqual(row.state)
+  }
+})
