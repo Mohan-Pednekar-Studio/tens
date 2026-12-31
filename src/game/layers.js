@@ -4,10 +4,6 @@ export { TIER_DEFINITIONS, TIER_BY_ID, TIER_INDEX_BY_ID } from '../../packages/t
 const TIER_SYMBOLS = Object.fromEntries(
   TIER_DEFINITIONS.map(t => [t.id, t.symbol])
 )
-const TIER_TICK_SPEEDS = Object.fromEntries(
-  TIER_DEFINITIONS.map(t => [t.id, t.baseTickSpeedSeconds])
-)
-
 // Falls back to 'b' (lowercase — a bit) for MONEY_ID/an unrecognized resource id.
 export const BYTES_ID = 'bytes'
 export const RESOURCE_SYMBOL = resourceId => {
@@ -15,16 +11,7 @@ export const RESOURCE_SYMBOL = resourceId => {
   return TIER_SYMBOLS[resourceId] || 'b'
 }
 
-// How often (in seconds) a tier's production is delivered as a single batch rather than
-// continuously every global tick (see engine.js's tickGame / tierProductionAccumulators) —
-// simply reads that tier's own independent baseTickSpeedSeconds field above. Not balance-neutral:
-// a tier's real per-second throughput is divided by its own tickspeed (see tickGame in
-// engine.js), which is why later tiers' 1s-10s ladder above leans on the tickspeed-multiplier
-// system (getEffectiveTierTickSpeedSeconds) to be offset back down. An unrecognized tier id falls
-// back to 1s rather than throwing.
-export const getTierBaseTickSpeedSeconds = tierId =>
-  TIER_TICK_SPEEDS[tierId] ?? 1
-
+export { getTierBaseTickSpeedSeconds } from '../../packages/tens-engine/src/economy/tierTickspeedRules.js'
 import { BITS_PER_BYTE, GOOGOL } from '../../packages/tens-engine/src/economy/currencyRules.js'
 export { MONEY_ID, MONEY_STARTING_AMOUNT, GOOGOL, BITS_PER_BYTE, PURGE_THRESHOLD } from '../../packages/tens-engine/src/economy/currencyRules.js'
 // DeGoogol: once Auto-Prestige's interval is upgraded to this many seconds or less, Money may
@@ -760,16 +747,7 @@ export const PLAYTIME_BONUS_UNLOCK_COST = 100
 export const CACHE_WARM_UNLOCK_COST = 20
 export { PURGE_DIVIDEND_COST_BASE, PURGE_DIVIDEND_MAX_LEVEL } from '../../packages/tens-engine/src/economy/purgeDividendRules.js'
 export const PLAYTIME_BONUS_PER_HOUR = 0.01
-// Per-tier base cost for the tickspeed multiplier ladder (see engine.js's
-// getTickspeedMultiplierBaseCost/getTickspeedMultiplierCost) — 10^10 for the first tier (index 0),
-// decreasing by a power of ten per subsequent tier (10^9, 10^8, … 10^1 for the 10th/last tier).
-// Reaching level L on a tier costs this base raised to L. This ladder is Money-funded only (see
-// buyTickspeedMultiplier) — the separate PP-funded autobuyer unlock (see
-// AUTOBUYER_UNLOCK_BASE_COST below) no longer reuses it.
-export const TICKSPEED_MULTIPLIER_BASE_EXPONENT = 10
-// Each tickspeed multiplier level compounds a tier's
-// production by another 10% (see engine.js's getTickspeedProductionMultiplier).
-export const TICKSPEED_PRODUCTION_STEP = 0.1
+export { TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP } from '../../packages/tens-engine/src/economy/tierTickspeedRules.js'
 export { AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, GLOBAL_AUTOMATION_UNLOCK_PURGES, AUTOMATION_INTERVAL_CONFIG, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP } from '../../packages/tens-engine/src/automation/intervalRules.js'
 
 // Speed Up (the global tickspeed multiplier — see engine.js's
@@ -807,26 +785,7 @@ export const OVERCLOCK_REQUIREMENT_STEP = 4
 // than LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS; independent of its balance/owned count (engine.js's tickGame).
 export const LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS = 10
 export const LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS = 0.01
-// Once the last tier has ever been the target of a successful Scale Up this cycle (see engine.js's
-// isLastTierTickspeedXpUnlocked — a scaleUpTierCounts-based latch, NOT a live owned check), a
-// separate XP-funded upgrade (shown beside Scale Up) becomes available — see engine.js's
-// getLastTierXpTickspeedMultiplier/consumeXpForLastTierTickspeed. Each XP consumed compounds another
-// LAST_TIER_XP_TICKSPEED_STEP (1%) into the last tier's delivery frequency, on top of (not instead
-// of) its own resource-funded tickspeed level. "Last tier" (not a hardcoded tier id) so this stays
-// correct if TIER_DEFINITIONS ever grows a new final entry.
-export const LAST_TIER_XP_TICKSPEED_STEP = 0.01
-// Each single XP-consumption action must be at least this fraction of the cumulative XP already
-// consumed this way (see engine.js's getLastTierXpTickspeedMinConsumption) — so repeat
-// consumptions can't trickle in one XP at a time forever; the required minimum grows alongside
-// however much has already been invested, mirroring the game's other escalating-cost patterns
-// (getTierCost's epoch multiplier, getScaleUpRequirement).
-export const LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT = 0.1
-// The very first consumption has cumulative XP consumed = 0, so
-// LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT alone would compute a minimum of 0 — this floor
-// gives that first action (and any other case the percentage still rounds to 0) a real minimum of
-// 1 XP instead.
-export const LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR = 1
-
+export { LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR } from '../../packages/tens-engine/src/economy/tierTickspeedRules.js'
 export { COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_FIRST_TIER_COST_PP, COMPUTE_FLOPS_LAST_TIER_COST_PP, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP } from '../../packages/tens-engine/src/economy/flopsRules.js'
 
 // --- Era / Eons meta layer (#407) — see docs/ECONOMY_REFERENCE.md "Reboot and Kernels" ---

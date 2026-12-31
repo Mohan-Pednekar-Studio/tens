@@ -38,7 +38,9 @@
     "./economy/purge-economy-rules": "./src/economy/purgeEconomyRules.js",
     "./economy/purge-economy": "./src/economy/purgeEconomy.js",
     "./state/offline-rules": "./src/state/offlineRules.js",
-    "./state/offline-policy": "./src/state/offlinePolicy.js"
+    "./state/offline-policy": "./src/state/offlinePolicy.js",
+    "./economy/tier-tickspeed-rules": "./src/economy/tierTickspeedRules.js",
+    "./economy/tier-tickspeed": "./src/economy/tierTickspeed.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"

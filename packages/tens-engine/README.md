@@ -212,3 +212,16 @@ achievement-effect resolver; actual per-second replay, absence achievement
 recording, ad admission, persistence and UI remain in the app. The baseline
 vectors derive from protected source
 `0c328afbccb85af3b9ffb36dd378d57e75f907b0`.
+
+## Factory tier tickspeed and cadence
+
+`./economy/tier-tickspeed-rules` owns the existing tier base-cadence lookup
+and exact tickspeed/last-tier XP constants; `./economy/tier-tickspeed` owns
+the price, spend, requirement, delivery multipliers, finite effective-period
+guard and accumulator progress. Its factory binds the existing app global
+Accelerate and earned-delivery resolvers and reuses the existing neutral
+Challenge rules. The app retains purchases, eligibility, replay, achievement
+recording, reset semantics and UI. Source-derived vectors cover all live
+Challenge rules, isolated runs, earned bonuses, every tier, threshold
+boundaries and numeric overflow, from protected source
+`2d24a737ae0b8f32b24e033904888f85b7e4b714`.
