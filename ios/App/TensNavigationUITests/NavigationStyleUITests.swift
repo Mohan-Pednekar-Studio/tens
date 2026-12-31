@@ -4,7 +4,7 @@ import XCTest
 /// the browser mock. The simulator has a fresh profile and starts normally.
 final class NavigationStyleUITests: XCTestCase {
     @MainActor
-    func testClassicAndLiquidGlassRoundTripFromSettings() {
+    func testNativeNavigationByDefaultAndUtilityRoundTrip() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
@@ -17,14 +17,17 @@ final class NavigationStyleUITests: XCTestCase {
         tap(ping, in: web)
         let settings = web.buttons["open settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 30))
-        XCTAssertTrue(app.tabBars.buttons.count == 0, "Classic must not expose native navigation")
+        let firstSystems = nativeTab("open systems", app: app)
+        XCTAssertTrue(firstSystems.waitForExistence(timeout: 30), "Fresh compact iOS must use native navigation without a Settings choice")
+        XCTAssertTrue(firstSystems.isHittable)
 
-        // First opt-in from the utility route was the reported crash.
-        openStyle(in: app, web: web)
-        tap(styleControl("Liquid Glass", in: web), in: web)
-        XCTAssertTrue(web.staticTexts.matching(identifier: "Liquid Glass appears on game pages.").firstMatch.waitForExistence(timeout: 10))
+        // Settings has no selected game group. Its visible fallback is the
+        // safe way to navigate back to a real native game group.
+        tap(settings, in: web)
+        assertPageTitle("Settings", in: web)
+        waitForUtilityNavigation(app: app, web: web)
+        XCTAssertFalse(web.buttons["Navigation style settings"].exists)
         XCTAssertEqual(app.state, .runningForeground)
-        XCTAssertTrue(app.tabBars.buttons.count == 0, "Settings has no native selected group")
         tap(web.buttons["open progress"], in: web)
         let progress = nativeTab("open progress", app: app)
         let systems = nativeTab("open systems", app: app)
@@ -63,33 +66,24 @@ final class NavigationStyleUITests: XCTestCase {
         assertPageTitle("Achievements", in: web)
         tap(web.buttons["open manual"], in: web)
         assertPageTitle("Manual", in: web)
-        waitForClassic(app: app, web: web)
+        waitForUtilityNavigation(app: app, web: web)
 
-        // Reopen Settings via the actual utility, switch back, then re-enter
-        // gameplay. The visible game nav remains available without native UI.
-        openStyle(in: app, web: web)
-        tap(styleControl("Classic", in: web), in: web)
+        tap(web.buttons["open settings"], in: web)
+        assertPageTitle("Settings", in: web)
+        waitForUtilityNavigation(app: app, web: web)
+        XCTAssertFalse(web.buttons["Navigation style settings"].exists)
         tap(web.buttons["open systems"], in: web)
         assertPageTitle("Byte Foundry", in: web)
-        waitForClassic(app: app, web: web)
-        XCTAssertTrue(web.buttons["ping to generate a bit"].exists, "Game should remain in the existing early progress")
-
-        // Opt in again, relaunch normally, and verify the persisted preference
-        // opens the real native game bar without a crash. Return to Classic.
-        openStyle(in: app, web: web)
-        tap(styleControl("Liquid Glass", in: web), in: web)
-        XCTAssertTrue(web.staticTexts.matching(identifier: "Liquid Glass appears on game pages.").firstMatch.waitForExistence(timeout: 10))
-        tap(web.buttons["open systems"], in: web)
         XCTAssertTrue(nativeTab("open systems", app: app).waitForExistence(timeout: 15))
+        XCTAssertTrue(web.buttons["ping to generate a bit"].exists, "Navigation must preserve early progress")
+
+        // Relaunch normally. Native navigation is still automatic.
         app.terminate()
         app.launch()
         XCTAssertTrue(web.waitForExistence(timeout: 45))
-        XCTAssertTrue(nativeTab("open systems", app: app).waitForExistence(timeout: 30))
-        openStyle(in: app, web: web)
-        XCTAssertTrue(web.staticTexts.matching(identifier: "Liquid Glass appears on game pages.").firstMatch.waitForExistence(timeout: 10))
-        tap(styleControl("Classic", in: web), in: web)
-        tap(web.buttons["open systems"], in: web)
-        waitForClassic(app: app, web: web)
+        let restored = nativeTab("open systems", app: app)
+        XCTAssertTrue(restored.waitForExistence(timeout: 30))
+        XCTAssertTrue(restored.isHittable)
         XCTAssertEqual(app.state, .runningForeground)
     }
 
@@ -107,34 +101,11 @@ final class NavigationStyleUITests: XCTestCase {
     }
 
     @MainActor
-    private func waitForClassic(app: XCUIApplication, web: XCUIElement) {
-        let classic = web.buttons["open systems"]
-        XCTAssertTrue(classic.waitForExistence(timeout: 15))
-        XCTAssertTrue(classic.isHittable)
-        XCTAssertTrue(app.tabBars.firstMatch.waitForNonExistence(timeout: 10), "No native tab bar is visible on Classic or utility routes")
-    }
-
-    /// WKWebView can expose an HTML button with aria-pressed as a native Switch
-    /// (observed after returning to Settings on iOS 27.2), or as a Button.
-    /// Match only the two real interactive roles and exact visible label.
-    @MainActor
-    private func styleControl(_ label: String, in web: XCUIElement) -> XCUIElement {
-        web.descendants(matching: .any).matching(NSPredicate(
-            format: "label == %@ AND (elementType == %d OR elementType == %d)",
-            label, Int(XCUIElement.ElementType.button.rawValue), Int(XCUIElement.ElementType.switch.rawValue)
-        )).firstMatch
-    }
-
-    @MainActor
-    private func openStyle(in app: XCUIApplication, web: XCUIElement) {
-        tap(web.buttons["open settings"], in: web)
-        assertPageTitle("Settings", in: web)
-        waitForClassic(app: app, web: web)
-        // Settings is scrollable; reach the disclosure through visible swipes.
-        let row = web.buttons["Navigation style settings"]
-        if !styleControl("Classic", in: web).exists { tap(row, in: web) }
-        XCTAssertTrue(styleControl("Classic", in: web).waitForExistence(timeout: 10))
-        XCTAssertTrue(styleControl("Liquid Glass", in: web).isEnabled, "Supported simulator must offer real Liquid Glass")
+    private func waitForUtilityNavigation(app: XCUIApplication, web: XCUIElement) {
+        let fallback = web.buttons["open systems"]
+        XCTAssertTrue(fallback.waitForExistence(timeout: 15))
+        XCTAssertTrue(fallback.isHittable)
+        XCTAssertTrue(app.tabBars.firstMatch.waitForNonExistence(timeout: 10), "Utility routes have no native selected game group")
     }
 
     @MainActor

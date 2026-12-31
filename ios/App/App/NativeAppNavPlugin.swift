@@ -81,7 +81,8 @@ private final class TabBarOverlay: UIView {
     }
 }
 
-/// UIKit owns the glass and its placement; only the content is game-owned.
+/// UIKit owns the tab bar. On iOS 26+ it places this accessory in glass;
+/// earlier systems use the same native button directly above the standard bar.
 private final class GameAccessoryButton: UIButton {
     private let glyph = UIImageView()
     private let nameLabel = UILabel()
@@ -219,19 +220,24 @@ private class GameTabBarController: UITabBarController, UITabBarControllerDelega
         } ?? .systemBlue
         tabBar.unselectedItemTintColor = unselectedTint
         guard applyTabSelection(snapshot, tintRGB: tintRGB, activeIndex: activeIndex) else { return false }
-        if #available(iOS 26.0, *) {
-            if let state = snapshot.accessory {
-                let button = accessoryButton ?? GameAccessoryButton(frame: .zero)
-                button.onSelect = { [weak self] id in self?.onSelect?(id) }
-                button.apply(state, tint: tabBar.tintColor)
-                if accessoryButton == nil {
-                    accessoryButton = button
+        if let state = snapshot.accessory {
+            let button = accessoryButton ?? GameAccessoryButton(frame: .zero)
+            button.onSelect = { [weak self] id in self?.onSelect?(id) }
+            button.apply(state, tint: tabBar.tintColor)
+            button.overrideUserInterfaceStyle = snapshot.dark ? .dark : .light
+            if accessoryButton == nil {
+                accessoryButton = button
+                if #available(iOS 26.0, *) {
                     bottomAccessory = UITabAccessory(contentView: button)
+                } else {
+                    // Real UIKit control, not a simulated glass surface.
+                    button.backgroundColor = .secondarySystemBackground
+                    button.layer.cornerRadius = 12
                 }
-            } else if accessoryButton != nil {
-                bottomAccessory = nil
-                accessoryButton = nil
             }
+        } else if accessoryButton != nil {
+            if #available(iOS 26.0, *) { bottomAccessory = nil }
+            accessoryButton = nil
         }
         return true
     }
@@ -522,20 +528,17 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
     private var pageIndicator: NativePageIndicator?
     private var lastReportedClearance: Int?
     private var overlayTop: NSLayoutConstraint?
+    private weak var standardAccessory: GameAccessoryButton?
 
     @objc func getCapabilities(_ call: CAPPluginCall) {
         if #available(iOS 26.0, *) {
-            call.resolve(["liquidGlass": true])
+            call.resolve(["nativeTabs": true, "liquidGlass": true])
         } else {
-            call.resolve(["liquidGlass": false])
+            call.resolve(["nativeTabs": true, "liquidGlass": false])
         }
     }
 
     @objc func render(_ call: CAPPluginCall) {
-        guard #available(iOS 26.0, *) else {
-            rejectAndHide(call, message: "Liquid Glass requires iOS 26 or later")
-            return
-        }
         guard let data = call.getString("snapshot")?.data(using: .utf8),
               let snapshot = try? JSONDecoder().decode(NavigationSnapshot.self, from: data),
               (1...5).contains(snapshot.items.count),
@@ -645,6 +648,32 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
                                      data: "{\"bottomClearance\":\(clearance)}")
     }
 
+    /// The standard iOS 18–25 UITabBarController has no bottomAccessory API.
+    /// Keep the same action reachable as a native 44pt button inside the
+    /// bounded host, directly above the real tab bar.
+    @MainActor
+    private func syncAccessory(tabs: GameTabBarController, overlay: TabBarOverlay) {
+        let button = tabs.accessoryButton
+        if #available(iOS 26.0, *) {
+            // The system owns its accessory hierarchy and layout.
+        } else if standardAccessory !== button {
+            standardAccessory?.removeFromSuperview()
+            standardAccessory = button
+            if let button {
+                button.translatesAutoresizingMaskIntoConstraints = false
+                overlay.addSubview(button)
+                NSLayoutConstraint.activate([
+                    button.leadingAnchor.constraint(equalTo: overlay.safeAreaLayoutGuide.leadingAnchor, constant: 12),
+                    button.trailingAnchor.constraint(equalTo: overlay.safeAreaLayoutGuide.trailingAnchor, constant: -12),
+                    button.bottomAnchor.constraint(equalTo: tabs.tabBar.topAnchor, constant: -4),
+                    button.heightAnchor.constraint(equalToConstant: 44)
+                ])
+            }
+        }
+        overlay.accessoryView = button
+        overlayTop?.constant = button == nil ? -74 : -136
+    }
+
     @MainActor
     private func show(_ snapshot: NavigationSnapshot) -> Bool {
         // This private entry point also fails closed if an invalid snapshot
@@ -652,8 +681,7 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         guard snapshot.items.filter(\.active).count == 1 else { return false }
         if let tabs, let overlay {
             guard tabs.apply(snapshot) else { return false }
-            overlay.accessoryView = tabs.accessoryButton
-            overlayTop?.constant = tabs.accessoryButton == nil ? -74 : -136
+            syncAccessory(tabs: tabs, overlay: overlay)
             overlay.isHidden = false
             return true
         }
@@ -704,6 +732,7 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
             tabView.bottomAnchor.constraint(equalTo: overlay.bottomAnchor)
         ])
         tabs.didMove(toParent: container)
+        syncAccessory(tabs: tabs, overlay: overlay)
         self.tabs = tabs
         self.overlay = overlay
         return true

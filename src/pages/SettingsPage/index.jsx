@@ -1,7 +1,6 @@
 import Switch from 'components/Switch'
 import NotificationDurationSlider from './NotificationDurationSlider'
 import { NAV_SIDES } from 'components/AppLayout/panes'
-import { NAVIGATION_STYLES } from 'components/AppNav/preference'
 import { Children, memo, useCallback, useEffect, useId, useState } from 'react'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
 import { formatCurrency, formatMoneyBalance, isAchievementConditionMet, isProductionFrozen } from 'game/engine'
@@ -537,7 +536,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, navSide = 'left', onNavSideChange, navigationStyle = 'classic', liquidGlassSupported = false, onNavigationStyleChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
+const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, navSide = 'left', onNavSideChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
   const iCloudBackup = iCloudSync?.backend ?? null
   const frozen = isProductionFrozen(game.state)
   const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
@@ -768,26 +767,6 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
         {appIcon && (
           <SettingsItem icon="◈" label="App Icon" value={appIcon.label} onOpen={appIcon.refresh}>
             <AppIconSettings setting={appIcon} />
-          </SettingsItem>
-        )}
-        {onNavigationStyleChange && (
-          <SettingsItem icon="◫" label="Navigation style" value={navigationStyle === 'liquidGlass' ? 'Liquid Glass' : 'Classic'}>
-            <Section aria-label="navigation style settings">
-              <VisuallyHidden as="h2">Navigation style</VisuallyHidden>
-              <ThemeOptionRow role="group" aria-label="navigation style">
-                {NAVIGATION_STYLES.map(style => (
-                  <Button key={style} type="button"
-                    aria-pressed={navigationStyle === style}
-                    disabled={style === 'liquidGlass' && !liquidGlassSupported}
-                    variant={navigationStyle === style ? 'primary' : 'neutral'}
-                    onClick={() => onNavigationStyleChange(style)}>
-                    <ButtonContent>{style === 'classic' ? 'Classic' : 'Liquid Glass'}</ButtonContent>
-                  </Button>
-                ))}
-              </ThemeOptionRow>
-              {!liquidGlassSupported && <StyleHint>Liquid Glass requires a supported iOS 26+ app.</StyleHint>}
-              {liquidGlassSupported && navigationStyle === 'liquidGlass' && <StyleHint>Liquid Glass appears on game pages.</StyleHint>}
-            </Section>
           </SettingsItem>
         )}
         {onNavSideChange && (
