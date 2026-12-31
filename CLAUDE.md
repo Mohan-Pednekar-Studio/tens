@@ -180,8 +180,8 @@ and vice versa; commit statuses `cross-review/codex`, `cross-review/claude`). De
 adversarial `code-reviewer` subagent (`.claude/agents/code-reviewer.md`, spawned via the Agent tool; read-only, evidence-based:
 findings verified against checked-out code, file:line-cited CONFIRMED/PLAUSIBLE findings, explicit verdict, checked-clean list, coverage gaps; on economy
 diffs it folds in `economy-change-review` as a required step, not a replacement) against that head SHA before
-considering the session done — also before merging any non-trivial change or when asked to review a
-branch/PR — and post its marker as a PR issue comment:
+considering the session done, and post its marker as a PR issue comment (also spawn it before merging any
+non-trivial change, or when asked to review a branch/PR):
 
 ```
 <!-- adversarial-review sha=<headOid> verdict=APPROVE|NEEDS_CHANGES|BLOCK -->
@@ -208,7 +208,7 @@ head), every required check complete and passing, nothing still running, no unre
 an adversarial `APPROVE` marker for the **current head SHA**. Never for workflow-control diffs
 (`.github/workflows/**`, `.github/actions/**`, `.github/CODEOWNERS`, scripts workflows run with the automation
 token, `.claude/agents/code-reviewer.md`) — no workflow may update workflows, directly or indirectly, without
-human approval; the babysitter merges one only when positively attributable to a human or interactive
+human approval; the babysitter may merge one only when positively attributable to a human or interactive
 session (fails closed; `docs/AUTOMATION.md` "PR babysitter"). Never for `revert-deploy/*` PRs, never over a
 failing/pending check. Autonomous workflow runs (`autonomous-maintenance.yml`, Devin, dev-team roles) keep
 their never-self-merge rule. The babysitter processes PRs in ascending PR-number order.
@@ -234,8 +234,8 @@ GitHub won't merge a PR out of sync with its base, however green. Check `mergeab
 reason to (a conflict notice, a push to base, a routine check-in); if conflicted, resolve immediately: merge
 (or rebase, matching repo convention) the base in, resolve for real, rerun `yarn test`, push. Prefer merge
 when review comments/approvals are tied to specific commits (rebasing orphans them). Resolve trivial
-conflicts (unrelated doc/changelog bullets; `graphify-out/` generated files — take incoming, then regenerate,
-on a `chore/graphify-upgrade-*` PR with that PR's graphifyy version installed) and substantive ones alike;
+conflicts (unrelated doc/changelog bullets; `graphify-out/` generated files — take incoming, then regenerate;
+on a `chore/graphify-upgrade-*` PR, first install that PR's graphifyy version) and substantive ones alike;
 overlapping logic needs a real read of both sides — never blindly take one side wholesale
 (`git checkout --theirs`) on a file with actual logic.
 

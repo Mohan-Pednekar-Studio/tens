@@ -676,7 +676,7 @@ your own PR (autonomous workflow runs, Devin, dev-team roles); `auto-merge.yml` 
 
 **One-time manual prerequisites** (not settable through tools available to a Claude Code
 session):
-- The `GH_AUTOMATION_PAT` repo secret (fine-grained PAT scoped to this repo, Contents: read/write,
+- The `GH_AUTOMATION_PAT` repo secret (fine-grained PAT scoped to this repo, lifetime of at most 366 days — the org refuses longer-lived tokens, #1922 — Contents: read/write,
   Pull requests: read/write, Issues: read/write, Workflows: write, Actions: write — required by
   `main-ci-heal.yml`'s `gh run rerun` / `gh run watch`; workflow-level `permissions: actions: write`
   only covers `GITHUB_TOKEN`), alongside
