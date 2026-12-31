@@ -1,0 +1,153 @@
+# Dormant source-only companion. No callers yet; do not connect until the
+# dedicated TENS-only publisher App and exact immutable OIDC policy are approved.
+name: graphify publisher (keyless protected main)
+on:
+  workflow_call:
+    inputs:
+      app-enabled:
+        description: Explicit reviewed publisher activation; defaults off
+        type: boolean
+        default: false
+      app-client-id:
+        description: Public client ID of the dedicated approved publisher App
+        type: string
+        default: ''
+      base-sha:
+        description: Exact immutable caller source SHA
+        type: string
+        required: true
+      latest:
+        description: Exact release version emitted by the existing regeneration
+        type: string
+        required: true
+      pinned:
+        description: Exact preceding Graphify version
+        type: string
+        required: true
+permissions: {}
+jobs:
+  publish:
+    if: >-
+      inputs.app-enabled && github.repository == 'Mohan-Pednekar-Studio/tens' &&
+      github.repository_id == '342028987' && github.ref == 'refs/heads/main' &&
+      github.workflow_ref == 'Mohan-Pednekar-Studio/tens/.github/workflows/graphify-weekly-upgrade.yml@refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+      inputs.base-sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - name: Require approved publisher identity before processing
+        env:
+          APP_CLIENT_ID: ${{ inputs.app-client-id }}
+        run: |
+          set -euo pipefail
+          [[ "$APP_CLIENT_ID" =~ ^[A-Za-z0-9]+$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: graphify-patch
+          path: ${{ runner.temp }}/graphify-publish
+      - name: Validate and commit exact map update before mint
+        id: plan
+        env:
+          GRAPHIFY_BASE_SHA: ${{ inputs.base-sha }}
+          GRAPHIFY_LATEST: ${{ inputs.latest }}
+          GRAPHIFY_PINNED: ${{ inputs.pinned }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GRAPHIFY_BASE_SHA"
+          test -z "$(git status --porcelain)"
+          patch="$RUNNER_TEMP/graphify-publish/graphify.patch"
+          test -f "$patch" && test ! -L "$patch"
+          test "$(find "$RUNNER_TEMP/graphify-publish" -mindepth 1 -maxdepth 1 -type f | wc -l)" = 1
+          test "$(find "$RUNNER_TEMP/graphify-publish" -mindepth 1 -maxdepth 1 | wc -l)" = 1
+          test "$(wc -c < "$patch")" -le 67108864
+          # Untrusted patch data must never be able to replace the validator.
+          trusted="$RUNNER_TEMP/graphify-trusted-plan.mjs"
+          cp scripts/graphify-publisher-plan.mjs "$trusted"
+          node "$trusted" --precheck "$patch"
+          # numstat can report only the destination of a rename/copy. Never
+          # apply untrusted patch bytes to the checkout. Seed a private index,
+          # apply --cached only, and validate its complete no-renames raw diff.
+          index_dir=$(mktemp -d "$RUNNER_TEMP/graphify-index.XXXXXXXX")
+          isolated_index="$index_dir/index"
+          test ! -e "$isolated_index"
+          GIT_INDEX_FILE="$isolated_index" git -c core.hooksPath=/dev/null -c core.fsmonitor=false read-tree "$GRAPHIFY_BASE_SHA"
+          GIT_INDEX_FILE="$isolated_index" git -c core.hooksPath=/dev/null -c core.fsmonitor=false apply --cached --whitespace=nowarn "$patch"
+          plan=$(GIT_INDEX_FILE="$isolated_index" node "$trusted" --index-only)
+          tree=$(jq -er .tree <<<"$plan")
+          branch=$(jq -er .branch <<<"$plan")
+          [[ "$tree" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$branch" =~ ^chore/graphify-upgrade-[0-9]+(\.[0-9]+)*$ ]]
+          git check-ref-format "refs/heads/$branch"
+          # Construct the exact validated tree as a local commit object; no
+          # checkout, index or branch changes and no hooks run.
+          commit=$(GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+            GIT_COMMITTER_NAME="github-actions[bot]" GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+            git -c core.hooksPath=/dev/null commit-tree "$tree" -p "$GRAPHIFY_BASE_SHA" -m "chore: upgrade graphify to $GRAPHIFY_LATEST and regenerate code map")
+          test "$(git rev-parse "$commit^{tree}")" = "$tree"
+          test "$(git rev-parse "$commit^")" = "$GRAPHIFY_BASE_SHA"
+          test "$(git rev-parse HEAD)" = "$GRAPHIFY_BASE_SHA"
+          test -z "$(git status --porcelain)"
+          [[ "$commit" =~ ^[a-f0-9]{40}$ ]]
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Read current protected base and dedupe without publisher token
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ inputs.base-sha }}
+          BRANCH: ${{ steps.plan.outputs.branch }}
+        run: |
+          set -euo pipefail
+          main_ref=$(git ls-remote https://github.com/Mohan-Pednekar-Studio/tens.git refs/heads/main)
+          test "$main_ref" = "$BASE_SHA"$'\trefs/heads/main'
+          branch_ref=$(git ls-remote https://github.com/Mohan-Pednekar-Studio/tens.git "refs/heads/$BRANCH")
+          test -z "$branch_ref"
+          open=$(gh api --paginate 'repos/Mohan-Pednekar-Studio/tens/pulls?state=open&per_page=100' --jq '.[] | select(.head.repo.full_name == "Mohan-Pednekar-Studio/tens" and (.head.ref | startswith("chore/graphify-upgrade-"))) | .number')
+          test -z "$open"
+          closed=$(gh api --method GET --paginate 'repos/Mohan-Pednekar-Studio/tens/pulls' -f state=closed -f per_page=100 -f head="Mohan-Pednekar-Studio:$BRANCH" --jq '.[] | select(.merged_at == null) | .number')
+          test -z "$closed"
+      - name: Mint dedicated scoped publisher App token after validation
+        id: publisher
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ inputs.app-client-id }}
+          owner: Mohan-Pednekar-Studio
+          repositories: tens
+          permission-contents: write
+          permission-pull-requests: write
+          skip-token-revoke: false
+      - name: Publish ordinary reviewed Graphify PR
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          BASE_SHA: ${{ inputs.base-sha }}
+          BRANCH: ${{ steps.plan.outputs.branch }}
+          TREE: ${{ steps.plan.outputs.tree }}
+          COMMIT: ${{ steps.plan.outputs.commit }}
+          LATEST: ${{ inputs.latest }}
+          PINNED: ${{ inputs.pinned }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN"
+          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+          test "$(git rev-parse "$COMMIT^{tree}")" = "$TREE"
+          test "$(git rev-parse "$COMMIT^")" = "$BASE_SHA"
+          test -z "$(git status --porcelain)"
+          [[ "$BRANCH" =~ ^chore/graphify-upgrade-[0-9]+(\.[0-9]+)*$ ]]
+          remote=https://github.com/Mohan-Pednekar-Studio/tens.git
+          main_ref=$(git ls-remote "$remote" refs/heads/main)
+          test "$main_ref" = "$BASE_SHA"$'\trefs/heads/main'
+          branch_ref=$(git ls-remote "$remote" "refs/heads/$BRANCH")
+          test -z "$branch_ref"
+          # No credential persistence, force-push, main push, merge or auto-merge.
+          GIT_TERMINAL_PROMPT=0 git -c core.hooksPath=/dev/null -c credential.helper= -c 'credential.helper=!gh auth git-credential' push "$remote" "$COMMIT:refs/heads/$BRANCH"
+          body=$(printf 'Before: the code map was stamped with graphify %s.\n\nAfter: the map is regenerated with graphify %s.\n\nOnly existing graphify-out/ files changed; ordinary review and required checks still apply.' "${PINNED:-unknown}" "$LATEST")
+          gh api --method POST repos/Mohan-Pednekar-Studio/tens/pulls -f title="Upgrade graphify to $LATEST" -f head="$BRANCH" -f base=main -f body="$body" --jq .html_url
