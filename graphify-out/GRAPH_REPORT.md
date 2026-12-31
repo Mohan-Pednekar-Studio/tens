@@ -1,7 +1,7 @@
-# Graph Report - tens-native-multicolor-protected-1918  (2026-12-31)
+# Graph Report - tens-color-nav-final-2040  (2026-12-31)
 
 ## Corpus Check
-- 770 files · ~1,489,980 words
+- 770 files · ~1,490,324 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 39 file(s) not represented in the graph (top: (none) 14, .xml 9, .xcscheme 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `64ba05c5`
+- Built from commit: `b5058f7c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
