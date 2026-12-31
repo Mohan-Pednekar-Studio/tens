@@ -19,7 +19,7 @@ jobs:
       attempt: ${{ steps.admit.outputs.attempt }}
     steps:
       - id: admit
-        uses: mohanpednekar/.github/actions/mac-admission@e0c4fc35ceed086b4f6c1cb5ae137204a407df78
+        uses: mohanpednekar/.github/actions/mac-admission@9587ffd2899832e44c7748935378b3fcc6372eb5
         with:
           queue-id: ${{ inputs.queue_id }}
           expected-sha: ${{ inputs.expected_sha }}
