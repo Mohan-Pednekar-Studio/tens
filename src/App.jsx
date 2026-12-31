@@ -23,7 +23,6 @@ import { ACHIEVEMENTS_FEATURE, COMPUTE_MERGE_BOUNDARIES, SECRET_FLASHBANG_HOURS,
 import { useResetConfirmation } from 'components/ResetConfirmation'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
-import { useNavigationStyle } from 'components/AppNav/preference'
 import NotchCurrencies from 'components/NotchCurrencies'
 import { useNotchShoulders } from 'pages/MainPage/balancesLayout'
 import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
@@ -316,7 +315,6 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
   const [page, setPage] = useState('game')
   const [iPad] = useState(() => isIPadDevice())
   const [navSide, setNavSide] = useState(loadNavSide)
-  const navigationStyle = useNavigationStyle()
   const bookFold = useSyncExternalStore(subscribeToBookFold, isBookFold, () => false)
   const maskedHinge = useMaskedHinge(bookFold && !iPad)
   const nativeFirmwareScreens = iPad || Capacitor.getPlatform() === 'ios'
@@ -808,9 +806,6 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
             game={game}
             gameHaptics={haptics}
             navSide={navSide}
-            navigationStyle={navigationStyle.style}
-            liquidGlassSupported={navigationStyle.supported}
-            onNavigationStyleChange={navigationStyle.ios ? navigationStyle.changeStyle : undefined}
             onNavSideChange={iPad ? changeNavSide : undefined}
             onReset={handleReset}
             onResetByteFoundry={handleResetByteFoundry}
@@ -931,7 +926,6 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
                 onNavigate={selectNavPage}
                 onUtilityNavigate={navigate}
                 rail={rail}
-                navigationStyle={navigationStyle.style}
                 railSide={railSide}
                 railLabels={railLabels}
                 showBoosters={showBoosters}

@@ -292,27 +292,41 @@ export const UtilityNav = ({ currentPage, onNavigate, showDev }) => (
 
 const NATIVE_SELECT_EVENT = 'tensNativeNavSelect'
 const NATIVE_LAYOUT_EVENT = 'tensNativeNavLayout'
+// A fresh session prefix prevents a retained native event from a previous
+// WebView load from matching an identically numbered request after reload.
+const nativeRequestSession = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+let nativeRequestSequence = 0
 const validNativeClearance = value => Number.isFinite(value) && value > 0 && value < window.innerHeight
 const OVERLAY = '[role="dialog"], [role="alertdialog"], dialog[open], [data-nav-overlay]'
 
 const useIosAppNav = (navigation, onSelect, enabled) => {
   const [visible, setVisible] = useState(false)
   const [clearance, setClearance] = useState(null)
+  const activeRequest = useRef(null)
   const nativeBridgeAvailable = Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
-  // A utility route has no active game group. Keep the game-owned Classic
-  // fallback there even with Liquid Glass selected; never ask UIKit to
-  // represent a populated tab controller with no selected controller.
+  // Utility routes have no active game group. Keep their accessible HTML
+  // navigation until there is a genuine native utility host; never ask UIKit
+  // to represent a populated tab controller with no selected controller.
   const available = enabled && nativeBridgeAvailable && navigation.items.filter(item => item.active).length === 1
-  const onNativeLayout = useEffectEvent(({ bottomClearance }) => {
-    if (available && visible && validNativeClearance(bottomClearance)) setClearance(bottomClearance)
+  const onNativeLayout = useEffectEvent(({ bottomClearance, available: nativeAvailable, requestId }) => {
+    const request = activeRequest.current
+    if (!available || !request || request.id !== requestId) return
+    if (nativeAvailable === false) {
+      // This revokes even a pending takeover: a valid but delayed render
+      // reply must never conceal HTML after native geometry was lost.
+      request.revoked()
+    } else if (request.accepted && validNativeClearance(bottomClearance)) {
+      setClearance(bottomClearance)
+    }
   })
   const onNativeSelect = useEffectEvent(({ id }) => { if (available && visible) onSelect(id) })
   const snapshot = available ? JSON.stringify(navigation) : null
 
   useLayoutEffect(() => {
     if (!available) {
-      // A prior native display or late reply must not hide Classic on the next
-      // opt-in, nor reserve native safe-area clearance when using the rail.
+      // A prior native display or late reply must not hide the fallback
+      // controls or reserve native safe-area clearance when using the rail.
+      activeRequest.current = null
       setVisible(false)
       setClearance(null)
       // Also clear an overlay retained by the host across a WebView reload.
@@ -345,21 +359,36 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
       lastBlocked = blocked
       const ticket = ++generation
       if (blocked) {
+        activeRequest.current = null
         setVisible(false)
         setClearance(null)
+        NativeAppNav.hide().catch(() => {})
+        return
       }
-      const rendering = blocked ? NativeAppNav.hide() : NativeAppNav.render({ snapshot })
-      rendering.then(result => {
-        if (!disposed && ticket === generation) {
-          if (!blocked && validNativeClearance(result?.bottomClearance)) setClearance(result.bottomClearance)
-          setVisible(!blocked)
+      const requestId = `${nativeRequestSession}:${++nativeRequestSequence}`
+      const current = () => !disposed && ticket === generation && activeRequest.current?.id === requestId
+      const fallBack = () => {
+        if (!current()) return
+        // Retire this request before acting; any delayed success or repeated
+        // layout revocation for it is ignored, even before React commits.
+        activeRequest.current = null
+        ++generation
+        setVisible(false)
+        setClearance(null)
+        NativeAppNav.hide({ requestId }).catch(() => {})
+      }
+      const request = { id: requestId, accepted: false, revoked: fallBack }
+      activeRequest.current = request
+      NativeAppNav.render({ snapshot, requestId }).then(result => {
+        if (!current()) return
+        if (result?.requestId !== requestId || !validNativeClearance(result.bottomClearance)) {
+          fallBack()
+          return
         }
-      }).catch(() => {
-        if (!disposed && ticket === generation) {
-          setVisible(false)
-          setClearance(null)
-        }
-      })
+        request.accepted = true
+        setClearance(result.bottomClearance)
+        setVisible(true)
+      }).catch(fallBack)
     }
 
     sync()
@@ -394,7 +423,6 @@ const AppNav = ({
   onNavigate,
   onUtilityNavigate = onNavigate,
   rail = false,
-  navigationStyle = 'classic',
   railSide = 'left',
   railLabels = true,
   showTiers = true,
@@ -482,14 +510,13 @@ const AppNav = ({
     const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
       .find(item => item.dataset.navId === id)
     button?.click()
-  }, !rail && navigationStyle === 'liquidGlass')
+  }, !rail)
 
   useLayoutEffect(() => {
     if (rail || !onClearanceChange) return undefined
-    if (nativeVisible) {
-      // UIKit reports the edge relative to the WebView, including its safe area.
-      // The conservative host clearance is only for a legacy or unlaid-out bridge.
-      onClearanceChange(nativeClearance == null ? `calc(${cue ? 136 : 74}px + env(safe-area-inset-bottom))` : `${nativeClearance}px`)
+    if (nativeVisible && validNativeClearance(nativeClearance)) {
+      // UIKit reports the actual measured edge relative to the WebView.
+      onClearanceChange(`${nativeClearance}px`)
       return undefined
     }
     const element = bar.current
@@ -532,7 +559,7 @@ const AppNav = ({
       data-grouped={groups ? '' : undefined}
       $nativeVisible={!rail && nativeVisible}
       aria-label="main navigation"
-      data-navigation-style="classic"
+      data-navigation-surface="html-fallback"
       data-platform={Capacitor.getPlatform()}
       data-rail={rail ? (railLabels ? 'labels' : 'icons') : undefined}
       data-rail-side={rail ? railSide : undefined}
