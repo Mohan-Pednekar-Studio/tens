@@ -48,7 +48,8 @@
     "./economy/scale-overclock-rules": "./src/economy/scaleOverclockRules.js",
     "./economy/scale-overclock": "./src/economy/scaleOverclock.js",
     "./economy/accelerate-rules": "./src/economy/accelerateRules.js",
-    "./economy/accelerate": "./src/economy/accelerate.js"
+    "./economy/accelerate": "./src/economy/accelerate.js",
+    "./storage/foundry-speed-selection": "./src/storage/foundrySpeedSelection.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"

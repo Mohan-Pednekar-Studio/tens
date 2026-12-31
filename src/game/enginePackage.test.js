@@ -389,3 +389,24 @@ it('preserves existing Accelerate price, affordability, earned effects and chall
   }
   for(const row of accelerateGolden.direct) close(appEngine.getGlobalTickspeedProductionMultiplier(row.level,row.overclock,row.tuning,row.state),row.production)
 })
+
+import * as foundrySpeedSelection from '../../packages/tens-engine/src/storage/foundrySpeedSelection.js'
+import foundrySpeedSelectionGolden from '../../packages/tens-engine/test/fixtures/foundry-speed-selection.json'
+
+it('preserves original Foundry speed selection and earned cooldown behavior without changing saves', () => {
+  const decode=(k,v)=>v&&typeof v==='object'&&Object.hasOwn(v,'nonfinite')?Number(v.nonfinite):v
+  const golden=JSON.parse(JSON.stringify(foundrySpeedSelectionGolden),decode)
+  expect(Object.keys(appEngine).sort()).toEqual(golden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(golden.layerKeys)
+  for(const [name,value] of Object.entries(foundrySpeedSelection)) if(name in appEngine) expect(appEngine[name]).toBe(value)
+  for(const row of golden.speed){
+    expect(appEngine.getFoundrySpeedMaximum(row.intro)).toBe(row.limit)
+    expect(appEngine.getFoundrySpeed(row.intro,row.maximum)).toBe(row.direct)
+    expect(appEngine.getPoolFoundrySpeedOverride(row.intro,row.poolIndex)).toBe(row.override)
+    expect(appEngine.getPoolFoundrySpeed(row.intro,row.poolIndex,row.maximum)).toBe(row.pool)
+  }
+  for(const row of golden.cooldown){
+    expect(appEngine.getFoundrySpeedCooldownSeconds(row.state)).toBe(row.seconds)
+    expect(appEngine.getFoundrySpeedRemainingSeconds(row.state,row.now)).toBe(row.remaining)
+  }
+})
