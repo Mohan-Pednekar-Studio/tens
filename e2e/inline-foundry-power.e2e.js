@@ -308,10 +308,13 @@ test('an earned Battery can fund a boost before the MB pool is revealed', async 
   await expect(power.getByRole('group', { name: 'active boost controls' })).toBeVisible()
 })
 
-test('the manually charged Batteries meter fits the left column', async ({ page }) => {
-  for (const width of [320, 430]) {
+for (const width of [320, 430]) {
+  test(`the manually charged Batteries meter fits the left column at ${width}px`, async ({ page }) => {
     await boot(page, { width, manualBatteries: true })
     await openPower(page)
+    // Seeded achievements may arrive after the initial drain while the real
+    // Power route opens. Use only their visible Dismiss controls.
+    await dismissStartupAchievementToasts(page, { quietMs: 350 })
     const power = page.getByRole('region', { name: 'MB Power card' })
     await power.getByRole('button', { name: 'MB Power', exact: true }).click()
     const left = power.getByRole('button', { name: 'MB Power', exact: true })
@@ -324,8 +327,8 @@ test('the manually charged Batteries meter fits the left column', async ({ page 
     expect(meterBox.y + meterBox.height / 2).toBeGreaterThan(chargeBox.y + chargeBox.height * 0.7)
     expect(meterBox.y + meterBox.height).toBeLessThanOrEqual(chargeBox.y + chargeBox.height)
     await expect(meter.locator('i[data-full]')).toHaveCount(1)
-  }
-})
+  })
+}
 
 
 // A separate, affordable Foundry action is required now: Power's pending
