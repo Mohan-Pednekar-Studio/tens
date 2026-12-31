@@ -30,7 +30,11 @@
     "./storage/data-lake-transitions": "./src/storage/dataLakeTransitions.js",
     "./compute/boost-rules": "./src/compute/boostRules.js",
     "./compute/boost-lanes": "./src/compute/boostLanes.js",
-    "./compute/boost-mechanics": "./src/compute/boostMechanics.js"
+    "./compute/boost-mechanics": "./src/compute/boostMechanics.js",
+    "./numeric/si-clean-series": "./src/numeric/siCleanSeries.js",
+    "./automation/interval-rules": "./src/automation/intervalRules.js",
+    "./automation/interval-mechanics": "./src/automation/intervalMechanics.js",
+    "./automation/interval-purchases": "./src/automation/intervalPurchases.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"

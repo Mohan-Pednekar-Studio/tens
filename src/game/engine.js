@@ -1,3 +1,8 @@
+import { getAutobuyerUnlockMilestone, getTierTickspeedAutobuyerMilestone, applyAutobuyerMilestones, getAutobuyerBulkLevels, getPurchasedAutomationIntervalSeconds, isAutomationIntervalChainAvailable, getTierTickspeedIntervalSeconds } from '../../packages/tens-engine/src/automation/intervalMechanics.js'
+export { getAutobuyerUnlockCost, getAutobuyerUnlockMilestone, getTierTickspeedAutobuyerMilestone, applyAutobuyerMilestones, getAutobuyerBaseIntervalSeconds, getAutobuyerIntervalMaxLevel, getAutobuyerIntervalSecondsAtLevel, getPurchasedAutobuyerIntervalSeconds, getAutobuyerBulkExtraLevels, getAutobuyerBulkLevels, getAutobuyerSpeedUpgradeMaxLevel, getAutobuyerIntervalUpgradeCost, getAutomationIntervalMaxLevel, getPurchasedAutomationIntervalSeconds, getAutomationIntervalUpgradeCost, isAutomationIntervalChainUnlocked, getTierTickspeedIntervalMaxLevel, getTierTickspeedIntervalSeconds, getTierTickspeedIntervalUpgradeCost } from '../../packages/tens-engine/src/automation/intervalMechanics.js'
+import { getSiCleanEquivalentBits, getBinaryCleanEquivalentBits } from '../../packages/tens-engine/src/numeric/siCleanSeries.js'
+export { getNextSiDoubledValue, getSiCleanDoublingFactor } from '../../packages/tens-engine/src/numeric/siCleanSeries.js'
+import { createAutomationIntervalMechanics } from '../../packages/tens-engine/src/automation/intervalPurchases.js'
 import { isValidComputeBoostTier, getComputeBoostLanes, getComputeBoostLane, getDefaultComputeBoostType } from '../../packages/tens-engine/src/compute/boostLanes.js'
 export { getHighestAutomatedComputeTier, getComputeBoostTierField, getComputeBoostLanes, getComputeBoostLane, getComputeBoostCoveredTierCount, getUnusedComputeBoostStacks, canReclaimComputeBoost, reclaimComputeBoost, canForfeitComputeBoost, forfeitComputeBoost, isAnyComputeMergeInFlight, setComputeAutoBoostEnabled, getDefaultComputeBoostType, setDefaultComputeBoostType } from '../../packages/tens-engine/src/compute/boostLanes.js'
 import { createComputeBoostMechanics } from '../../packages/tens-engine/src/compute/boostMechanics.js'
@@ -711,61 +716,6 @@ export const getTickspeedMultiplierSpend = (tierId, targetLevel) => {
 // spend down to exactly 0 (it is bought with Bits and top of the ladder; a manual Restage at 0 QB then earns 'quettaSpent' — see restageManually).
 export const getTickspeedMultiplierRequirement = (tierId, targetLevel) =>
   Math.max(getTickspeedMultiplierCost(tierId, targetLevel), getTickspeedMultiplierSpend(tierId, targetLevel) + (tierId === getLastTierId() ? 0 : 1))
-
-// Historical PP-cost formula — a tier's autobuyer no longer costs PP to unlock at all; it unlocks
-// automatically at a prestige-count milestone instead (see getAutobuyerUnlockMilestone/
-// applyAutobuyerMilestones below and "Autobuyer unlock" in CLAUDE.md). Kept only as the pricing
-// price scale of PP purchases: 1 PP-equivalent for the first tier, up through 10 for
-// the 10th/last tier.
-export const getAutobuyerUnlockCost = tierId => {
-  const tierIndex = Math.max(0, (TIER_INDEX_BY_ID[tierId] ?? -1))
-  return AUTOBUYER_UNLOCK_BASE_COST * (tierIndex + 1)
-}
-
-// Number of purges required before a tier's unit-buying autobuyer unlocks automatically (see
-// applyAutobuyerMilestones) — no PP cost at all: the nth tier unlocks after the nth Purge.
-export const getAutobuyerUnlockMilestone = tierId => {
-  const tierIndex = Math.max(0, (TIER_INDEX_BY_ID[tierId] ?? -1))
-  return AUTOBUYER_UNLOCK_MILESTONE_START + tierIndex * AUTOBUYER_UNLOCK_MILESTONE_STEP
-}
-
-// Number of purges required before a tier's own tickspeed autobuyer unlocks automatically (see
-// applyAutobuyerMilestones) — Purge n + 10 for the nth tier (11 for tier01 … 20 for tier10). Also no PP cost.
-export const getTierTickspeedAutobuyerMilestone = tierId => {
-  const tierIndex = Math.max(0, (TIER_INDEX_BY_ID[tierId] ?? -1))
-  return TIER_TICKSPEED_AUTOBUYER_MILESTONE_START + tierIndex * TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP
-}
-
-// Auto-unlocks every tier's autobuyer/tier-tickspeed-autobuyer whose milestone (see
-// getAutobuyerUnlockMilestone/getTierTickspeedAutobuyerMilestone) is met by state.purge.count —
-// called from purgeGame right after count is incremented. Never revokes an
-// already-unlocked tier and returns the same state reference if nothing newly qualifies, matching
-// every other engine function's no-op convention — safe to call as often as needed since
-// purge.count only ever grows.
-export const applyAutobuyerMilestones = state => {
-  const count = clampNonNegative(state.purge?.count ?? 0)
-  let changed = false
-  const nextAutobuyers = { ...state.autobuyers }
-  const nextTierTickspeedAutobuyer = { ...state.tierTickspeedAutobuyer }
-  TIER_DEFINITIONS.forEach(tier => {
-    if ((nextAutobuyers[tier.id] ?? null) === null && count >= getAutobuyerUnlockMilestone(tier.id)) {
-      nextAutobuyers[tier.id] = 1
-      changed = true
-    }
-    if (!nextTierTickspeedAutobuyer[tier.id] && count >= getTierTickspeedAutobuyerMilestone(tier.id)) {
-      nextTierTickspeedAutobuyer[tier.id] = true
-      changed = true
-    }
-  })
-  const globals = {}
-  if (!state.autoGlobalTickspeed && count >= GLOBAL_AUTOMATION_UNLOCK_PURGES.speedUp) globals.autoGlobalTickspeed = true
-  if (!state.autoXpTickspeed && count >= GLOBAL_AUTOMATION_UNLOCK_PURGES.restage) globals.autoXpTickspeed = true
-  if (!state.autoScaleUp && count >= GLOBAL_AUTOMATION_UNLOCK_PURGES.scaleUp) globals.autoScaleUp = true
-  if (!state.autoOverclock && count >= GLOBAL_AUTOMATION_UNLOCK_PURGES.overclock) globals.autoOverclock = true
-  if ((state.autoPurge ?? null) === null && count >= GLOBAL_AUTOMATION_UNLOCK_PURGES.purge) globals.autoPurge = 1
-  if (!changed && Object.keys(globals).length === 0) return state
-  return { ...state, ...globals, autobuyers: nextAutobuyers, tierTickspeedAutobuyer: nextTierTickspeedAutobuyer }
-}
 
 // The speed multiplier from a tier's tickspeed multiplier level: level 1 (the free baseline every
 // tier starts at) is ×1 — no bonus — and each level after that speeds up this tier's own delivery
@@ -3350,58 +3300,6 @@ const rewardFoundrySpeedPractice = (state, poolIndex, from, to, capacity, speed,
     return bumpAchievementCounter(state, 'foundryHandoff', 1, 'max')
   }
   return state
-}
-
-// The 125 series (1, 2, 4 … 64, 125, 250, 500, 1000 …) is what Bitrate upgrades cost: the SI-clean
-// counterpart of the binary Bitrate basis (getSiCleanEquivalentBits). Capacity itself is a ×10 ladder.
-//
-// getNextSiDoubledValue(bits) — the next term in the sequence 1,2,4,8,...,64,125,250,...: doubles
-// normally except once per decade of ten doublings, where a value's mantissa (after stripping
-// factors of 1000) lands on exactly 64 — there it goes to 125 instead of 128, landing back on a
-// round SI figure a step earlier than a raw ×2 would.
-export const getNextSiDoubledValue = bits => {
-  const bytes = bits / BITS_PER_BYTE
-  let mantissa = bytes
-  let power = 1
-  while (mantissa >= 1000 && mantissa % 1000 === 0) {
-    mantissa /= 1000
-    power *= 1000
-  }
-  const nextBytes = mantissa === 64 ? 125 * power : bytes * 2
-  return nextBytes * BITS_PER_BYTE
-}
-
-// Finds N = round(log2(rawBits / BITS_PER_BYTE)) — how many doublings-from-1-Byte rawBits sits at —
-// then returns the SI-clean switchover sequence's own value at that same step, in CLOSED FORM
-// rather than by iterating getNextSiDoubledValue N times: the sequence factors exactly into
-// `SI_CLEAN_LOCAL_SEQUENCE[N % 10] * 1000 ** floor(N / 10)`, since every 10 doublings compounds to
-// exactly ×1000 and the 64→125 deviation always lands at local position 7 within each decade
-// (verify: N=10 → 1000, N=20 → 1,000,000, matching getStoragePoolMemoryBounds' own pool-boundary
-// values). Iterating getNextSiDoubledValue instead would compound floating-point imprecision at
-// very large N — its own mantissa-stripping `% 1000 === 0` check becomes unreliable well past
-// Number.MAX_SAFE_INTEGER (reachable within a single Era: pool 8's own boundary sits at N=90),
-// silently picking the wrong decade multiplier and breaking the "no drift at a pool boundary"
-// property this whole mechanic depends on. A ROUNDED log2 (not a discrete doubling search) is used
-// to find N so that a raw value carrying tiny floating-point drift (from many chained
-// multiplications/divisions across purchases, Compute Boosts, prestige bonuses, etc.) still lands
-// on the doubling step it was mathematically meant to be. Non-finite input (should never occur via
-// any live code path, but cheap to guard) returns 0 rather than propagating NaN/Infinity; values
-// below 1 Byte pass through unchanged — Bytes-vs-bits doesn't meaningfully distinguish "SI-clean"
-// from "binary" below that scale, and the game's own bit-scale displays never do either.
-const SI_CLEAN_LOCAL_SEQUENCE = [1, 2, 4, 8, 16, 32, 64, 125, 250, 500]
-const getSiCleanEquivalentBits = rawBits => {
-  if (!Number.isFinite(rawBits)) return 0
-  if (rawBits < BITS_PER_BYTE) return Math.max(0, rawBits)
-  const steps = Math.max(0, Math.round(Math.log2(rawBits / BITS_PER_BYTE)))
-  const cleanBytes = SI_CLEAN_LOCAL_SEQUENCE[steps % 10] * (1000 ** Math.floor(steps / 10))
-  return cleanBytes * BITS_PER_BYTE
-}
-
-// The nearest power-of-two Bytes: the series data rates follow (…, 64, 128, 256, 512 B/s, 1 KiB/s …).
-const getBinaryCleanEquivalentBits = rawBits => {
-  if (!Number.isFinite(rawBits)) return 0
-  if (rawBits < BITS_PER_BYTE) return Math.max(0, rawBits)
-  return BITS_PER_BYTE * 2 ** Math.round(Math.log2(rawBits / BITS_PER_BYTE))
 }
 
 // The power of ten a Data Stream Capacity has reached (1 KB, 10 KB, 100 KB …), which each pool's own Capacity follows.
@@ -6610,156 +6508,14 @@ export const buyTickspeedMultiplier = tierId => state => {
 // upgraded; each upgrade level multiplies it by AUTOBUYER_INTERVAL_MULTIPLIER (0.9), floored at
 // AUTOBUYER_MIN_INTERVAL_SECONDS (10 ms). Autobuyer-only — unrelated to tier tickspeed (production)
 // and to manual buying.
-export const getAutobuyerBaseIntervalSeconds = tierId =>
-  AUTOBUYER_BASE_INTERVAL_SECONDS * ((TIER_INDEX_BY_ID[tierId] ?? 0) + 1)
-
-export const getAutobuyerIntervalMaxLevel = tierId =>
-  Math.max(0, Math.ceil(Math.log(AUTOBUYER_MIN_INTERVAL_SECONDS / getAutobuyerBaseIntervalSeconds(tierId)) / Math.log(AUTOBUYER_INTERVAL_MULTIPLIER)))
-
-export const getAutobuyerIntervalSecondsAtLevel = (tierId, level) =>
-  Math.max(AUTOBUYER_MIN_INTERVAL_SECONDS, getAutobuyerBaseIntervalSeconds(tierId) * AUTOBUYER_INTERVAL_MULTIPLIER ** level)
-
-export const getPurchasedAutobuyerIntervalSeconds = (state, tierId) =>
-  getAutobuyerIntervalSecondsAtLevel(tierId, state.autobuyerIntervalLevels?.[tierId] ?? 0)
-
-export const getAutobuyerIntervalSeconds = (state, tierId) =>
-  Math.max(AUTOBUYER_MIN_INTERVAL_SECONDS, getPurchasedAutobuyerIntervalSeconds(state, tierId) * getAchievementEffect(state, 'tierAutobuyerInterval'))
-
-// Speed upgrades continue past the interval floor (getAutobuyerIntervalMaxLevel): each extra level doubles
-// the whole levels one autobuyer attempt may buy — 1 at/below the floor, then 2, 4, 8, … (see
-// AUTOBUYER_BULK_MAX_EXTRA_LEVELS). Only an upper limit: an attempt buys as many as are affordable.
-export const getAutobuyerBulkExtraLevels = (state, tierId) =>
-  Math.min(
-    AUTOBUYER_BULK_MAX_EXTRA_LEVELS,
-    Math.max(0, (state.autobuyerIntervalLevels?.[tierId] ?? 0) - getAutobuyerIntervalMaxLevel(tierId)),
-  )
-export const getAutobuyerBulkLevels = (state, tierId) => 2 ** getAutobuyerBulkExtraLevels(state, tierId)
-
-// Highest speed-upgrade level for a tier autobuyer: the interval floor plus the bulk-doubling levels.
-export const getAutobuyerSpeedUpgradeMaxLevel = tierId => getAutobuyerIntervalMaxLevel(tierId) + AUTOBUYER_BULK_MAX_EXTRA_LEVELS
-
-// Shared PP-chain multiplier: 1, doubling per level on the SI-clean ladder (…64 → 125 instead of
-// 128, ×1000 per ten levels). Each chain scales it by its own base cost.
-export const getSiCleanDoublingFactor = level =>
-  SI_CLEAN_LOCAL_SEQUENCE[level % 10] * (1000 ** Math.floor(level / 10))
-
-// Cost on the clean 1,2,4,8,16,32,64,125,250,500 series (×1000 per ten). `base` is a series rung times a
-// power of ten (8, 16 … 64; 10 → 10,20,…,640,1250; 100 → 100,200,…,6400,12500), so the changeover to
-// 125 happens at 1250 / 12500 for the 10× / 100× variants and every cost stays clean.
-const siCleanSeriesCost = (base, level) => {
-  let scale = 1
-  let start = SI_CLEAN_LOCAL_SEQUENCE.indexOf(base)
-  while (start === -1 && scale < base) {
-    scale *= 10
-    start = SI_CLEAN_LOCAL_SEQUENCE.indexOf(base / scale)
-  }
-  if (start === -1) throw new Error(`siCleanSeriesCost: base ${base} is not a series rung × 10^k`)
-  return scale * getSiCleanDoublingFactor(start + level)
-}
-
-// Tier autobuyer speed: tier number × AUTOBUYER_INTERVAL_UPGRADE_BASE_COST (10, 20, 30 … PP) × the doubling ladder.
-export const getAutobuyerIntervalUpgradeCost = (level, tierId = TIER_DEFINITIONS[0].id) =>
-  ((TIER_INDEX_BY_ID[tierId] ?? 0) + 1) * siCleanSeriesCost(AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, level)
-
 // Require an actual interval reduction. Bulk-only purchases past the floor, reloads, and toggles do not count.
 const markFastAutobuyerUpgrade = (state, previousInterval, nextInterval) =>
   nextInterval <= 0.1 && nextInterval < previousInterval
     ? bumpAchievementCounter(state, 'fastAutobuyerUpgrade', 1, 'max')
     : state
 
-export const buyAutobuyerIntervalUpgrade = tierId => state => {
-  if (isProductionFrozen(state)) return state
-  if (isSpeedUpgradeChallengeGated(state, 'tierAutobuyer', tierId)) return state
-  if (!TIER_BY_ID[tierId]) return state
-  if (state.autobuyers[tierId] == null) return state
-  const level = state.autobuyerIntervalLevels?.[tierId] ?? 0
-  if (level >= getAutobuyerSpeedUpgradeMaxLevel(tierId)) return state
-  const cost = getAutobuyerIntervalUpgradeCost(level, tierId)
-  if (clampNonNegative(state.purge.points) < cost) return state
-
-  const latched = latchComputeFlopsPageUnlocked(state)
-  const next = {
-    ...latched,
-    purge: { ...latched.purge, points: latched.purge.points - cost },
-    autobuyerIntervalLevels: { ...latched.autobuyerIntervalLevels, [tierId]: level + 1 },
-  }
-  return markFastAutobuyerUpgrade(next, getPurchasedAutobuyerIntervalSeconds(state, tierId), getPurchasedAutobuyerIntervalSeconds(next, tierId))
-}
-
-const getIntervalMaxLevelForBase = baseSeconds =>
-  Math.max(0, Math.ceil(Math.log(AUTOBUYER_MIN_INTERVAL_SECONDS / baseSeconds) / Math.log(AUTOBUYER_INTERVAL_MULTIPLIER)))
-
-// Global automation interval chains (speedUp / scaleUp / restage / overclock / purge): AUTOMATION_INTERVAL_CONFIG.
-export const getAutomationIntervalMaxLevel = key => getIntervalMaxLevelForBase(AUTOMATION_INTERVAL_CONFIG[key].baseSeconds)
-export const getPurchasedAutomationIntervalSeconds = (state, key) =>
-  Math.max(
-    AUTOBUYER_MIN_INTERVAL_SECONDS,
-    AUTOMATION_INTERVAL_CONFIG[key].baseSeconds * AUTOBUYER_INTERVAL_MULTIPLIER ** (state.automationIntervalLevels?.[key] ?? 0),
-  )
-export const getAutomationIntervalSeconds = (state, key) =>
-  Math.max(AUTOBUYER_MIN_INTERVAL_SECONDS, getPurchasedAutomationIntervalSeconds(state, key) * getAchievementEffect(state, 'globalAutomationInterval'))
-export const getAutomationIntervalUpgradeCost = (key, level) =>
-  siCleanSeriesCost(AUTOMATION_INTERVAL_CONFIG[key].baseCost, level)
-
-// The automation each chain speeds up must already be unlocked.
-const isAutomationIntervalChainAvailable = (state, key) => {
-  if (key === 'speedUp') return Boolean(state.autoGlobalTickspeed)
-  if (key === 'scaleUp') return Boolean(state.autoScaleUp)
-  if (key === 'restage') return Boolean(state.autoXpTickspeed)
-  if (key === 'overclock') return Boolean(state.autoOverclock)
-  if (key === 'purge') return (state.autoPurge ?? null) !== null
-  return false
-}
-export const isAutomationIntervalChainUnlocked = isAutomationIntervalChainAvailable
-
-export const buyAutomationIntervalUpgrade = key => state => {
-  if (!AUTOMATION_INTERVAL_CONFIG[key]) return state
-  if (isProductionFrozen(state)) return state
-  if (isSpeedUpgradeChallengeGated(state, 'global', key)) return state
-  if (!isAutomationIntervalChainAvailable(state, key)) return state
-  const level = state.automationIntervalLevels?.[key] ?? 0
-  if (level >= getAutomationIntervalMaxLevel(key)) return state
-  const cost = getAutomationIntervalUpgradeCost(key, level)
-  if (clampNonNegative(state.purge.points) < cost) return state
-
-  const latched = latchComputeFlopsPageUnlocked(state)
-  const next = {
-    ...latched,
-    purge: { ...latched.purge, points: latched.purge.points - cost },
-    automationIntervalLevels: { ...latched.automationIntervalLevels, [key]: level + 1 },
-  }
-  if (key !== 'speedUp') return next // Reset automations are not autobuyers.
-  return markFastAutobuyerUpgrade(next, getPurchasedAutomationIntervalSeconds(state, key), getPurchasedAutomationIntervalSeconds(next, key))
-}
-
-// Per-tier tickspeed autobuyer chain: TIER_TICKSPEED_INTERVAL_CONFIG.
-export const getTierTickspeedIntervalMaxLevel = () => getIntervalMaxLevelForBase(TIER_TICKSPEED_INTERVAL_CONFIG.baseSeconds)
-export const getTierTickspeedIntervalSeconds = (state, tierId) =>
-  Math.max(
-    AUTOBUYER_MIN_INTERVAL_SECONDS,
-    TIER_TICKSPEED_INTERVAL_CONFIG.baseSeconds * AUTOBUYER_INTERVAL_MULTIPLIER ** (state.tierTickspeedIntervalLevels?.[tierId] ?? 0),
-  )
-export const getTierTickspeedIntervalUpgradeCost = (level, tierId = TIER_DEFINITIONS[0].id) =>
-  ((TIER_INDEX_BY_ID[tierId] ?? 0) + 1) * siCleanSeriesCost(TIER_TICKSPEED_INTERVAL_CONFIG.baseCost, level)
-
-export const buyTierTickspeedIntervalUpgrade = tierId => state => {
-  if (isProductionFrozen(state)) return state
-  if (isSpeedUpgradeChallengeGated(state, 'tierTickspeed', tierId)) return state
-  if (!TIER_BY_ID[tierId]) return state
-  if (!state.tierTickspeedAutobuyer?.[tierId]) return state
-  const level = state.tierTickspeedIntervalLevels?.[tierId] ?? 0
-  if (level >= getTierTickspeedIntervalMaxLevel()) return state
-  const cost = getTierTickspeedIntervalUpgradeCost(level, tierId)
-  if (clampNonNegative(state.purge.points) < cost) return state
-
-  const latched = latchComputeFlopsPageUnlocked(state)
-  const next = {
-    ...latched,
-    purge: { ...latched.purge, points: latched.purge.points - cost },
-    tierTickspeedIntervalLevels: { ...latched.tierTickspeedIntervalLevels, [tierId]: level + 1 },
-  }
-  return markFastAutobuyerUpgrade(next, getTierTickspeedIntervalSeconds(state, tierId), getTierTickspeedIntervalSeconds(next, tierId))
-}
+const { getAutobuyerIntervalSeconds, buyAutobuyerIntervalUpgrade, getAutomationIntervalSeconds, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade } = createAutomationIntervalMechanics({ getAchievementEffect, isProductionFrozen, markFastAutobuyerUpgrade })
+export { getAutobuyerIntervalSeconds, buyAutobuyerIntervalUpgrade, getAutomationIntervalSeconds, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade }
 
 // Auto-charge pause preference (permanent, one switch for every Power boundary) — see computeAutoChargeEnabled.
 export const setComputeAutoChargeEnabled = enabled => state => ({ ...state, computeAutoChargeEnabled: !!enabled })

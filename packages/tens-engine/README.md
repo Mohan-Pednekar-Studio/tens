@@ -177,3 +177,17 @@ registry, player state shape, formula, UI, provider or activation policy
 changes. Golden cases from exact reviewed source
 `474ac5b25320bbd254c0a1646bd288072798b621` include unearned, earned and
 isolated-run effects, all three presets, old saves and concurrent lanes.
+
+## Automation unlock, rate and interval-purchase contracts
+
+`./automation/interval-rules` owns shared PP interval/bulk/milestone constants;
+`./automation/interval-mechanics` owns automatic unlocks, purchased-rate and cost
+calculations; `./numeric/si-clean-series` owns the exact shared 125-series math
+used by the Foundry and the PP ladders. `./automation/interval-purchases` binds
+explicit existing app callbacks for earned-rate adjustment, production freeze
+and the fast-autobuyer achievement. Existing Challenge gating and Flops reveal
+latching use the same package functions. Free Purge-milestone unlocks, all
+three PP-funded upgrades and bulk-only no-achievement behavior are preserved.
+No clock, provider, gameplay, UI, or save-shape change. Golden cases were
+derived from the exact source of the preceding Power Boost overlay while
+holding all existing app functions unchanged.
