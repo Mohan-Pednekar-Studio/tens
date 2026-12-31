@@ -20,22 +20,24 @@ Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-sign
 - `yarn build:capacitor` sets `CAPACITOR=1` so Vite uses `base: './'` and omits `VitePWA` — a
   Workbox SW under Capacitor's origin is redundant/harmful; `yarn build` for Pages is unchanged.
   Then `cap sync` (or `yarn cap:android`/`yarn cap:ios`) copies `dist/` into both projects.
-- Classic is the compact default, including web and older iOS. On supported iOS 26+, Settings →
-  Navigation style can opt into real Liquid Glass, hosting Apple's `UITabBarController` over the
-  Capacitor WebView. The bridge reports actual OS capability; unsupported or unavailable native
-  rendering safely uses Classic, and the wide rail is unchanged. The saved device preference is
-  separate from gameplay and cloud slots. UIKit owns selection and reports reselects; React owns
-  pages and subtabs, which stay mounted when switching style.
+- Compact iOS game groups automatically use Apple's `UITabBarController` over the Capacitor
+  WebView: real Liquid Glass on iOS 26+, standard native tab controls on iOS 18–25.
+  There is no navigation style selector; the old device preference is ignored, not migrated into
+  gameplay or cloud slots. UIKit owns selection and reports reselects; React owns pages and
+  subtabs. Web, Android, wide adaptive rails, utility routes with no selected game group, and
+  missing/failed bridges retain accessible HTML controls. A native wide/sidebar and utility
+  host is separate work, not a claim of native rendering in these layouts.
+  Native takeover requires a finite measured tab bar and any present accessory within the actual
+  WebView/overlay host. Missing, clipped or invalid geometry keeps or restores the HTML controls.
   The bridge sends each group’s fixed name and ID, without a screen ID override for its symbol.
   The compact order is Systems, Firmware, Challenges, Progress, Arena, limited to revealed groups.
   Systems contains Foundry, Power, Factory, Compute, Hyperscale. Native Power retains the tier-card
   meters and controls without duplicating them in Foundry. Firmware contains its swipeable upgrade
   screens; Challenges contains Factory Challenges and solo Sprints, and Arena contains Min It.
   Settings and Manual are direct utility controls; Dev Mode stays internal-only.
-  The UIKit controller keeps ordinary native tabs on supported OS versions. Actual iOS 27
-  prominent treatment requires migrating from view-controller tabs to identified UITab objects
-  via the SDK and verifying its delegate and layout on a signed build; the web Arena emphasis
-  does not substitute a fake native search tab.
+  Only the Arena group uses the real iOS 27 prominent identifier through identified UITab objects;
+  older iOS uses ordinary native tabs and web/rails emphasize Arena within the existing layout.
+  No fake native search tab. Native signed layout and hit-target proof is separate from Linux tests.
   Only the selected tab uses the active light/dark theme’s accent; the Dark Web remains violet.
   The native bridge reports UIKit’s actual tab-bar edge in the WebView, including the safe area
   and a four-point touch clearance. The Factory Purge meter sits just above that edge, not above
@@ -266,4 +268,4 @@ and [ruleset and queue setup](https://developer.apple.com/documentation/gamekit/
 
 ### Contextual navigation accessory (internal Alpha)
 
-The same read-only navigation snapshot carries at most one accessory. On iOS 26+ Liquid Glass, UIKit owns its `UITabAccessory(contentView:)` placement and touch area. The bridge reports the topmost actual tab/accessory frame to the WebView, keeping gameplay controls reachable. Classic/wide use a compact game-owned button instead. The overlay refuses navigation while a dialog is open, and React rejects stale cue IDs before navigating directly. Device-local Classic remains default; public Beta/production do not include the feature. Native device rendering and touch behavior are verified separately from Linux source/browser tests.
+The same read-only navigation snapshot carries at most one accessory. On iOS 26+ Liquid Glass, UIKit owns its `UITabAccessory(contentView:)` placement and touch area. The bridge reports the topmost actual tab/accessory frame to the WebView, keeping gameplay controls reachable. On older iOS the same action is a standard native 44pt button above the real tab bar; wide, utility and HTML fallback surfaces use the compact game-owned button. The overlay refuses navigation while a dialog is open, and React rejects stale cue IDs before navigating directly. Public Beta/production do not include the accessory feature. Native device rendering and touch behavior are verified separately from Linux source/browser tests.

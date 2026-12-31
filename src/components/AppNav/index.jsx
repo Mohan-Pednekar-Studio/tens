@@ -299,20 +299,28 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
   const [visible, setVisible] = useState(false)
   const [clearance, setClearance] = useState(null)
   const nativeBridgeAvailable = Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
-  // A utility route has no active game group. Keep the game-owned Classic
-  // fallback there even with Liquid Glass selected; never ask UIKit to
-  // represent a populated tab controller with no selected controller.
+  // Utility routes have no active game group. Keep their accessible HTML
+  // navigation until there is a genuine native utility host; never ask UIKit
+  // to represent a populated tab controller with no selected controller.
   const available = enabled && nativeBridgeAvailable && navigation.items.filter(item => item.active).length === 1
-  const onNativeLayout = useEffectEvent(({ bottomClearance }) => {
-    if (available && visible && validNativeClearance(bottomClearance)) setClearance(bottomClearance)
+  const onNativeLayout = useEffectEvent(({ bottomClearance, available: nativeAvailable }) => {
+    if (!available || !visible) return
+    if (nativeAvailable === false) {
+      // UIKit explicitly revoked measurement after a layout change.
+      setVisible(false)
+      setClearance(null)
+      NativeAppNav.hide().catch(() => {})
+    } else if (validNativeClearance(bottomClearance)) {
+      setClearance(bottomClearance)
+    }
   })
   const onNativeSelect = useEffectEvent(({ id }) => { if (available && visible) onSelect(id) })
   const snapshot = available ? JSON.stringify(navigation) : null
 
   useLayoutEffect(() => {
     if (!available) {
-      // A prior native display or late reply must not hide Classic on the next
-      // opt-in, nor reserve native safe-area clearance when using the rail.
+      // A prior native display or late reply must not hide the fallback
+      // controls or reserve native safe-area clearance when using the rail.
       setVisible(false)
       setClearance(null)
       // Also clear an overlay retained by the host across a WebView reload.
@@ -349,17 +357,24 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
         setClearance(null)
       }
       const rendering = blocked ? NativeAppNav.hide() : NativeAppNav.render({ snapshot })
+      const fallBack = () => {
+        if (disposed || ticket !== generation) return
+        setVisible(false)
+        setClearance(null)
+        // A bad reply from an older bridge must not conceal HTML behind a
+        // retained native overlay. Never send a hide for a superseded ticket.
+        if (!blocked) NativeAppNav.hide().catch(() => {})
+      }
       rendering.then(result => {
-        if (!disposed && ticket === generation) {
-          if (!blocked && validNativeClearance(result?.bottomClearance)) setClearance(result.bottomClearance)
-          setVisible(!blocked)
+        if (disposed || ticket !== generation) return
+        if (blocked) return
+        if (!validNativeClearance(result?.bottomClearance)) {
+          fallBack()
+          return
         }
-      }).catch(() => {
-        if (!disposed && ticket === generation) {
-          setVisible(false)
-          setClearance(null)
-        }
-      })
+        setClearance(result.bottomClearance)
+        setVisible(true)
+      }).catch(fallBack)
     }
 
     sync()
@@ -394,7 +409,6 @@ const AppNav = ({
   onNavigate,
   onUtilityNavigate = onNavigate,
   rail = false,
-  navigationStyle = 'classic',
   railSide = 'left',
   railLabels = true,
   showTiers = true,
@@ -482,14 +496,13 @@ const AppNav = ({
     const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
       .find(item => item.dataset.navId === id)
     button?.click()
-  }, !rail && navigationStyle === 'liquidGlass')
+  }, !rail)
 
   useLayoutEffect(() => {
     if (rail || !onClearanceChange) return undefined
-    if (nativeVisible) {
-      // UIKit reports the edge relative to the WebView, including its safe area.
-      // The conservative host clearance is only for a legacy or unlaid-out bridge.
-      onClearanceChange(nativeClearance == null ? `calc(${cue ? 136 : 74}px + env(safe-area-inset-bottom))` : `${nativeClearance}px`)
+    if (nativeVisible && validNativeClearance(nativeClearance)) {
+      // UIKit reports the actual measured edge relative to the WebView.
+      onClearanceChange(`${nativeClearance}px`)
       return undefined
     }
     const element = bar.current
@@ -532,7 +545,7 @@ const AppNav = ({
       data-grouped={groups ? '' : undefined}
       $nativeVisible={!rail && nativeVisible}
       aria-label="main navigation"
-      data-navigation-style="classic"
+      data-navigation-surface="html-fallback"
       data-platform={Capacitor.getPlatform()}
       data-rail={rail ? (railLabels ? 'labels' : 'icons') : undefined}
       data-rail-side={rail ? railSide : undefined}
