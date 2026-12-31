@@ -1,17 +1,17 @@
-# Graph Report - tens-next-slice-1905  (2026-12-31)
+# Graph Report - tens-bitrate-overflow-1906  (2026-12-31)
 
 ## Corpus Check
-- 750 files · ~1,348,285 words
+- 750 files · ~1,348,427 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 38 file(s) not represented in the graph (top: (none) 13, .xml 9, .xcscheme 3)
 
 ## Summary
-- 10807 nodes · 39509 edges · 426 communities (357 shown, 69 thin omitted)
+- 10807 nodes · 39512 edges · 426 communities (357 shown, 69 thin omitted)
 - Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 4116 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1a36b39e`
+- Built from commit: `2b6abc60`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
