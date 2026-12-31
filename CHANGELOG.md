@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Subsequent iPhone and iPad native builds require iOS/iPadOS 26.0; existing signed builds are unchanged.
 - Compact iOS game navigation now uses the native Liquid Glass tab bar automatically; the separate Classic navigation setting is retired. Wide and utility navigation, web and Android retain accessible working controls.
+- Native iOS navigation uses larger original full-colour game icons with a more vivid selected appearance; Increase Contrast retains the existing accessible symbols.
 - Arena uses the system’s separate prominent tab on iOS 27 Liquid Glass; HTML fallback and wide navigation give it its own pill. iOS 26 keeps ordinary native tab selection.
 - The TENS website keeps its landing page at `/`, explains browser and installed web app play at `/web/`, and opens the game at `/play/`. Existing browser progress stays on the same origin, and old installed shortcuts still reach the game. Platform pages also explain iOS beta, Android and Apple Watch availability.
 - Settings and help now sit in each screen's title row on phones, giving the game that row of space back. Screens with their own "?" open the Manual from inside it, and in test builds Dev Mode is reached from Settings.
