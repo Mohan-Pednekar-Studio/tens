@@ -1,3 +1,5 @@
+import { getScaleUpTunedBase, getOverclockTunedBase, getScaleUpMultiplier, getScaleUpTargetTier, getScaleUpRequirement, getOverclockLevel, getOverclockMultiplier, advanceScaleUpProgress, createScaleOverclockMechanics } from '../../packages/tens-engine/src/economy/scaleOverclock.js'
+export { getScaleUpTunedBase, getOverclockTunedBase, getScaleUpMultiplier, getScaleUpTargetTier, getScaleUpRequirement, getOverclockLevel, getOverclockMultiplier } from '../../packages/tens-engine/src/economy/scaleOverclock.js'
 import { getNextIntroCapacity, snapCapacityBits, getStoragePoolCount, getPoolIndexForDiskSize, getPoolCapacityUnlockThresholdBits, getByteDecade, getStoragePoolSizes, getDecadePowerEquivalentBits, getStoragePoolCapacityAtRawCapacity } from '../../packages/tens-engine/src/storage/foundryCapacity.js'
 export { getNextIntroCapacity, snapCapacityBits, getStoragePoolCount, getPoolIndexForDiskSize, getPoolCapacityUnlockThresholdBits } from '../../packages/tens-engine/src/storage/foundryCapacity.js'
 import { getCompactedPoolCount, getReclamationLevel, getUnlockedDiskSteps, getDataStreamSpeedExponent, getDataStreamSpeedBytesPerSecond, isBitrateSyncedToCapacity, getMaxSpeedBasisBits, getMaxUpgradeSpeedBasisBits, snapBitrateBasisBits, getSpeedBasisBits, getBitrateGainBits, getIntroProductionRate, getSpeedUpgradeCostBits, getNextSpeedBasisBits } from '../../packages/tens-engine/src/storage/foundryBitrate.js'
@@ -24,7 +26,7 @@ import { isComputeEntityAutoMergeUnlocked, getComputeEntityFieldRoom, tickComput
 export { isComputeEntityAutoMergeUnlocked, getComputeFieldEffectiveCap, getComputeEntityFieldRoom, getComputeReserveHeld, getComputeChargeSeconds, isComputeCharging, getComputeChargeTransfers, isComputeChargeAvailable, startComputeCharge, tickComputeCharges, getChargerUnlockProgress, mergeComputeCoresIntoNode, mergeComputeNodesIntoCluster, mergeComputeClustersIntoNetwork, mergeComputeNetworksIntoGrid, mergeComputeGridsIntoFabric, mergeComputeFabricsIntoCloud, mergeComputeCloudsIntoDatacenter, mergeComputeDatacentersIntoSupercomputer, mergeComputeSupercomputersIntoMegacomputer, isComputeMergeStartAvailableAtBoundary, enableAutoMergeCoresIntoNode, isAutoMergeCoresIntoNodeUnlockAvailable, startComputeCoresMerge, isComputeCoresMergeStartAvailable, enableAutoMergeNodesIntoCluster, isAutoMergeNodesIntoClusterUnlockAvailable, startComputeNodesMerge, isComputeNodesMergeStartAvailable, enableAutoMergeClustersIntoNetwork, isAutoMergeClustersIntoNetworkUnlockAvailable, startComputeClustersMerge, isComputeClustersMergeStartAvailable, enableAutoMergeNetworksIntoGrid, isAutoMergeNetworksIntoGridUnlockAvailable, startComputeNetworksMerge, isComputeNetworksMergeStartAvailable, enableAutoMergeGridsIntoFabric, isAutoMergeGridsIntoFabricUnlockAvailable, startComputeGridsMerge, isComputeGridsMergeStartAvailable, enableAutoMergeFabricsIntoCloud, isAutoMergeFabricsIntoCloudUnlockAvailable, startComputeFabricsMerge, isComputeFabricsMergeStartAvailable, enableAutoMergeCloudsIntoDatacenter, isAutoMergeCloudsIntoDatacenterUnlockAvailable, startComputeCloudsMerge, isComputeCloudsMergeStartAvailable, enableAutoMergeDatacentersIntoSupercomputer, isAutoMergeDatacentersIntoSupercomputerUnlockAvailable, startComputeDatacentersMerge, isComputeDatacentersMergeStartAvailable, enableAutoMergeSupercomputersIntoMegacomputer, isAutoMergeSupercomputersIntoMegacomputerUnlockAvailable, startComputeSupercomputersMerge, isComputeSupercomputersMergeStartAvailable } from '../../packages/tens-engine/src/compute/mergeTransitions.js'
 import { getAchievementEffect, getTierAchievementOutputMultiplier, getTierAchievementDeliveryMultiplier } from './engine/achievementEffects.js'
 export { getAchievementEffect, getTierAchievementOutputMultiplier, getTierAchievementDeliveryMultiplier } from './engine/achievementEffects.js'
-import { getFactoryTuningCost, getFactoryTuningLevel, normalizeFactoryTuning, normalizeFactoryTuningLevel } from './factoryTuning.js'
+import { getFactoryTuningCost, getFactoryTuningLevel, normalizeFactoryTuning } from './factoryTuning.js'
 import { ACHIEVEMENT_BY_ID, STORAGE_POOLS_ACHIEVEMENT_ID } from './layers.js'
 import { recordPrestige, validRunSeconds } from './prestigeHistory.js'
 import { recordReset } from './resetTrends.js'
@@ -35,7 +37,7 @@ import {
 } from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
 export { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
-import { AUTOBUYER_JUMP_START_COST, PURGE_DIVIDEND_UNLOCK_PURGES, SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, MOORES_LAW_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, DEFAULT_COMPUTE_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_TIER_COUNT, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_BITRATE_BASIS_STEP, FIRST_RUN_PRODUCTION_MULTIPLIER, INTRO_CAPACITY_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_UNIT_STEP, SPEED_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_FAST_SCALE_UP_CAP, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, PREMIUM_TIER_COST_MULTIPLIER, ADDRESS_SPACE_TIER_COUNT, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, NOISY_NEIGHBOUR_PERIOD_STEP, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS } from './layers.js'
+import { AUTOBUYER_JUMP_START_COST, PURGE_DIVIDEND_UNLOCK_PURGES, SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, MOORES_LAW_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, DEFAULT_COMPUTE_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_TIER_COUNT, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_BITRATE_BASIS_STEP, FIRST_RUN_PRODUCTION_MULTIPLIER, INTRO_CAPACITY_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_UNIT_STEP, SPEED_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_FAST_SCALE_UP_CAP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, PREMIUM_TIER_COST_MULTIPLIER, ADDRESS_SPACE_TIER_COUNT, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, NOISY_NEIGHBOUR_PERIOD_STEP, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS } from './layers.js'
 import { clampNonNegative } from './engine/core.js'
 import { formatAmount } from './engine/format.js'
 export { formatAmount, formatCurrency, formatBytes, formatMoneyBalance } from './engine/format.js'
@@ -802,11 +804,6 @@ export const buyFactoryTuning = key => state => {
   }
 }
 
-export const getScaleUpTunedBase = level => SCALE_UP_MULTIPLIER_BASE + 0.5 * normalizeFactoryTuningLevel('scaleUp', level)
-// Price steps add 1% to the bonus each time. Integer hundredths keep the purchased cap exact.
-export const getOverclockTunedBase = level =>
-  (Math.round((1 + OVERCLOCK_MULTIPLIER_STEP) * 100) + normalizeFactoryTuningLevel('overclock', level)) / 100
-
 export const SCALE_UP_HEAD_START_MAX = 10
 export const getScaleUpHeadStartLevel = state =>
   Math.min(SCALE_UP_HEAD_START_MAX, Math.floor(clampNonNegative(state?.scaleUpHeadStartLevel ?? 0)))
@@ -1349,78 +1346,8 @@ export const getPurchaseMilestoneMultiplier = (level, base = PURCHASE_MILESTONE_
   return base ** regularBlocks * PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE ** megaBlocks
 }
 
-// The unconditional production-speed multiplier from Scale Up activations (see scaleUpGame):
-// SCALE_UP_MULTIPLIER_BASE raised to scaleUpCount, so each activation doubles it (1x, 2x, 4x,
-// 8x, …). the separate Purge Speed Bonus grows linearly once bought; this
-// applies automatically as soon as scaleUpCount > 0.
-export const getScaleUpMultiplier = (scaleUpCount, tuning = 0) =>
-  getScaleUpTunedBase(tuning) ** clampNonNegative(scaleUpCount)
-
-export const getTierScaleUpMultiplier = (state, tierId) => {
-  if (hasChallengeEffect(state, 'scaleUpNoDoubling') || getChallengeEffectTier(state, 'singleInstance') === tierId) return 1
-  const count = state.scaleUpTierCounts?.[tierId] ?? state.scaleUpCount ?? 0
-  const earnedBonus = count > 0 ? getAchievementEffect(state, 'scaledTierProduction') : 1
-  return getScaleUpMultiplier(count, effectiveFactoryTuning(state, 'scaleUp')) ** getChallengeLever(state, 'scaleUpPower', 1) * earnedBonus
-}
-
-// The index (see state.scaleUpTargetTierIndex) clamped into TIER_DEFINITIONS' actual bounds —
-// scaleUpTargetTierIndex itself is deliberately allowed to climb past the last tier (see its own
-// comment in createInitialGameState), so this is the one place that clamp is applied.
-const getClampedScaleUpTargetTierIndex = state =>
-  Math.min(clampNonNegative(state.scaleUpTargetTierIndex ?? 0), getEffectiveTierCount(state) - 1)
-
-// The tier Scale Up's own requirement (see getScaleUpRequirement below) is currently measured
-// against: state.scaleUpTargetTierIndex directly, clamped to the last tier once reached (there's no
-// tier past it to keep targeting). Successful earlier Scale Up claims record each target before it
-// becomes current; ordinary predecessor progress alone never records a first-time tier.
-export const getScaleUpTargetTier = state => TIER_DEFINITIONS[getClampedScaleUpTargetTierIndex(state)]
-
-// Scale Up's requirement, in COMPLETED levels (purchaseLevels - 1) of the current target tier.
-// Each of the first TIER_DEFINITIONS.length claims requires 3 levels, letting every newly unlocked
-// tier become the next target on the same cadence. Once all tiers have received a claim, repeated
-// final-tier claims advance to 6, 9, 12, … completed levels.
-export const getScaleUpRequirement = state =>
-  SCALE_UP_FINAL_TIER_REQUIREMENT_STEP * (
-    Math.max(0, clampNonNegative(state.scaleUpCount ?? 0) - (getEffectiveTierCount(state) - 1)) + 1
-  )
-
-// The first Overclock requires 5 completed last-tier levels — a minimum only, the player may keep
-// climbing before claiming. Later claims require four completed levels more (fewer with Overclock step achievements) than the
-// completed-level count the previous claim was actually taken at
-// (state.overclockLastClaimCompletedLevels + getOverclockRequirementStep) — e.g. available at 5,
-// claimed at 7 → next available at 11 at step 4; claimed at 11 → next at 15. Never a predetermined
-// ladder. Legacy saves written before overclockLastClaimCompletedLevels existed fall back to
-// overclockCount itself (the level recorded by the previous claim under the old semantics).
-export const getOverclockRequirement = state => {
-  const lastClaim = getOverclockLevel(state)
-  if (lastClaim === null) return 5
-  return lastClaim + getOverclockRequirementStep(state)
-}
-
-// The step added to the previous claim's level: OVERCLOCK_REQUIREMENT_STEP (4), minus 1 per earned Overclock
-// step achievement (see layers.js), never below 1.
-export const getOverclockRequirementStep = state => {
-  const reduced = ACHIEVEMENT_DEFINITIONS.filter(def => def.group === 'overclockStep' && isAchievementEarned(state, def.id)).length
-  return Math.max(1, OVERCLOCK_REQUIREMENT_STEP - reduced)
-}
-
-// The Overclock level: the last tier's completed-level count at the most recent claim (this run),
-// or null before the first claim. It is the ONLY Overclock state — nothing accumulates across
-// claims. Legacy saves lacking it fall back to the old banked `overclockCount` field when > 0.
-export const getOverclockLevel = state => {
-  const level = state.overclockLastClaimCompletedLevels
-    ?? (clampNonNegative(state.overclockCount ?? 0) > 0 ? state.overclockCount : null)
-  return level === null || level === undefined ? null : clampNonNegative(level)
-}
-
-// Overclock's growth factor: compounds OVERCLOCK_MULTIPLIER_STEP (10%, i.e. ×1.1) per Overclock
-// level (the completed final-tier level reached at the last claim). Folded directly into
-// getGlobalTickspeedProductionMultiplier above — it scales the
-// (Money-funded) global tickspeed multiplier's single per-level step, so Overclock
-// still has zero effect while that track itself is at level 0/not yet bought (there's no level for
-// the boosted step to compound over yet), same as before Overclock existed.
-export const getOverclockMultiplier = (overclockLevel, tuning = 0) =>
-  getOverclockTunedBase(tuning) ** clampNonNegative(overclockLevel)
+const { getTierScaleUpMultiplier, getOverclockRequirement, getOverclockRequirementStep, getScaleUpStepMultiplier } = createScaleOverclockMechanics({ getAchievementEffect, effectiveFactoryTuning, ACHIEVEMENT_DEFINITIONS, isAchievementEarned })
+export { getTierScaleUpMultiplier, getOverclockRequirement, getOverclockRequirementStep, getScaleUpStepMultiplier }
 
 // One-time PP unlock cost of a global automation (speedUp / scaleUp / overclock / purge) — the
 // same amount as its first interval-upgrade level (AUTOMATION_INTERVAL_CONFIG[key].baseCost).
@@ -1639,11 +1566,6 @@ export const getChallengeClockSpeedMultiplier = state => hasChallengeEffect(stat
 export const getChallengeClockSpeedStep = state => hasChallengeEffect(state, 'clockSpeedDisabled')
   ? 0
   : (1 + getGlobalTickspeedStep(getOverclockLevel(state) ?? 0, effectiveFactoryTuning(state, 'overclock'), state)) ** getChallengeLever(state, 'clockSpeedPower', 1) - 1
-
-// What one Scale Up claim multiplies a tier's production by right now (2 normally; `scaleUpPower` lever: 2^power;
-// F22 Scale Out: 1). Used by MainPage's Scale Up card and button; getTierScaleUpMultiplier applies the same power per claim.
-export const getScaleUpStepMultiplier = state =>
-  hasChallengeEffect(state, 'scaleUpNoDoubling') ? 1 : getScaleUpTunedBase(effectiveFactoryTuning(state, 'scaleUp')) ** getChallengeLever(state, 'scaleUpPower', 1)
 
 const { getEffectiveTierTickSpeedSeconds, getTierProductionProgressPercent } = createTierTickspeedMechanics({ getChallengeClockSpeedMultiplier, getTierAchievementDeliveryMultiplier })
 export { getEffectiveTierTickSpeedSeconds, getTierProductionProgressPercent }
@@ -6902,27 +6824,6 @@ export const overclockGame = state => {
     overclockFastCapExceeded: !withinOverclockFastCap(state),
   }
   return detectAchievements(recordOverclockAchievementCounters(state, recordMissionUse(withResetTrend(state, next, 'overclock'), 'overclock')))
-}
-
-// Shared by actual claims and the paid head start. Only advance ladder progress:
-// the head start must not simulate purchases, trigger resets or earn achievements.
-const advanceScaleUpProgress = state => {
-  const targetTierIndex = getClampedScaleUpTargetTierIndex(state)
-  const targetTier = TIER_DEFINITIONS[targetTierIndex]
-  const successor = TIER_DEFINITIONS[targetTierIndex + 1]
-  return {
-    scaleUpCount: (state.scaleUpCount ?? 0) + 1,
-    scaleUpTargetTierIndex: clampNonNegative(state.scaleUpTargetTierIndex ?? 0) + 1,
-    scaleUpTierCounts: Object.fromEntries(TIER_DEFINITIONS.map((tier, index) => [
-      tier.id, (state.scaleUpTierCounts?.[tier.id] ?? 0) + (index <= targetTierIndex ? 1 : 0),
-    ])),
-    everUnlockedTierIds: {
-      [TIER_DEFINITIONS[0].id]: true,
-      ...state.everUnlockedTierIds,
-      [targetTier.id]: true,
-      ...(successor && targetTierIndex + 1 < getEffectiveTierCount(state) ? { [successor.id]: true } : {}),
-    },
-  }
 }
 
 const scaleUpGameCore = state => {

@@ -44,7 +44,9 @@
     "./storage/foundry-bitrate-rules": "./src/storage/foundryBitrateRules.js",
     "./storage/foundry-bitrate": "./src/storage/foundryBitrate.js",
     "./storage/foundry-capacity-rules": "./src/storage/foundryCapacityRules.js",
-    "./storage/foundry-capacity": "./src/storage/foundryCapacity.js"
+    "./storage/foundry-capacity": "./src/storage/foundryCapacity.js",
+    "./economy/scale-overclock-rules": "./src/economy/scaleOverclockRules.js",
+    "./economy/scale-overclock": "./src/economy/scaleOverclock.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"

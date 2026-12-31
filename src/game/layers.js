@@ -663,10 +663,10 @@ export const ACCELERATE_REWARDED_START_COST_BYTES = 10
 // getTierScaleUpMultiplier/scaleUpGame) — production is multiplied by SCALE_UP_MULTIPLIER_BASE raised
 // to each included tier’s Scale Up count, so a claim doubles only tiers already unlocked.
 // Point speed bonus above, this needs no PP-spent unlock step.
-export const SCALE_UP_MULTIPLIER_BASE = 2
+export { SCALE_UP_MULTIPLIER_BASE } from '../../packages/tens-engine/src/economy/scaleOverclockRules.js'
 // Each tier's first Scale Up requires 3 completed levels. After all ten tiers have received their
 // first claim, repeated final-tier requirements advance by 3 (see getScaleUpRequirement/scaleUpGame).
-export const SCALE_UP_FINAL_TIER_REQUIREMENT_STEP = 3
+export { SCALE_UP_FINAL_TIER_REQUIREMENT_STEP } from '../../packages/tens-engine/src/economy/scaleOverclockRules.js'
 // Per-level growth factor for Overclock's own reward — see engine.js's
 // getOverclockMultiplier/getGlobalTickspeedProductionMultiplier/overclockGame — a second, steeper
 // Scale-Up-style soft reset. Each claimed Overclock level multiplies BOTH the (Money-funded) global
@@ -677,12 +677,12 @@ export const SCALE_UP_FINAL_TIER_REQUIREMENT_STEP = 3
 // consequence: Overclock has no effect at all while the global tickspeed multiplier is still at
 // level 0/not yet bought, same as before Overclock existed. state.overclockLastClaimCompletedLevels (the Overclock level) is never reset by
 // an ordinary Scale Up, unlike globalTickspeedMultiplier itself — see scaleUpGame.
-export const OVERCLOCK_MULTIPLIER_STEP = 0.1
+export { OVERCLOCK_MULTIPLIER_STEP } from '../../packages/tens-engine/src/economy/scaleOverclockRules.js'
 // Minimum last-tier completed-level growth required between Overclock uses: the first Overclock
 // is available at 5 completed final-tier levels; each later claim requires the completed-level
 // count the previous claim was taken at, plus this step (see getOverclockRequirement/
 // overclockGame in engine.js).
-export const OVERCLOCK_REQUIREMENT_STEP = 4
+export { OVERCLOCK_REQUIREMENT_STEP } from '../../packages/tens-engine/src/economy/scaleOverclockRules.js'
 // The last tier (QB) is credited exactly 1 unit every interval of LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS / (1 + log10(levels))
 // seconds at `levels` COMPLETED purchase levels (purchaseLevels - 1): every 10 s at 1, 5 s at 10, 3.33 s at 100, never faster
 // than LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS; independent of its balance/owned count (engine.js's tickGame).
