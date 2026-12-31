@@ -270,3 +270,13 @@ achievement recording remain app-owned. The three literal price/rate constants
 live in `./economy/accelerate-rules`; compatibility exports are unchanged.
 Original-source vectors cover ordinary and seeded runs, all Factory challenges,
 legacy Overclock, earned discount and per-level step effects.
+
+## Foundry speed selection
+
+`./storage/foundry-speed-selection` provides the original capacity-based speed
+limit, saved maximum and pool override projections, and earned cooldown/remaining
+seconds. The caller provides the established achievement test and timestamp;
+the module never reads a clock. Actual save admission, mutation, persistence
+and practice reward recording remain in the app. Original-source vectors
+include pool bounds, malformed legacy values, override clamping, all earned
+cooldown precedence combinations and early/exact/late timestamp boundaries.
