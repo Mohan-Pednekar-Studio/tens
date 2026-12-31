@@ -9,6 +9,7 @@ test('Reboot estimator copies the save and can be cancelled', async ({ page }) =
   await page.goto('')
   const tools = page.getByRole('button', { name: 'open dev mode' })
   const estimator = page.getByRole('region', { name: 'Reboot estimator' })
+  await page.getByRole('button', { name: 'open settings' }).click()
   for (let i = 0; i < 3 && !await estimator.isVisible(); i += 1) await tools.click()
   await expect(estimator).toBeVisible()
   await estimator.getByRole('button', { name: 'Run estimate' }).click()

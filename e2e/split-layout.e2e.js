@@ -763,8 +763,14 @@ for (const [width, theme] of [[320, 'light'], [430, 'dark'], [1133, 'dark']]) {
 // Compact screens have no utility row: settings and help share the title's row.
 for (const [width, theme] of [[320, 'light'], [320, 'dark'], [430, 'light'], [430, 'dark']]) {
   test(`settings and help share the title row at ${width}px (${theme})`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 850 })
-    await page.addInitScript(theme => localStorage.setItem('tens_theme_preference', theme), theme)
+    // Emulated native safe area: with no utility row, each title row must clear it itself.
+    const inset = width === 320 ? 44 : 59
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset, topMax: inset } })
+    await page.addInitScript(theme => {
+      window.CapacitorCustomPlatform = { name: 'ios' }
+      localStorage.setItem('tens_theme_preference', theme)
+    }, theme)
     await loadStage(page, 's3', { width, height: 850 })
     await dismissStartupAchievementToasts(page)
     const settings = page.getByRole('button', { name: 'open settings', exact: true })
@@ -778,6 +784,7 @@ for (const [width, theme] of [[320, 'light'], [320, 'dark'], [430, 'light'], [43
         const rect = await button.boundingBox()
         expect(rect.width).toBeGreaterThanOrEqual(44)
         expect(rect.height).toBeGreaterThanOrEqual(44)
+        expect(rect.y).toBeGreaterThanOrEqual(inset)
         expect(rect.y).toBeLessThan(titleBox.y + titleBox.height)
         expect(rect.y + rect.height).toBeGreaterThan(titleBox.y)
         expect(rect.x + rect.width <= titleBox.x + 1 || rect.x >= titleBox.x + titleBox.width - 1).toBe(true)

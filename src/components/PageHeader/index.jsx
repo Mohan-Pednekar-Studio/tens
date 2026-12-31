@@ -61,11 +61,19 @@ const TitleRow = styled.div`
 
   /* Compact layouts: settings and help sit at the two ends of the title's own row. */
   ${p => p.$utility && css`
-    grid-template-columns: minmax(${p.$neighbors ? 84 : 44}px, 1fr) minmax(0, auto) minmax(${p.$neighbors ? 84 : 44}px, 1fr);
+    grid-template-columns: minmax(${p.$neighbors ? 88 : 44}px, 1fr) minmax(0, auto) minmax(${p.$neighbors ? 88 : 44}px, 1fr);
     margin-inline: -0.5rem;
+    /* The 44px row is taller than the title, so give back a little of the gap below it. */
+    margin-bottom: -2px;
     width: calc(100% + 1rem);
 
     > h1 { font-size: clamp(1.1rem, 5vw, 1.5rem); letter-spacing: 0.02em; }
+
+    @media (max-width: 359px) {
+      grid-template-columns: minmax(${p.$neighbors ? 80 : 44}px, 1fr) minmax(0, auto) minmax(${p.$neighbors ? 80 : 44}px, 1fr);
+      > h1 { font-size: 1rem; }
+      > div > [data-page-neighbor] { width: 36px; }
+    }
   `}
 `
 
@@ -76,7 +84,7 @@ const TitleSide = styled.div`
   grid-column: ${p => p.$start ? 1 : 3};
   grid-row: 1;
 
-  > [data-page-neighbor] { width: 40px; }
+  > [data-page-neighbor] { width: 44px; }
   ${p => p.$start
     ? '> [data-page-neighbor] { margin-inline-start: auto; }'
     : '> [data-utility] { margin-inline-start: auto; }'}
