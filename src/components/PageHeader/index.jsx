@@ -77,17 +77,16 @@ const TitleRow = styled.div`
   `}
 `
 
-// One end of a compact title row: the utility button on the outside, the neighbor beside the title.
+// One end of a compact title row: page arrows stay at the screen edges (the swipe icon flies in
+// from there), with the utility button just inside.
 const TitleSide = styled.div`
   display: flex;
   align-items: center;
+  justify-content: ${p => p.$start ? 'flex-start' : 'flex-end'};
   grid-column: ${p => p.$start ? 1 : 3};
   grid-row: 1;
 
   > [data-page-neighbor] { width: 44px; }
-  ${p => p.$start
-    ? '> [data-page-neighbor] { margin-inline-start: auto; }'
-    : '> [data-utility] { margin-inline-start: auto; }'}
 `
 
 const NeighborButton = styled.button`
@@ -365,13 +364,13 @@ const PageHeader = ({ title, icon, hidden = false, children, iconAction, help })
       <Header>
         <TitleRow $utility $neighbors={hasNeighbors}>
           <TitleSide $start>
-            <StartUtilities utilities={utilities} />
             {hasNeighbors && <Neighbor page={neighbors.previous} previous onNavigate={neighbors.onNavigate} attention={neighbors.previousAttention} />}
+            <StartUtilities utilities={utilities} />
           </TitleSide>
           {heading}
           <TitleSide>
-            {hasNeighbors && <Neighbor page={neighbors.next} onNavigate={neighbors.onNavigate} attention={neighbors.nextAttention} />}
             <EndUtility utilities={utilities} help={help} />
+            {hasNeighbors && <Neighbor page={neighbors.next} onNavigate={neighbors.onNavigate} attention={neighbors.nextAttention} />}
           </TitleSide>
         </TitleRow>
         {children}
