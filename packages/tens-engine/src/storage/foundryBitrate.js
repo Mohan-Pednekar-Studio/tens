@@ -74,7 +74,13 @@ export const isBitrateSyncedToCapacity = intro =>
 const getTopSpeedBasisBits = (capacityBits, step) => {
   if (!(capacityBits >= BITS_PER_BYTE) || !Number.isFinite(capacityBits)) return Math.max(0, capacityBits)
   let basis = BITS_PER_BYTE
-  while (getSiCleanEquivalentBits(basis * step) <= capacityBits) basis *= step
+  // Stop on the last representable increasing basis: the SI helper deliberately returns 0
+  // for non-finite input, which would otherwise make an overflowed basis loop forever.
+  let nextBasis = basis * step
+  while (Number.isFinite(nextBasis) && nextBasis > basis && getSiCleanEquivalentBits(nextBasis) <= capacityBits) {
+    basis = nextBasis
+    nextBasis = basis * step
+  }
   return basis
 }
 
