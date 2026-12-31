@@ -746,6 +746,8 @@ the maintainer's one-time console steps: `docs/STORE_RELEASE.md`.
 
 ### CodeQL
 
+Native product archives, simulator tests and Watch builds use the Xcode 27 runner. The separate Swift CodeQL traced security analysis temporarily retains its compatible older toolchain; it is not a shipped product or native-test build. GitHub [currently does not support manual/autobuild extraction on Xcode 27](https://codeql.github.com/docs/codeql-overview/system-requirements/), and [Swift requires manual or autobuild](https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages#building-swift). Keep the existing admitted Swift SARIF gate intact and re-evaluate when GitHub documents a supported equivalent. Linux PR and main scans remain unchanged.
+
 The active GitHub default-setup workflow is named `CodeQL` (path
 `dynamic/github-code-scanning/codeql`, event `dynamic`); its PR and main results use Linux.
 The shared TestFlight exact gate waits for the normal `CI` push workflow **and** the default
