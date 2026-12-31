@@ -237,3 +237,14 @@ and numeric SI primitives. App pacing, admission, buffer/drain, Boost/Ping,
 achievement recording, resets, persistence and UI remain unchanged.
 Golden vectors derive from exact reviewed source
 `0400b38d9d71c8b845b9f98782aa8e4b888ac1a0`.
+
+## Foundry Capacity and Storage pool geometry
+
+`./storage/foundry-capacity-rules` owns the existing shared SI bounds,
+Capacity constants and exact funding-pass divisor. `./storage/foundry-capacity`
+owns denomination geometry, next/legacy Capacity snapping, structural pool
+count and Disk mappings, thresholds and ungated raw-capacity clamping.
+The app retains visible/live pool admission, legacy buffer migration,
+Bandwidth, funding, drain, resets, persistence and UI. Golden vectors
+derive from exact reviewed source
+`b9e30f907ec4f29888e957321bb37317cd7be3b9`.

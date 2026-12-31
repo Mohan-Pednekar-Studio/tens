@@ -42,7 +42,9 @@
     "./economy/tier-tickspeed-rules": "./src/economy/tierTickspeedRules.js",
     "./economy/tier-tickspeed": "./src/economy/tierTickspeed.js",
     "./storage/foundry-bitrate-rules": "./src/storage/foundryBitrateRules.js",
-    "./storage/foundry-bitrate": "./src/storage/foundryBitrate.js"
+    "./storage/foundry-bitrate": "./src/storage/foundryBitrate.js",
+    "./storage/foundry-capacity-rules": "./src/storage/foundryCapacityRules.js",
+    "./storage/foundry-capacity": "./src/storage/foundryCapacity.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"
