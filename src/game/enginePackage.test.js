@@ -324,3 +324,21 @@ it('preserves the app Foundry Bitrate and Reclamation public surface and shared 
     expect(appEngine.getNextSpeedBasisBits(intro)).toBe(row.next)
   }
 })
+
+import * as foundryCapacityRules from '../../packages/tens-engine/src/storage/foundryCapacityRules.js'
+import * as foundryCapacity from '../../packages/tens-engine/src/storage/foundryCapacity.js'
+import foundryCapacityGolden from '../../packages/tens-engine/test/fixtures/foundry-capacity.json'
+
+it('preserves shared Foundry Capacity geometry and the app-owned live visibility wrapper', () => {
+  expect(Object.keys(appEngine).sort()).toEqual(foundryCapacityGolden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(foundryCapacityGolden.layerKeys)
+  for (const [name,value] of Object.entries(foundryCapacityRules)) expect(appTierRules[name]).toBe(value)
+  for (const [name,value] of Object.entries(foundryCapacity)) if (name in appEngine) expect(appEngine[name]).toBe(value)
+  const decode=value=>value&&typeof value==='object'&&Object.hasOwn(value,'nonfinite')?Number(value.nonfinite):value
+  for (const row of foundryCapacityGolden.poolCapacity) {
+    const actual=appEngine.getStoragePoolCapacity({intro:{capacity:decode(row.bits)}},row.pool)
+    const expected=decode(row.live)
+    if (!Number.isFinite(actual)||!Number.isFinite(expected)||Number.isSafeInteger(expected)) expect(actual).toBe(expected)
+    else expect(Math.abs(actual-expected)).toBeLessThanOrEqual(16*Number.EPSILON*Math.abs(expected))
+  }
+})
