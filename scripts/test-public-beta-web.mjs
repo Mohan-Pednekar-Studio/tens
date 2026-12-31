@@ -15,7 +15,7 @@ const srcSha = 'a'.repeat(40)
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' }
 const forbidden = ['DEV_MODE_ENABLED', 'ADS_ENABLED', 'WEB_ADS_ENABLED', 'IAP_ENABLED', 'GAME_SERVICES_ENABLED', 'CLOUD_SAVE_ENABLED', 'ICLOUD_ENABLED', 'MIN_IT_ENABLED', 'DARK_WEB_ENABLED', 'SANDBOX_ENABLED', 'SUPPORTER_REDEMPTION_ENABLED', 'NAV_ACCESSORY_ENABLED', 'ERROR_REPORTING_ENABLED', 'SPRINTS_ENABLED']
 const lanes = [
-  { name: 'cloudflare', prefix: '', page: '/web/', manifest: '/web/release-features.json', env: { CF_PAGES: '1', CF_PAGES_COMMIT_SHA: srcSha, TENS_RELEASE_PROFILE: 'alpha' } },
+  { name: 'cloudflare', prefix: '', page: '/play/', manifest: '/play/release-features.json', env: { CF_PAGES: '1', CF_PAGES_COMMIT_SHA: srcSha, TENS_RELEASE_PROFILE: 'alpha' } },
 ]
 let browser
 try {

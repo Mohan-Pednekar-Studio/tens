@@ -1,12 +1,14 @@
 # TENS domain landing
 
 Cloudflare Pages serves the static promo homepage at the domain root, and the playable app at
-`/web/`. These routes share an origin, so no browser save needs to be copied. Existing installed
-shortcuts still reach the game; see [PWA migration](PWA_REFERENCE.md#custom-domain-routing-and-installed-app-migration).
+`/play/`. These routes share an origin, so no browser save needs to be copied. Existing installed
+shortcuts still reach the game with their query and fragment; the `/web/` route explains browser
+and installed web app play with a link to the game; see [PWA migration](PWA_REFERENCE.md#custom-domain-routing-and-installed-app-migration).
 The original portfolio project page stays live. Native and local legacy-layout builds do not copy these
 pages. The canonical public game is hosted only on Cloudflare Pages. The platform URLs
-`/ios/` and `/android/` are durable independently of store status. The iOS route uses the
-existing TestFlight invite; the Android route offers the web app until there is a public native listing.
+`/ios/`, `/android/` and `/watch/` are durable independently of store status. The iOS route uses the
+existing public TestFlight invite; the Android route offers the web app until there is a public native listing.
+The Watch route states that the companion is not publicly available; no private tester invitation is linked.
 
 The portfolio project page is the editorial source for the screenshots, official trailers, teasers, feature ads and
 install instructions. Refresh the generated pages from a checkout of that site:

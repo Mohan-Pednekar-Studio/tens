@@ -243,7 +243,9 @@ export function createViteConfig({
   localDev = false,
   srcPath = path.resolve('src'),
   env = process.env,
+  // Explicit local migration-test fixtures; never selected by deployment environment.
   legacyRootFixture = false,
+  legacyWebFixture = false,
 } = {}) {
   const features = resolveFeatureFlags({ capacitor, localDev, env })
   const sourceMapUpload = sentrySourceMapOptions({ features, env })
@@ -251,9 +253,10 @@ export function createViteConfig({
   if (sourceMapUpload) process.env.SENTRY_CLI_NO_TELEMETRY = '1'
   const cloudflare = !capacitor && env.CF_PAGES === '1'
   const webSite = cloudflare && !legacyRootFixture && !localDev
-  const iconBase = webSite ? WEB_GAME_BASE : ''
+  const gameBase = legacyWebFixture ? '/web/' : WEB_GAME_BASE
+  const iconBase = webSite ? gameBase : ''
   return {
-    base: capacitor ? './' : webSite ? WEB_GAME_BASE : cloudflare ? '/' : '/tens/',
+    base: capacitor ? './' : webSite ? gameBase : cloudflare ? '/' : '/tens/',
     plugins: [
       react(),
       tensFeaturesPlugin(features, srcPath),
@@ -289,7 +292,7 @@ export function createViteConfig({
       ...(webSite ? [{
         name: 'tens-web-canonical',
         transformIndexHtml: () => [{
-          tag: 'link', attrs: { rel: 'canonical', href: 'https://tens.mohanpednekar.com/web/' }, injectTo: 'head',
+          tag: 'link', attrs: { rel: 'canonical', href: 'https://tens.mohanpednekar.com' + gameBase }, injectTo: 'head',
         }],
       }] : []),
       ...(features.ERROR_REPORTING_ENABLED ? [sentryCspPlugin(sentryIngestOrigin(env.VITE_SENTRY_DSN))] : []),
@@ -304,13 +307,13 @@ export function createViteConfig({
               workbox: {
                 // Never ship service worker source maps, even when the Sentry upload turns on hidden maps.
                 sourcemap: false,
-                ...(webSite ? { navigateFallbackAllowlist: [/^\/web(?:[/?]|$)/] } : {}),
+                ...(webSite ? { navigateFallbackAllowlist: [new RegExp('^' + gameBase.slice(0, -1) + '(?:[/?]|$)')] } : {}),
                 navigateFallbackDenylist: [STANDALONE_PAGE_PATH_PATTERN, DEV_BUILD_PATH_PATTERN, ...(cloudflare ? [LEGACY_SITE_PATH_PATTERN] : [])],
                 // This script is only fetched to retire the old registration.
                 globIgnores: ['**/node_modules/**/*', 'tens/sw.js', ...(webSite ? ['beta.html', 'privacy.html', 'support.html', 'terms.html'] : [])],
               },
               manifest: {
-                ...(webSite ? { id: '/', start_url: WEB_GAME_BASE, scope: WEB_GAME_BASE } : {}),
+                ...(webSite ? { id: '/', start_url: gameBase, scope: gameBase } : {}),
                 name: 'Tens',
                 short_name: 'Tens',
                 description: 'Tens incremental game — every mechanic themed around powers of ten.',
@@ -334,7 +337,7 @@ export function createViteConfig({
                 ],
               },
             }),
-            ...(webSite ? [assembleWebSitePlugin()] : []),
+            ...(webSite ? [assembleWebSitePlugin(gameBase)] : []),
           ]),
       // Sentry's plugins order themselves (`enforce: 'pre'`/`'post'`) to see the final chunks.
       ...(sourceMapUpload ? sentryVitePlugin(sourceMapUpload) : []),
