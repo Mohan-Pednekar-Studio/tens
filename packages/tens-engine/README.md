@@ -201,3 +201,14 @@ accepts the unchanged app achievement-effect resolver once; reset admission,
 achievement detection, reset orchestration and providers stay in the app.
 The baseline vectors derive from protected source
 `bd77ffbe1da34fb23eb4eb8ace2285364f3e76ad`.
+
+## Sleep mode offline policy
+
+`./state/offline-rules` owns the unchanged Sleep mode caps, cap-cost array
+and base/earned speed thresholds. `./state/offline-policy` owns the
+deterministic cap purchase, elapsed-time calculation and exact captured plan
+and top-up receipt calculations. Its factory binds the existing app
+achievement-effect resolver; actual per-second replay, absence achievement
+recording, ad admission, persistence and UI remain in the app. The baseline
+vectors derive from protected source
+`0c328afbccb85af3b9ffb36dd378d57e75f907b0`.

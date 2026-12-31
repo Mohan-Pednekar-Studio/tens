@@ -36,7 +36,9 @@
     "./automation/interval-mechanics": "./src/automation/intervalMechanics.js",
     "./automation/interval-purchases": "./src/automation/intervalPurchases.js",
     "./economy/purge-economy-rules": "./src/economy/purgeEconomyRules.js",
-    "./economy/purge-economy": "./src/economy/purgeEconomy.js"
+    "./economy/purge-economy": "./src/economy/purgeEconomy.js",
+    "./state/offline-rules": "./src/state/offlineRules.js",
+    "./state/offline-policy": "./src/state/offlinePolicy.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"
