@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Moore’s Law adds 10% output to scaled tiers; Sleep milestones extend the full-speed window to 20/30/40 minutes; three challenge milestones improve KB/PB/YB delivery frequency by 10%.
 
 ### Changed
+- Settings and help now sit in each screen's title row on phones, giving the game that row of space back. Screens with their own "?" open the Manual from inside it, and in test builds Dev Mode is reached from Settings.
 
 ### Deprecated
 

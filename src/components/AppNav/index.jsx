@@ -233,109 +233,51 @@ const Label = styled.span`
   }
 `
 
+// Wide layouts only: compact layouts put these buttons in each screen's title row (PageHeader).
 const UtilityStrip = styled.nav`
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding-inline: max(.25rem, env(safe-area-inset-left, 0px)) max(.25rem, env(safe-area-inset-right, 0px));
+  flex-direction: column;
+  flex: none;
+  position: relative;
+  width: 100%;
   min-height: 44px;
-  /* Only the gear/help controls, not empty space across the entire screen,
-     may overlay the scrolled page or intercept a title's neighbor button. */
-  width: fit-content;
-  margin-inline-start: auto;
-  margin-top: env(safe-area-inset-top, 0px);
-  position: sticky;
-  top: env(safe-area-inset-top, 0px);
-  z-index: 39;
-  /* The game/scrolling content remains visible behind the individual keys. */
-  background: transparent;
-  [data-rail] & {
-    position: relative;
-    width: 100%;
-    margin: 0;
-    padding: .25rem 0;
-    /* Internal builds can hide Dev in Sandbox without shifting the rail's
-       ordinary utility anchors or changing its scrollable navigation height. */
-    padding-block-start: ${p => p.$reserveDev ? 'calc(.25rem + 44px)' : '.25rem'};
-    border-top: 1px solid ${p => p.theme.color.border};
-    flex-direction: column;
-    flex: none;
-  }
+  padding: .25rem 0;
+  padding-inline: max(.25rem, env(safe-area-inset-left, 0px)) max(.25rem, env(safe-area-inset-right, 0px));
+  /* Internal builds can hide Dev in Sandbox without shifting the rail's
+     ordinary utility anchors or changing its scrollable navigation height. */
+  padding-block-start: ${p => p.$reserveDev ? 'calc(.25rem + 44px)' : '.25rem'};
+  border-top: 1px solid ${p => p.theme.color.border};
 `
 
 const UtilityButton = styled(NavItem)`
   flex: 0 0 auto;
-  width: 44px;
+  width: 100%;
   min-width: 44px;
   min-height: 44px;
   height: 44px;
   font-size: .72rem;
   padding: 0;
-  [data-rail] & { width: 100%; }
 
   ${p => p.$optional && css`
     position: absolute;
-    inset-block-start: 0;
-    inset-inline-end: calc(max(.25rem, env(safe-area-inset-right, 0px)) + 88px);
-    [data-rail] & {
-      inset-block-start: .25rem;
-      inset-inline: 0;
-    }
-  `}
-
-  ${p => !p.$rail && css`
-    /* A 44px target with a smaller visual surface, not a solid toolbar. */
-    background: transparent;
-    border: 0;
-    border-radius: 50%;
-    box-shadow: none;
-    text-shadow: none;
-    color: ${p => p.theme.color.text};
-
-    > span {
-      align-items: center;
-      justify-content: center;
-      display: flex;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: color-mix(in srgb, ${p => p.theme.color.surfaceRaised} 60%, transparent);
-      border: 1px solid color-mix(in srgb, ${p => p.theme.color.border} 55%, transparent);
-      backdrop-filter: blur(8px);
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
-
-    &[aria-current='page'] > span {
-      background: ${p => p.theme.color.surfaceRaised};
-      border-color: ${p => p.theme.color.accent};
-      color: ${p => p.theme.color.accent};
-    }
-    &:hover > span, &:focus-visible > span {
-      border-color: ${p => p.theme.color.borderStrong};
-    }
-    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-      > span {
-        background: ${p => p.theme.color.surfaceRaised};
-        border-color: ${p => p.theme.color.borderStrong};
-        backdrop-filter: none;
-      }
-    }
+    inset-block-start: .25rem;
+    inset-inline: 0;
   `}
 `
 
 const ordinaryUtilities = NAV_UTILITIES.filter(item => item.id !== 'dev')
 const devUtility = NAV_UTILITIES.find(item => item.id === 'dev')
 
-export const UtilityNav = ({ currentPage, onNavigate, showDev, rail = false }) => (
-  <UtilityStrip aria-label="utility navigation" $reserveDev={rail && DEV_MODE_ENABLED}>
+export const UtilityNav = ({ currentPage, onNavigate, showDev }) => (
+  <UtilityStrip aria-label="utility navigation" $reserveDev={DEV_MODE_ENABLED}>
     {(DEV_MODE_ENABLED && showDev ? [devUtility, ...ordinaryUtilities] : ordinaryUtilities).map(item => (
       <UtilityButton key={item.id} aria-label={item.ariaLabel} title={item.label}
         aria-current={currentPage === item.id ? 'page' : undefined} $active={currentPage === item.id}
-        $optional={item.id === 'dev'} $rail={rail}
+        $optional={item.id === 'dev'}
         type="button" onClick={() => onNavigate(item.id)}>
         <Icon aria-hidden="true">{item.icon}</Icon>
-        {rail && <Label>{item.label}</Label>}
+        <Label>{item.label}</Label>
       </UtilityButton>
     ))}
   </UtilityStrip>
@@ -632,7 +574,7 @@ const AppNav = ({
         })}
       </Row>
       {rail && renderCue()}
-      {rail && <UtilityNav rail currentPage={currentPage} onNavigate={onUtilityNavigate} showDev={showDev} />}
+      {rail && <UtilityNav currentPage={currentPage} onNavigate={onUtilityNavigate} showDev={showDev} />}
     </Bar>
   )
 }
