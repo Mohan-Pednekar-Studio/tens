@@ -50,7 +50,8 @@
     "./economy/accelerate-rules": "./src/economy/accelerateRules.js",
     "./economy/accelerate": "./src/economy/accelerate.js",
     "./storage/foundry-speed-selection": "./src/storage/foundrySpeedSelection.js",
-    "./storage/disk-tier-topology": "./src/storage/diskTierTopology.js"
+    "./storage/disk-tier-topology": "./src/storage/diskTierTopology.js",
+    "./storage/disk-cache-projections": "./src/storage/diskCacheProjections.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"
