@@ -367,3 +367,25 @@ it('preserves app Scale Up and Overclock projections, live achievement and isola
     for (let i=0;i<row.multipliers.length;i++) close(appEngine.getTierScaleUpMultiplier(state,`tier${String(i+1).padStart(2,'0')}`),row.multipliers[i])
   }
 })
+
+import * as accelerateRules from '../../packages/tens-engine/src/economy/accelerateRules.js'
+import accelerateGolden from '../../packages/tens-engine/test/fixtures/accelerate.json'
+
+it('preserves existing Accelerate price, affordability, earned effects and challenge clock projection', () => {
+  expect(Object.keys(appEngine).sort()).toEqual(accelerateGolden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(accelerateGolden.layerKeys)
+  for (const [name,value] of Object.entries(accelerateRules)) expect(appTierRules[name]).toBe(value)
+  const close=(actual,expected)=>{
+    if (!Number.isFinite(actual)||!Number.isFinite(expected)||Number.isSafeInteger(expected)) expect(actual).toBe(expected)
+    else expect(Math.abs(actual-expected)).toBeLessThanOrEqual(16*Number.EPSILON*Math.abs(expected))
+  }
+  for(const row of accelerateGolden.states){
+    const {state}=row
+    close(appEngine.getGlobalTickspeedMultiplierCost(state),row.cost)
+    close(appEngine.getGlobalTickspeedMultiplierCostBits(state),row.bits)
+    expect(appEngine.isGlobalTickspeedAffordable(state)).toBe(row.affordable)
+    close(appEngine.getChallengeClockSpeedMultiplier(state),row.speed)
+    close(appEngine.getChallengeClockSpeedStep(state),row.step)
+  }
+  for(const row of accelerateGolden.direct) close(appEngine.getGlobalTickspeedProductionMultiplier(row.level,row.overclock,row.tuning,row.state),row.production)
+})

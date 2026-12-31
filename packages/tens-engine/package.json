@@ -46,7 +46,9 @@
     "./storage/foundry-capacity-rules": "./src/storage/foundryCapacityRules.js",
     "./storage/foundry-capacity": "./src/storage/foundryCapacity.js",
     "./economy/scale-overclock-rules": "./src/economy/scaleOverclockRules.js",
-    "./economy/scale-overclock": "./src/economy/scaleOverclock.js"
+    "./economy/scale-overclock": "./src/economy/scaleOverclock.js",
+    "./economy/accelerate-rules": "./src/economy/accelerateRules.js",
+    "./economy/accelerate": "./src/economy/accelerate.js"
   },
   "scripts": {
     "test": "node --test test/*.node-check.mjs"
