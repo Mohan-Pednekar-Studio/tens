@@ -429,3 +429,32 @@ it('preserves original disk-to-tier geometry, stranded states and canonical writ
     expect(appEngine.getNextDiskLadderSize(size)).toBe(row.next.step===null?row.next.raw:appEngine.getDiskLadderSizeBits(row.next.step))
   }
 })
+
+import * as diskCacheProjections from '../../packages/tens-engine/src/storage/diskCacheProjections.js'
+import diskCacheProjectionsGolden from '../../packages/tens-engine/test/fixtures/disk-cache-projections.json'
+
+it('preserves original read/write cache projection, legacy state interpretation and tier-claim pause behavior', () => {
+  const decode=(k,v)=>v&&typeof v==='object'&&Object.hasOwn(v,'nonfinite')?Number(v.nonfinite):v
+  const golden=JSON.parse(JSON.stringify(diskCacheProjectionsGolden),decode)
+  expect(Object.keys(appEngine).sort()).toEqual(golden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(golden.layerKeys)
+  for(const [name,value] of Object.entries(diskCacheProjections)) if(name in appEngine) expect(appEngine[name]).toBe(value)
+  for(const row of golden.merges){
+    expect(appEngine.getDiskWriteCacheCollectedBits(row.merge)).toBe(row.bits)
+    expect(appEngine.getDiskWriteCacheTransfers(row.merge)).toEqual(row.transfers)
+    expect(appEngine.getDiskWriteCacheSegmentFill(row.merge)).toBe(row.segment)
+    expect(appEngine.getDiskWriteCacheFlushFill(row.merge)).toBe(row.flush)
+  }
+  for(const row of golden.flushes) expect(appEngine.getDiskReadCacheFlushFill(row.flush)).toBe(row.fill)
+  for(const row of golden.states){
+    expect(appEngine.getDiskWriteCacheMerge(row.state,row.size)).toEqual(row.merge)
+    expect(appEngine.getDiskReadCacheFlush(row.state,row.size)).toEqual(row.flush)
+    expect(appEngine.isDiskFillExpedited(row.state,row.size)).toBe(row.expedited)
+    expect(appEngine.isDiskWriteCacheCollectPaused(row.state,row.size)).toBe(row.writePaused)
+    expect(appEngine.isDiskReadCacheFlushPaused(row.state,row.size)).toBe(row.readPaused)
+  }
+  for(const row of golden.sizes){
+    const size=row.step===undefined?row.size:appEngine.getDiskLadderSizeBits(row.step)
+    expect(appEngine.isDiskReadCacheEligible(size)).toBe(row.eligible)
+  }
+})
