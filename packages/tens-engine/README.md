@@ -225,3 +225,15 @@ recording, reset semantics and UI. Source-derived vectors cover all live
 Challenge rules, isolated runs, earned bonuses, every tier, threshold
 boundaries and numeric overflow, from protected source
 `2d24a737ae0b8f32b24e033904888f85b7e4b714`.
+
+## Foundry Reclamation and base Bitrate progression
+
+`./storage/foundry-bitrate-rules` owns the exact shared Reclamation reward
+and Bitrate gain registries and the binary step/exponent constants.
+`./storage/foundry-bitrate` owns the unlocked disk ladder, earned exponent
+geometry, synced basis, legacy basis snapping, gain, base production and
+SI upgrade-price calculations. It reuses the existing neutral Data Lake
+and numeric SI primitives. App pacing, admission, buffer/drain, Boost/Ping,
+achievement recording, resets, persistence and UI remain unchanged.
+Golden vectors derive from exact reviewed source
+`0400b38d9d71c8b845b9f98782aa8e4b888ac1a0`.

@@ -306,3 +306,21 @@ it('preserves the app tier tickspeed keys, shared geometry and live Challenge an
     }
   }
 })
+
+import * as foundryBitrateRules from '../../packages/tens-engine/src/storage/foundryBitrateRules.js'
+import * as foundryBitrate from '../../packages/tens-engine/src/storage/foundryBitrate.js'
+import foundryBitrateGolden from '../../packages/tens-engine/test/fixtures/foundry-bitrate.json'
+
+it('preserves the app Foundry Bitrate and Reclamation public surface and shared reward identities', () => {
+  expect(Object.keys(appEngine).sort()).toEqual(foundryBitrateGolden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(foundryBitrateGolden.layerKeys)
+  for (const [name,value] of Object.entries(foundryBitrateRules)) expect(appTierRules[name]).toBe(value)
+  for (const [name,value] of Object.entries(foundryBitrate)) expect(appEngine[name]).toBe(value)
+  for (const row of foundryBitrateGolden.rates) {
+    const intro={capacity:row.capacity,speedCapacity:row.speedCapacity,bitrateGainLevel:row.bitrateGainLevel,unlockedDiskSteps:row.mapIndex?30:1,poolExponentBonuses:foundryBitrateGolden.maps[row.mapIndex]}
+    const rate=appEngine.getIntroProductionRate(intro)
+    expect(Math.abs(rate-row.rate)).toBeLessThanOrEqual(16*Number.EPSILON*Math.abs(row.rate))
+    expect(appEngine.getBitrateGainBits(intro)).toBe(row.gain)
+    expect(appEngine.getNextSpeedBasisBits(intro)).toBe(row.next)
+  }
+})
