@@ -250,3 +250,22 @@ it('retains actual app freeze and earned-effect admission, challenge gating and 
     expect(s).toEqual(before)
   }
 })
+
+import * as purgeEconomy from '../../packages/tens-engine/src/economy/purgeEconomy.js'
+import * as purgeEconomyRules from '../../packages/tens-engine/src/economy/purgeEconomyRules.js'
+import purgeEconomyGolden from '../../packages/tens-engine/test/fixtures/purge-economy.json'
+
+it('preserves Purge economy app exports, rules and achievement-bound awards', () => {
+  expect(Object.keys(appEngine).sort()).toEqual(purgeEconomyGolden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(purgeEconomyGolden.layerKeys)
+  for (const [name,value] of Object.entries(purgeEconomyRules)) expect(appTierRules[name]).toBe(value)
+  for (const [name,value] of Object.entries(purgeEconomy)) if (name in appEngine) expect(appEngine[name]).toBe(value)
+  for (const row of purgeEconomyGolden.awards) {
+    expect(appEngine.getAchievementEffect(row.state,'purgePointAward')).toBe(row.effect)
+    expect(appEngine.getPrestigePointsAwarded(row.money,row.level,row.unbounded,row.state)).toBe(row.award)
+  }
+  for (const row of purgeEconomyGolden.speed) {
+    expect(appEngine.getAchievementEffect(row.state,'purgeSpeedBonus')).toBe(row.effect)
+    expect(appEngine.getPrestigeProductionMultiplier(row.count,row.unlocked,row.state)).toBeCloseTo(row.multiplier,10)
+  }
+})

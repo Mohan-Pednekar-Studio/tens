@@ -417,13 +417,7 @@ export const ACHIEVEMENT_SERIES_BY_MEMBER = Object.fromEntries(
   ACHIEVEMENT_SERIES.flatMap(series => series.members.map((id, i) => [id, { ...series, level: i + 1 }])),
 )
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENT_DEFINITIONS.map(def => [def.id, def]))
-// Base PP earning rate beyond Googol: 1 PP per this many additional money-exponent "powers"
-// (orders of magnitude above GOOGOL's own 10^100 exponent). Each Compression upgrade halves this
-// until 1 power per PP, then doubles PP per power instead (see getPrestigePowersPerPp/
-// getPrestigePpPerPower in engine.js).
-export const PRESTIGE_POWERS_PER_PP_BASE = 64
-// Each Compression upgrade costs 10^(level+1) PP — 10, 100, 1_000, …
-export const PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE = 10
+export { PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE } from '../../packages/tens-engine/src/economy/purgeEconomyRules.js'
 // The global tick fires 10x a second (a sub-second granularity, not "one tick = one real
 // second") — engine.js's tickGame receives elapsedSeconds = TICK_RATE_MS / 1000 = 0.1 per call,
 // and every real-world-time-based rate (autobuyer/Auto-Prestige attempt budgets) is explicitly
@@ -778,8 +772,7 @@ export const PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE = 10
 // Permanent Speed Bonus in Firmware → Prestige, applied uniformly to Factory tiers.
 export const AUTOBUYER_JUMP_START_COST = 20
 export const SCALE_UP_HEAD_START_BASE_COST = 30
-export const PRESTIGE_SPEED_BONUS_UNLOCK_COST = 1
-export const PRESTIGE_SPEED_BONUS_PER_PURGE = 0.1
+export { PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE } from '../../packages/tens-engine/src/economy/purgeEconomyRules.js'
 // One-time PP unlock for the playtime bonus: +1% production per hour of ACTIVE play (visible live
 // ticks only — simulated offline/background catch-up and hidden-tab ticks never count). See
 // engine.js's getPlaytimeProductionMultiplier/buyPlaytimeBonus.
