@@ -12,16 +12,19 @@ Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-sign
   and AdMob / RevenueCat only when `VITE_TENS_ADS_ENABLED` / `VITE_TENS_IAP_ENABLED` are `true` in
   the shell env, so flags-off binaries carry no ad/billing SDK or permission. `android/` (Gradle) and `ios/` (Xcode project,
   Swift Package Manager — no CocoaPods) are committed; regenerate only via `npx cap add`, never by hand.
-- Minimum OS = oldest still receiving security updates (maintainer policy; no older OS support):
-  Android 14 (`minSdkVersion = 34`, `android/variables.gradle`) and iOS 18
-  (`IPHONEOS_DEPLOYMENT_TARGET`, which `cap sync` also writes into `CapApp-SPM/Package.swift`; `.v18`
-  needs `experimental.ios.spm.swiftToolsVersion: "6.0"` in `capacitor.config.js`). Raise both as
-  vendors drop security support.
+- Minimum OS: Android 14 (`minSdkVersion = 34`, `android/variables.gradle`) and iOS/iPadOS 26
+  (maintainer policy for subsequent native builds; existing binaries are unchanged).
+  Set every iOS project/target deployment setting to `IPHONEOS_DEPLOYMENT_TARGET = 26.0`;
+  `cap sync` generates the app-local `CapApp-SPM/Package.swift` with `.iOS(.v26)`, which requires
+  `experimental.ios.spm.swiftToolsVersion: "6.2"` in `capacitor.config.js`.
+  The Watch app retains its independent watchOS 11 deployment target, and the reusable engine is not
+  given an Apple-platform requirement. Native build toolchain remains Xcode 27; the deployment floor
+  is separate from the SDK used to build the app.
 - `yarn build:capacitor` sets `CAPACITOR=1` so Vite uses `base: './'` and omits `VitePWA` — a
   Workbox SW under Capacitor's origin is redundant/harmful; `yarn build` for Pages is unchanged.
   Then `cap sync` (or `yarn cap:android`/`yarn cap:ios`) copies `dist/` into both projects.
 - Compact iOS game groups automatically use Apple's `UITabBarController` over the Capacitor
-  WebView: real Liquid Glass on iOS 26+, standard native tab controls on iOS 18–25.
+  WebView: real Liquid Glass on every supported iOS/iPadOS version (26+).
   There is no navigation style selector; the old device preference is ignored, not migrated into
   gameplay or cloud slots. UIKit owns selection and reports reselects; React owns pages and
   subtabs. Web, Android, wide adaptive rails, utility routes with no selected game group, and
@@ -38,7 +41,7 @@ Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-sign
   screens; Challenges contains Factory Challenges and solo Sprints, and Arena contains Min It.
   Settings and Manual are direct utility controls; Dev Mode stays internal-only.
   Only the Arena group uses the real iOS 27 prominent identifier through identified UITab objects;
-  older iOS uses ordinary native tabs and web/rails emphasize Arena within the existing layout.
+  iOS 26 uses ordinary native tab selection and web/rails emphasize Arena within the existing layout.
   No fake native search tab. Native signed layout and hit-target proof is separate from Linux tests.
   Only the selected tab uses the active light/dark theme’s accent; the Dark Web remains violet.
   The native bridge reports UIKit’s actual tab-bar edge in the WebView, including the safe area
@@ -47,8 +50,8 @@ Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-sign
   Web dialogs take precedence over the native overlays. Tab attention marks retain the UIKit
   bar and use a size-capped green/orange dot next to the symbol, rather than a numbered system badge.
   The page-position indicator is separate: a hit-test-transparent UIKit overlay shown on entering
-  or swiping a multi-page section, with a genuine `UIGlassEffect` on iOS 26+ and plain native dots
-  on older iOS. It does not reserve layout space or replace the system's tab interactions. Android
+  or swiping a multi-page section, with a genuine `UIGlassEffect` on supported iOS. It does not
+  reserve layout space or replace the system's tab interactions. Android
   uses the shared five-group bar with Material 3 styling for the selection indicator.
 - Native icons/splash come from `yarn gen-pwa-icons` (see `docs/PWA_REFERENCE.md`). Splash hides on
   React mount (`services/nativeShell.js`); edge-to-edge via `SystemBars.insetsHandling: 'native'` +
@@ -270,4 +273,4 @@ and [ruleset and queue setup](https://developer.apple.com/documentation/gamekit/
 
 ### Contextual navigation accessory (internal Alpha)
 
-The same read-only navigation snapshot carries at most one accessory. On iOS 26+ Liquid Glass, UIKit owns its `UITabAccessory(contentView:)` placement and touch area. The bridge reports the topmost actual tab/accessory frame to the WebView, keeping gameplay controls reachable. On older iOS the same action is a standard native 44pt button above the real tab bar; wide, utility and HTML fallback surfaces use the compact game-owned button. The overlay refuses navigation while a dialog is open, and React rejects stale cue IDs before navigating directly. Public Beta/production do not include the accessory feature. Native device rendering and touch behavior are verified separately from Linux source/browser tests.
+The same read-only navigation snapshot carries at most one accessory. On iOS 26+ Liquid Glass, UIKit owns its `UITabAccessory(contentView:)` placement and touch area. The bridge reports the topmost actual tab/accessory frame to the WebView, keeping gameplay controls reachable. Wide, utility and unavailable-native HTML fallback surfaces use the compact game-owned button. The overlay refuses navigation while a dialog is open, and React rejects stale cue IDs before navigating directly. Public Beta/production do not include the accessory feature. Native device rendering and touch behavior are verified separately from Linux source/browser tests.

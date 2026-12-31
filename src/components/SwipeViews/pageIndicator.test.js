@@ -49,7 +49,7 @@ describe('page position indicator', () => {
     expect(native.hidePageIndicator).toHaveBeenCalledOnce()
   })
 
-  it('falls back on older iOS and keeps a gesture visible until the landing timer', async () => {
+  it('falls back when the native bridge rejects and keeps a gesture visible until the landing timer', async () => {
     vi.useFakeTimers()
     native.showPageIndicator.mockRejectedValueOnce(new Error('Not implemented')).mockRejectedValueOnce(new Error('Not implemented'))
     const { element, indicator } = surface()
