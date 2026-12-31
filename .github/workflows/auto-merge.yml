@@ -1,5 +1,6 @@
 name: Auto-merge
-# Protected default-branch only; no PAT or PR-token writes, never arm persistent auto-merge.
+# Protected default-branch only; read-only compatibility pilot on a deliberately excluded agent PR.
+# No PAT, merge eligibility assessment, execution or persistent auto-merge.
 on:
   workflow_run:
     workflows: [CI, PR ready, Cross review]
@@ -9,10 +10,14 @@ jobs:
   auto-merge:
     permissions:
       id-token: write
-    uses: mohanpednekar/.github/.github/workflows/auto-merge-oidc.yml@a2997b575f2a31827e2cb70ad0716722d34fcd13
+    uses: mohanpednekar/.github/.github/workflows/auto-merge-oidc.yml@ac3a9b3c6797d56f1ce1f088cc660e6b3f3729fd
     with:
-      app-enabled: false
+      app-enabled: true
       execute: false
+      compatibility-probe: true
+      probe-pr: '1890'
+      probe-head-sha: '3da48d4064c9076c064bf81dba48ee61eb91f8f0'
+      probe-ci-run-id: '52933281449'
       app-client-id: Iv23liagrw8E2ndGncsX
       authors: mohanpednekar
       merge-method: merge
