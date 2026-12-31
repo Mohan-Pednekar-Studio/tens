@@ -9498,6 +9498,11 @@ still passed unchanged (the captured screens do not show the renamed nav item).
 - Side mechanics: Snapshot / Rollback, Uptime, Hotfix.
 - Others: Garbage Collector (auto-Compaction), Latency, Cache hit, Thermal throttling,
   Parity / RAID, Lakehouse / Data Warehouse, Tape / Cold storage.
+- Achievement names are reserved by the live `ACHIEVEMENT_DEFINITIONS` registry in
+  `src/game/layers.js` (do not duplicate a list that drifts). **Garbage, collected** is the
+  second Reclamation achievement, not the reserved **Garbage Collector** auto-Compaction mechanic.
+  **Cloud nine** is Level power 9; any future 9/9/9 Storage achievement needs a different name.
+
 
 ## Read-cache refill from Staging: instant → timed 5× (2026-11)
 
@@ -10053,3 +10058,52 @@ basis now goes ×4 and each upgrade costs the 125-series value of twice the basi
 ## Final seven achievement rewards (#1349, 2026-12-30)
 
 The owner approved all seven: Moore’s Law adds 10% output once per tier already scaled in the current cycle (not another 10% per claim); Nap, Siesta and Sweet Dreams extend full-speed Sleep to 20, 30 and 40 minutes (best window, Hibernate remains one hour); F1 for help, F5 F5 F5 and Out of memory increase KB, PB and YB delivery frequency by 10% without expanding individual batches. All existing qualification, purchase and challenge rules remain; seeded runs ignore the effects. No save-schema change. All reward descriptions are mandatory, including non-mechanical and fictional rewards.
+
+
+## Achievements: from witty names to durable rewards (#1046, #1349, #1863–#1869; 2026-12-30)
+
+The original names-first design gave computing-themed achievements individual, related rewards
+and proposed generic boosts for completed groups. #1216 changed the generic layer to additive
++1% production per star: ordinary earned achievements (including a series step) and rounded-up
+completion stars, not a separate blanket boost per group. The current code excludes secrets
+and platform-dependent achievements from stars, and the Factory Challenges group has zero
+completion bonus. The distinct effects now live in the achievement registry rather than
+persisted multiplier fields. #1349 and the reward follow-ups (#1863–#1865 and #1867–#1869) added the real
+effect-bearing rewards, with explicit exceptions (six challenge achievements are star-only;
+secrets retain fictional rewards). See [Economy reference](ECONOMY_REFERENCE.md#achievements-epic-1046-reward-framework-1349)
+for the exact implemented amounts and combinations. These amounts are code evidence, not a
+completed balance simulation.
+
+The original design's early restore rule was *nerf before, restore after*: lower a round
+number rather than disable a mechanic, make the restore a small natural milestone, and keep
+the total first-Purge slowdown within approximately 10%. That is an intended measurement
+budget, not proof that today's combined rewards meet it. #1078 enabled achievements in every
+build before reward tuning because the initial slice had no economy bonuses; later additions
+became live incrementally. Full career balance remains separate (#1055).
+
+Earnability: use at-least thresholds where possible, carry lifetime counters through ordinary
+resets, and use repeatable intentional events rather than a missed one-time opportunity.
+Players may deliberately use ordinary Factory Challenges' modified rules to earn achievements;
+never spoil that strategy in player-facing text or introduce achievement-specific scenarios.
+The original time design evolved from device-time convenience toward a UTC/server-authoritative
+time service and a rule prohibiting direct device-clock reads for bonus achievements. The
+current registry has no platform-dependent entries, and its local-time secrets (Night owl,
+Flashbang) explicitly grant neither stars nor gameplay rewards; do not imply that the proposed
+server-confirmed time rewards already exist. Bonus triggers must remain available across
+platforms and not require native-only services.
+
+The ad hoc groups supported actual progression rather than artificial challenge setups:
+Reclamation rewards distinct pool flushes and ultimately joins Capacity/Bitrate (the direct
+per-pool exponent upgrades belong to Flush itself); Level power raises per-level output;
+Overclock step reduces the last-tier growth requirement; Foundry speed rewards deliberate
+speed settings through the existing fill mechanics; Quetta broke (formerly Spent QB) uses an
+intentional manual Restage at zero QB rather than a free zero-balance state; Click fast, buy max
+unlocks the purchasing convenience; Jump the Queue unlocks empty-tier-first autobuyer order.
+Spoiler reveal (#1223) replaced the original always-visible requirement/reward design: show
+names only before a group's/mechanic's reveal (secrets use ???), and show requirements and
+rewards once revealed. Series reveal sequentially; earned state remains visible.
+
+For future reward changes, keep stored purchases and eligibility separate from effective
+multipliers, use one calculation for preview and actual credit, preserve fixed seeded-run
+rules, and never grant gameplay effects to secret/platform-only achievements. The canonical
+registry, not older candidate tables, determines which reward is active.
