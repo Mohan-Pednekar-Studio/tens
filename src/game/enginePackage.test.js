@@ -286,3 +286,23 @@ it('preserves the exact offline policy app surface, cap array and earned capture
     expect(Object.isFrozen(plan)).toBe(row.frozen)
   }
 })
+
+import * as tierTickspeedRules from '../../packages/tens-engine/src/economy/tierTickspeedRules.js'
+import * as tierTickspeed from '../../packages/tens-engine/src/economy/tierTickspeed.js'
+import tierTickspeedGolden from '../../packages/tens-engine/test/fixtures/tier-tickspeed.json'
+
+it('preserves the app tier tickspeed keys, shared geometry and live Challenge and earned delivery callbacks', () => {
+  expect(Object.keys(appEngine).sort()).toEqual(tierTickspeedGolden.engineKeys)
+  expect(Object.keys(appTierRules).sort()).toEqual(tierTickspeedGolden.layerKeys)
+  for (const [name,value] of Object.entries(tierTickspeedRules)) expect(appTierRules[name]).toBe(value)
+  for (const [name,value] of Object.entries(tierTickspeed)) if (name in appEngine) expect(appEngine[name]).toBe(value)
+  for (const row of tierTickspeedGolden.periods) {
+    const state=tierTickspeedGolden.states[row.stateIndex]
+    const actual=appEngine.getEffectiveTierTickSpeedSeconds(state,row.tierId)
+    expect(Number.isFinite(actual) && actual>0).toBe(true)
+    expect(Math.abs(actual-row.period)).toBeLessThanOrEqual(16*Number.EPSILON*row.period)
+    for (const progress of row.progress) {
+      expect(appEngine.getTierProductionProgressPercent(state,row.tierId,progress.previous,progress.elapsed)).toBe(progress.value)
+    }
+  }
+})
