@@ -443,6 +443,16 @@ for (const [width, theme] of [[320, 'light'], [430, 'dark']]) {
   const heading = name => page.getByRole('heading', { level: 1, name, exact: true })
   const arena = bar.getByRole('button', { name: 'open arena', exact: true })
   const challenges = bar.getByRole('button', { name: 'open challenges', exact: true })
+  const progress = bar.getByRole('button', { name: 'open progress', exact: true })
+  const firmware = bar.getByRole('button', { name: 'open firmware', exact: true })
+  // A separate pill must produce a genuinely larger gap, not just an
+  // accent outline. Keep all five controls fully reachable at 320px.
+  const [a, p, c, f] = await Promise.all([arena, progress, challenges, firmware].map(button => button.boundingBox()))
+  expect(a.x - p.x - p.width).toBeGreaterThan(c.x - f.x - f.width + 3)
+  for (const b of [a, p, c, f]) {
+    expect(b.width).toBeGreaterThanOrEqual(44)
+    expect(b.height).toBeGreaterThanOrEqual(44)
+  }
   const settings = page.getByRole('button', { name: 'open settings', exact: true })
   await expect(settings).toBeInViewport()
   await challenges.click()

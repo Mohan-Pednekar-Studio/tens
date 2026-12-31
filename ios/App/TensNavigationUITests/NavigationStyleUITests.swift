@@ -34,6 +34,26 @@ final class NavigationStyleUITests: XCTestCase {
         XCTAssertTrue(systems.isHittable)
         assertPageTitle("Achievements", in: web)
 
+        // Arena is a genuine separate native destination after the free Ping.
+        // This existing simulator workflow uses a native build with Min It
+        // enabled. Verify an actual native tap, not a bridge-generated event.
+        let arena = nativeTab("open arena", app: app)
+        XCTAssertTrue(arena.waitForExistence(timeout: 15))
+        XCTAssertTrue(arena.isHittable)
+        arena.tap()
+        assertPageTitle("Min It", in: web)
+        XCTAssertTrue(arena.isSelected)
+        progress.tap()
+        assertPageTitle("Achievements", in: web)
+        // UIKit's identified-tab delegate must still report reselects;
+        // three real taps cycle the existing Progress pages exactly once.
+        progress.tap()
+        assertPageTitle("Milestones", in: web)
+        progress.tap()
+        assertPageTitle("Game Statistics", in: web)
+        progress.tap()
+        assertPageTitle("Achievements", in: web)
+
         // Native taps navigate to actual web content. The native bar is not
         // just present in the view hierarchy; its controls are actionable.
         systems.tap()

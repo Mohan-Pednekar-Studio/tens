@@ -140,6 +140,13 @@ const NavItem = styled.button`
   ${props => props.$prominent && css`
     border-color: ${p => p.theme.color.accent};
     color: ${p => p.theme.color.accent};
+    border-radius: 999px;
+    margin-inline-start: 0.35rem;
+
+    [data-rail] & {
+      margin-inline-start: 0;
+      margin-top: 0.5rem;
+    }
   `}
 
   [data-platform='android'] & {
@@ -460,6 +467,7 @@ const AppNav = ({
         label: item.label,
         accessibilityLabel: item.ariaLabel,
         canCycle: canCycle(item),
+        prominent: item.prominent === true,
         active: currentPage === item.id,
         attention: level || '',
         attentionWeight: weight,

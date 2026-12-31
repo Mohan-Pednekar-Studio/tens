@@ -31,6 +31,7 @@ test('iOS uses group IDs and labels for its symbols without losing native resele
     accessibilityLabel: group.ariaLabel,
     active: group.id === 'game',
     canCycle: group.id === 'game',
+    prominent: group.id === 'arena',
     attention: '',
     attentionWeight: 0,
   })))
@@ -181,7 +182,8 @@ test('native route updates preserve a separate gated Arena and do not select a g
   expect(navigate).toHaveBeenLastCalledWith('arena')
   rerender(view('arena', NAV_GROUPS))
   await waitFor(() => expect(snapshot().items.filter(item => item.active).map(item => item.id)).toEqual(['arena']))
-  expect(snapshot().items.find(item => item.id === 'challenges')).toMatchObject({ active: false })
+  expect(snapshot().items.find(item => item.id === 'challenges')).toMatchObject({ active: false, prominent: false })
+  expect(snapshot().items.filter(item => item.prominent).map(item => item.id)).toEqual(['arena'])
 })
 
 test('first opt-in from Settings never requests a native controller until a game group is active', async () => {
