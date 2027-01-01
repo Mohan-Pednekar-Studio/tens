@@ -7,8 +7,8 @@ pointer so the full phase-by-phase logic below isn't loaded into every session's
 default.
 
 > **Current state (since 2026-12-30, #1922):** the `Mohan-Pednekar-Studio` org refuses
-> `GH_AUTOMATION_PAT` (fine-grained token lifetime over 366 days), so every step below that
-> authenticates with it fails, and `autonomous-maintenance.yml` fails at "Backlog issue hygiene"
+> `GH_AUTOMATION_PAT` (fine-grained token lifetime over 366 days), so every API call below
+> that authenticates with it fails, and `autonomous-maintenance.yml` fails at "Backlog issue hygiene"
 > before its Claude task runs. The PAT descriptions below are the intended design, not working
 > behavior. Don't rotate or create a PAT (owner's no-PAT direction); the fix is a reviewed
 > migration to a scoped GitHub App installation token, a workflow-control change needing human
@@ -647,8 +647,9 @@ successful admission prerequisite. There is no local retry workflow or direct Ma
 
 > **Current state:** dormant since 2026-12-31 (#1890). `auto-merge.yml` calls the shared keyless
 > `auto-merge-oidc.yml` with `app-enabled: false` and `execute: false`, so nothing is armed; #1926
-> proposes a dry run. The text below describes the design when enabled; its `GH_AUTOMATION_PAT`
-> mention predates the keyless caller.
+> proposes a dry run. The text below describes the design when enabled; its caller path, trigger
+> set (`pull_request` runs) and `GH_AUTOMATION_PAT` mention predate the keyless caller, which
+> triggers on `workflow_run` only.
 
 **`auto-merge.yml` arms GitHub auto-merge once CI passes** (maintainer decision 2026-12-21, replacing
 the PR-babysitter-only rule and its `APPROVE` requirement for arming). It calls the shared
@@ -696,7 +697,7 @@ session):
   only covers `GITHUB_TOKEN`), alongside
   `CLAUDE_CODE_OAUTH_TOKEN`.
 - Branch protection on `main` requiring the `test` check from `ci.yml`.
-- "Allow auto-merge" in Settings → General **on** (`auto-merge.yml` arms auto-merge — see
+- "Allow auto-merge" in Settings → General **on** (`auto-merge.yml`, currently dormant, is the only workflow that may arm auto-merge — see
   "Auto-merge"; verified on every run by the #62 checklist step, which un-ticks it if it is turned off).
 - "Require review from Code Owners" in that same branch-protection rule, so the `.github/CODEOWNERS`
   workflow-control entries (workflows, actions, CODEOWNERS, automation-token scripts, the reviewer agent)
@@ -912,7 +913,7 @@ cheap while work is still private to the session, heavier once other reviewers c
    (human, Copilot, other bots) — per `CLAUDE.md`'s existing "keep repeating check → address → push
    until status quo" loop. Don't stop after the first round just because it was addressed; a
    finding that recurs after a fix means dig for the root cause, not declare done.
-4. **Merging.** Only `auto-merge.yml` arms auto-merge, once CI passes, under the conditions in
+4. **Merging.** Only `auto-merge.yml` may arm auto-merge (currently dormant, #1890), once CI passes, under the conditions in
    "Auto-merge"; no other workflow merges anything. A maintainer-driven interactive session or the PR babysitter routine merges directly once the PR is mergeable (brought up to date
    with `main`, then re-reviewed for the new head), every required check is complete and passing,
    nothing is still running, no review threads are unresolved, and an adversarial `APPROVE` marker

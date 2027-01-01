@@ -170,8 +170,8 @@ PR-state operations use REST under `repos/{owner}/{repo}/pulls/N/ccr/` (`ready_f
 
 **Verification scales with how public the PR is**: one `yarn test` per coherent batch (not per edit) before
 opening; one full local check at draft creation; once ready, repeated adversarial review rounds (Claude plus any
-bots/humans) until nothing new turns up. No workflow reviews or fixes PRs, and only `auto-merge.yml` (below)
-arms merges; the rest is the daily **PR babysitter** scheduled routine (Claude Code Remote; don't add a
+bots/humans) until nothing new turns up. No workflow reviews or fixes PRs, and only `auto-merge.yml` (below,
+currently dormant) may arm merges; the rest is the daily **PR babysitter** scheduled routine (Claude Code Remote; don't add a
 workflow). Detail: `docs/AUTOMATION.md` "PR babysitter" / "PR review & testing cadence".
 
 **After the final commit** on a finished PR (nothing further planned; local checks green), always run the
@@ -190,7 +190,7 @@ branch/PR:
 final commit so the marker matches the new HEAD. Never force-merge, push to `main`, or GitHub-approve your own PR.
 
 **Auto-merge — `auto-merge.yml`, currently dormant:** since 2026-12-31 (#1890) it calls the shared keyless
-`auto-merge-oidc.yml` with `app-enabled: false` and `execute: false`, so nothing arms auto-merge today and merges
+`auto-merge-oidc.yml` (in `mohanpednekar/.github`) with `app-enabled: false` and `execute: false`, so nothing arms auto-merge today and merges
 happen only via "Direct merge" below; enabling it is a separate reviewed change (#1926 proposes a dry run). When
 enabled (maintainer decision 2026-12-21, replacing the babysitter-only rule; merge method `merge`; "Allow
 auto-merge" must stay on) it arms on the maintainer's PRs whose head commit has a successful `CI`, with no
@@ -247,8 +247,8 @@ issue's approved spec table and Explicit Authorizations, catching drift general 
 `baseCost` exponent, a mis-chained `producesResourceId`, a migration missing an old tier id, an unauthorized
 economy change). It supplements, not replaces, review.
 
-**Aesthetic review on every UI change** (anything a player sees: layout, spacing, font size, alignment, colors,
-new/removed elements) before the PR is marked ready: render the real screen (Playwright at ~430px wide, both
+**Aesthetic review on every UI change:** any change to what a player sees (layout, spacing, font size, alignment,
+colors, new/removed elements) needs a visual check before the PR is marked ready: render the real screen (Playwright at ~430px wide, both
 themes; seed `localStorage` as in `docs/TESTING_REFERENCE.md` "End-to-end testing"; throwaway scripts, not
 committed; hide achievement toasts — `[aria-label="achievement notifications"]{display:none}` — or wait them
 out), look at the screenshot, and fix anything misaligned, cramped, off-center, inconsistent with neighbouring

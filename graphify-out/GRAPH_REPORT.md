@@ -1,7 +1,7 @@
 # Graph Report - tens  (2027-01-01)
 
 ## Corpus Check
-- 801 files · ~1,498,335 words
+- 801 files · ~1,498,382 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 40 file(s) not represented in the graph (top: (none) 13, .xml 9, .xcscheme 5)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `acfdf599`
+- Built from commit: `93765ac2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -431,16 +431,16 @@
 10. `JS_IsUndefined()` - 154 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Compute Boost lanes (parallel multipliers + same-multiplier queue)` --references--> `getComputeBoostLanes()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → packages/tens-engine/src/compute/boostLanes.js
-- `Compute Boost: tier funds breadth, not strength (reverses the 4× power / 2× duration scaling)` --references--> `getComputeBoostCoveredTierCount()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → packages/tens-engine/src/compute/boostLanes.js
-- `Purge Dividend` --references--> `floorPurgeDividendPayout()`  [INFERRED]
-  docs/ECONOMY_REFERENCE.md → packages/tens-engine/src/economy/purgeDividend.js
-- `Changed` --references--> `getCostEpochExponent()`  [INFERRED]
-  CHANGELOG.md → packages/tens-engine/src/economy/tierCost.js
-- `Tier cost spacing growth and the 1.0 level-multiplier base (2026-11-21, #1178)` --references--> `getTierCostExponent()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → packages/tens-engine/src/economy/tierCost.js
+- `Sandbox Mode` --references--> `useIncrementalGame()`  [INFERRED]
+  CLAUDE.md → src/game/useIncrementalGame.js
+- `Scheduled maintenance (`autonomous-maintenance.yml`)` --references--> `gh()`  [INFERRED]
+  docs/AUTOMATION.md → scripts/verify-maintainer-checklist.mjs
+- `Data Stream balance kept through Prestige (#1096)` --references--> `buildEraIntroReset()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Compute merge timers switched from a Core-earn ×10 chain to 8 normal-disk fills (#755)` --references--> `getComputeMergeDurationSeconds()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Pool Bandwidth cap exponent 0.5 → 0.8 (2026-10)` --references--> `getStoragePoolBandwidth()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
 
 ## Import Cycles
 - None detected.
@@ -1864,7 +1864,7 @@ Cohesion: 0.50
 Nodes (4): manifest_sha256, description, required, type
 
 ## Knowledge Gaps
-- **197 isolated node(s):** `PATH`, `.isNonHandheld`, `.childForStatusBarStyle`, `.childForStatusBarHidden`, `.childForHomeIndicatorAutoHidden` (+192 more)
+- **197 isolated node(s):** `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js`, `file:src/game/storagePrefix.test.js`, `file:src/pages/SettingsPage/ManualSaveSection.jsx` (+192 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3053 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **71 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1872,15 +1872,15 @@ Nodes (4): manifest_sha256, description, required, type
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `2024-05-24 - Content Security Policy (CSP) unsafe-eval` connect `mergeStateForDevWrite` to `JSMinuteEngine`?**
-  _High betweenness centrality (0.345) - this node is a cross-community bridge._
+  _High betweenness centrality (0.374) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `JS_FreeValue()` (e.g. with `describe_exception()` and `tens_js_eval()`) actually correct?**
   _`JS_FreeValue()` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `PATH`, `.isNonHandheld`, `.childForStatusBarStyle` to the rest of the system?**
+- **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
   _197 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `MinuteEngineError` connect `JSMinuteEngine` to `Capacitor`, `String`?**
-  _High betweenness centrality (0.318) - this node is a cross-community bridge._
+  _High betweenness centrality (0.322) - this node is a cross-community bridge._
 - **Are the 401 inferred relationships involving `JS_IsException()` (e.g. with `build_arg_list()` and `build_backtrace()`) actually correct?**
   _`JS_IsException()` has 401 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Key engine functions (`src/game/engine.js`)` be split into smaller, more focused modules?**

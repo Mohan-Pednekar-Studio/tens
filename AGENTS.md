@@ -206,7 +206,7 @@ engine (`devin-autonomous-maintenance.yml`; `workflow_dispatch` only since 2026-
 (`claude/auto-*` + `devin/auto-*` together) and the same merge path. No workflow follows up on, refreshes or
 merges PRs: a daily Claude Code scheduled routine (the "PR babysitter", `docs/AUTOMATION.md`) does, in
 ascending PR-number order. `auto-merge.yml` is dormant (`app-enabled: false`, `execute: false`, #1890), so
-nothing arms auto-merge today. Since 2026-12-30 the org refuses `GH_AUTOMATION_PAT`, so every step using it
+nothing arms auto-merge today. Since 2026-12-30 the org refuses `GH_AUTOMATION_PAT`, so every API call using it
 fails and `autonomous-maintenance.yml` fails before its task runs (#1922); the fix is a reviewed scoped
 GitHub App token, never a new or rotated PAT. The Devin prompt has no file-scope restriction (it may edit `.github/workflows/`, its own
 file included), but every change lands via PR and workflow-file changes stay human-gated. On your own PR,

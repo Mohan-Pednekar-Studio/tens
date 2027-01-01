@@ -41,7 +41,7 @@ Reports **Foundry** time (ticks until `intro.mainGameUnlocked`) and **Main → G
   the longer Capacity upgrades. After the first unlock, tap the Data Stream and every VISIBLE pool's own local buffer
   too (`getVisibleStoragePoolCount` — the same Capacity-only pool-liveness gate
   `ByteFoundryPage` uses to decide which pool cards actually render a Memory tile; a pool with no card
-  on screen isn't tappable by a real player) — the fill-based multiplier (`FILL_MULTIPLIER_*` in
+  on screen isn't tappable by a real player, so the bot must not tap it either) — the fill-based multiplier (`FILL_MULTIPLIER_*` in
   `layers.js`) is independent per Data Stream/pool, so keep every VISIBLE one boosted, not just the Data Stream; Combine into a
   Byte when affordable. Byte Foundry funds Byte Factory automatically (pull-based:
   `tickDiskPull`/`tickDiskLevelOneCachePull`, unconditional inside `tickGame` every tick, no autobuyer
