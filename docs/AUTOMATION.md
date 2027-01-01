@@ -6,6 +6,15 @@ PR-opening/fix-up/auto-merge pipeline behaves. `CLAUDE.md` keeps only a short su
 pointer so the full phase-by-phase logic below isn't loaded into every session's context by
 default.
 
+> **Current state (since 2026-12-30, #1922):** the `Mohan-Pednekar-Studio` org refuses
+> `GH_AUTOMATION_PAT` (fine-grained token lifetime over 366 days), so every step below that
+> authenticates with it fails, and `autonomous-maintenance.yml` fails at "Backlog issue hygiene"
+> before its Claude task runs. The PAT descriptions below are the intended design, not working
+> behavior. Don't rotate or create a PAT (owner's no-PAT direction); the fix is a reviewed
+> migration to a scoped GitHub App installation token, a workflow-control change needing human
+> approval. The dormant `issue-hygiene.yml` (GITHUB_TOKEN, dry run only) is the staged replacement
+> for the hygiene step.
+
 Three Claude-side workflows under `.github/workflows/` (`autonomous-maintenance.yml`,
 `main-ci-heal.yml`, `automation-self-heal.yml`) run Claude Code and GitHub automation
 unattended to open and fix up PRs. None of them merges anything: the PR babysitter routine (below)
@@ -635,6 +644,11 @@ a real failure is terminal. Never directly re-run old Mac jobs: GitHub can retai
 successful admission prerequisite. There is no local retry workflow or direct Mac schedule.
 
 ### Auto-merge
+
+> **Current state:** dormant since 2026-12-31 (#1890). `auto-merge.yml` calls the shared keyless
+> `auto-merge-oidc.yml` with `app-enabled: false` and `execute: false`, so nothing is armed; #1926
+> proposes a dry run. The text below describes the design when enabled; its `GH_AUTOMATION_PAT`
+> mention predates the keyless caller.
 
 **`auto-merge.yml` arms GitHub auto-merge once CI passes** (maintainer decision 2026-12-21, replacing
 the PR-babysitter-only rule and its `APPROVE` requirement for arming). It calls the shared

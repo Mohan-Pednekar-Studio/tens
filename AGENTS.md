@@ -205,8 +205,10 @@ engine (`devin-autonomous-maintenance.yml`; `workflow_dispatch` only since 2026-
 `DEVIN_CLI_CREDENTIALS`; git/`gh` via `GH_AUTOMATION_PAT`). Both share one 5-open-PR ceiling
 (`claude/auto-*` + `devin/auto-*` together) and the same merge path. No workflow follows up on, refreshes or
 merges PRs: a daily Claude Code scheduled routine (the "PR babysitter", `docs/AUTOMATION.md`) does, in
-ascending PR-number order; `auto-merge.yml` arms auto-merge on maintainer PRs once CI passes, so a PR can
-land out of order. The Devin prompt has no file-scope restriction (it may edit `.github/workflows/`, its own
+ascending PR-number order. `auto-merge.yml` is dormant (`app-enabled: false`, `execute: false`, #1890), so
+nothing arms auto-merge today. Since 2026-12-30 the org refuses `GH_AUTOMATION_PAT`, so every step using it
+fails and `autonomous-maintenance.yml` fails before its task runs (#1922); the fix is a reviewed scoped
+GitHub App token, never a new or rotated PAT. The Devin prompt has no file-scope restriction (it may edit `.github/workflows/`, its own
 file included), but every change lands via PR and workflow-file changes stay human-gated. On your own PR,
 loop check feedback → address → resolve threads until mergeable before the run ends (post-run feedback waits
 for the PR babysitter).
@@ -242,8 +244,8 @@ cadence").
 
 **After the final commit** on a finished PR: run the adversarial `code-reviewer`, post its
 `<!-- adversarial-review sha=… verdict=… -->` marker as a PR comment, and mark the PR ready on
-`APPROVE`. GitHub auto-merge is armed only by `auto-merge.yml`, on the maintainer's PRs once `CI` passes
-on the head commit (no `APPROVE` needed; maintainer decision 2026-12-21), never on drafts, hold labels,
+`APPROVE`. GitHub auto-merge is armed only by `auto-merge.yml` (currently dormant, #1890); when enabled, on
+the maintainer's PRs once `CI` passes on the head commit (no `APPROVE` needed; maintainer decision 2026-12-21), never on drafts, hold labels,
 workflow- or agent-opened branches, `revert-deploy/*`, `release/next` or workflow-control files; no
 other agent or workflow enables it. Never force-merge,
 never push to `main`, never GitHub-approve your own PR. Full detail: `CLAUDE.md` Pull requests +

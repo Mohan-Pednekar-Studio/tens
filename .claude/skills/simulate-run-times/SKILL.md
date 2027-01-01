@@ -3,10 +3,9 @@ name: simulate-run-times
 description: Simulates full playthroughs of Tens (fresh state through Byte Foundry unlock and on to 1 Googol Money / prestige) using the real engine functions in src/game/engine.js, to show ideal Foundry + prestige cycle lengths, how starting Prestige Point balance / prestige-count autobuyer milestones affect them, and Memory capacity-cap tradeoffs (Storage vs Compute). Use when asked about run times, time-to-prestige, Foundry duration, pacing/balance, ideal Memory capacity, Storage vs Compute, or how PP / autobuyers affect game speed. Also run (and publish) after any code change that can significantly affect those timings — see "When to re-run" below.
 ---
 
-Runs `node simulate.mjs [args...]` (in this skill's own directory) and reports the printed
-markdown tables back to the user, verbatim or lightly summarized — do not recompute the numbers by
-hand or estimate them yourself; the script drives the actual game engine so its output is
-authoritative.
+Run `node simulate.mjs [args...]` (in this skill's directory) and report the printed markdown
+tables to the user, verbatim or lightly summarized. Never recompute or estimate the numbers yourself:
+the script drives the actual game engine, so its output is authoritative.
 
 ## When to re-run
 
@@ -26,12 +25,11 @@ If unsure whether a change is significant, re-run and publish.
 
 ## What it does
 
-For each requested scenario it plays from `createInitialGameState()` (or a post-`purgeGame`
+Each scenario plays from `createInitialGameState()` (or a post-`purgeGame`
 carry in career mode) to the instant `isProductionFrozen` becomes true (Money reaches
 `PURGE_THRESHOLD` = 1 Googol Bytes in Bits), counting simulated ticks (each tick = 1 real second
-at the game's fixed `TICK_RATE_MS`). It uses the actual, current `src/game/engine.js`/
-`src/game/layers.js` source — not a reimplementation — so results automatically reflect any
-balance changes made to the engine.
+at the game's fixed `TICK_RATE_MS`). It uses the current `src/game/engine.js`/`layers.js` source,
+not a reimplementation, so results reflect any balance change.
 
 Reports **Foundry** time (ticks until `intro.mainGameUnlocked`) and **Main → Googol** time
 (remaining ticks to the Prestige freeze) separately, plus total cycle length.
@@ -43,15 +41,14 @@ Reports **Foundry** time (ticks until `intro.mainGameUnlocked`) and **Main → G
   the longer Capacity upgrades. After the first unlock, tap the Data Stream and every VISIBLE pool's own local buffer
   too (`getVisibleStoragePoolCount` — the same Capacity-only pool-liveness gate
   `ByteFoundryPage` uses to decide which pool cards actually render a Memory tile; a pool with no card
-  on screen yet isn't tappable by a real player, so the bot must not tap it either) — the fill-based multiplier — `FILL_MULTIPLIER_*` in
-  `layers.js` — is independent per Data Stream/pool, so an attentive player keeps every VISIBLE one
-  of them boosted, not just the Data Stream tile; Combine into a Byte when affordable. Byte Foundry
-  funds Byte Factory pull-based and fully automatically now (`tickDiskPull`/
-  `tickDiskLevelOneCachePull`, unconditional inside `tickGame` every tick, no autobuyer gate — issue
-  #571): a full permanent Disk carried across Prestige, sitting at tier01's fresh level-1 cost with
-  zero purchase-level progress, gets pulled the very next tick regardless of bot strategy, so there
-  is nothing left to pause or redeem manually here. While `mainGameUnlocked` is false, grow
-  Data Stream Capacity to 1 KiB, then use Provision Disk. The finished disk opens Factory.
+  on screen isn't tappable by a real player) — the fill-based multiplier (`FILL_MULTIPLIER_*` in
+  `layers.js`) is independent per Data Stream/pool, so keep every VISIBLE one boosted, not just the Data Stream; Combine into a
+  Byte when affordable. Byte Foundry funds Byte Factory automatically (pull-based:
+  `tickDiskPull`/`tickDiskLevelOneCachePull`, unconditional inside `tickGame` every tick, no autobuyer
+  gate — issue #571): a full permanent Disk carried across Prestige, at tier01's fresh level-1 cost
+  with zero purchase-level progress, is pulled the very next tick whatever the bot does, so there is
+  nothing to pause or redeem manually. While `mainGameUnlocked` is false, grow
+  Data Stream Capacity to 1 KiB, then Provision Disk; the finished disk opens Factory.
   After unlock: Disk Fill → Disk Build → **Upgrade Data Stream**: click it (`queueIntroCapacityUpgrade`) the moment it is
   armable — it drains from the Buffer inside `tickGame` (`tickCapacityUpgradeDrain`), pauses nothing and sits
   outside the forced priority order (`actCapacityUpgrade`) → convert → **Data Lake manual Fill** (`fillDataLakeManually`, capped at the next Booster's cost —
@@ -61,25 +58,24 @@ Reports **Foundry** time (ticks until `intro.mainGameUnlocked`) and **Main → G
   available the instant affordable) → Boosts. Does **not** enable permanent auto-merge.
 - **Memory capacity cap (`--capacity-cap`):** climb Capacity normally until Memory reaches the
   listed bit value, then **stop Sacrificing / queueing Capacity**. Higher caps unlock larger Disk
-  arrays → more Data Lake deposits → more Booster purchases (and typically faster prestige). Early
+  arrays → more Data Lake deposits → more Booster purchases (typically faster prestige). Early
   stop at `INTRO_COMPUTE_CORE_UNLOCK_CAPACITY` is Storage-poor under Data Lakes. The TRUE structural
-  ceiling on Capacity growth (`isMemoryCapacityAtCap` in `engine.js`) is the FINAL pool's own end
-  bound (`getStoragePoolMemoryBounds(getStoragePoolCount())`, ~8e32 bits at 10 pools) — real
-  Sacrifice can in principle grow all the way there, but never gets remotely close within any
-  realistic run, so a requested cap at or above that true hard cap behaves identically to
-  `unlimited` in practice. `INTRO_CAPACITY_CAP_BITS` (pool 1's own, far smaller bound) is NOT this
-  ceiling — Capacity growth is decoupled from disk-build progress, so that value is just an
-  arbitrary earlier stop point, not equivalent to unlimited growth (see `docs/DESIGN_HISTORY.md`).
+  ceiling on Capacity growth (`isMemoryCapacityAtCap` in `engine.js`) is the FINAL pool's end bound
+  (`getStoragePoolMemoryBounds(getStoragePoolCount())`, ~8e32 bits at 10 pools); real Sacrifice can in principle grow there but no realistic run
+  gets remotely close, so a requested cap at or above it behaves like `unlimited`.
+  `INTRO_CAPACITY_CAP_BITS` (pool 1's far smaller bound) is NOT this ceiling: Capacity growth is
+  decoupled from disk-build progress, so it is just an arbitrary earlier stop point, not equivalent
+  to unlimited growth (see `docs/DESIGN_HISTORY.md`).
   Default sweep: early-stop floor / true hard cap / `unlimited`. Reports end capacity, cores ever
   earned, and disks built alongside Foundry / Main / total times.
 - **Autobuyers wherever applicable:** tiers whose `autobuyers[tierId]` is non-null (from
   `applyAutobuyerMilestones` keyed on `purge.count` — Purge 2 for tier01, …, Purge 20 for tier10)
   are left to `tickGame`'s autobuyer loop with the real `BUY_QUANTITY = Number.MAX_SAFE_INTEGER`
-  batch (same sentinel `useIncrementalGame.js` uses — not a literal 10).
+  batch (the sentinel `useIncrementalGame.js` uses — not a literal 10).
 - **Manual clicks where waiting would stall:** `buyTierQuantity` on any tier with no autobuyer yet,
-  OR whose autobuyer would stall this tick (some units affordable, but fewer than the full
-  cost-block batch the autobuyer waits for — the classic level-1 / Smart-missing stall). Manual
-  buys purchase whatever is affordable up to the block boundary.
+  or whose autobuyer would stall this tick (some units affordable but fewer than the full
+  cost-block batch it waits for — the classic level-1 / Smart-missing stall). Manual buys take
+  whatever is affordable up to the block boundary.
 - **Tickspeed (Money / XP):** buy the global tickspeed multiplier and each tier's own tickspeed
   multiplier whenever affordable; dump run XP into the last tier's XP-funded tickspeed when the
   min-consumption gate allows.
@@ -88,17 +84,18 @@ Reports **Foundry** time (ticks until `intro.mainGameUnlocked`) and **Main → G
   for repeated final-tier claims). Once it targets the final tier, defer Scale Up and
   continue climbing until Overclock (`getOverclockRequirement`) fires; otherwise repeatedly taking
   the level-3 Scale Up would prevent the first level-5 Overclock forever. This mirrors Auto Scale
-  Up's own final-tier pause.
+  Up's final-tier pause.
 - **PP lever:** the production-speed bonus is a one-time 1 PP purchase (+10% of base production per completed Purge: ×1.1 at 1, ×2 at 10, ×11 at 100), bought first by the bot. Other PP automations (Smart, Auto-Scale-Up, Auto-Prestige, tickspeed autobuyer) are
-  **not** bought — those are separate levers; say so rather than silently enabling them if the
-  user asks about those specifically.
+  **not** bought — they are separate levers; if the user asks about them, say so rather than silently
+  enabling them.
 - Career mode calls `purgeGame` between cycles so permanent Foundry upgrades and
   prestige-count autobuyer milestones carry forward for real.
 
 ## Achievement pursuit (`--achievements`)
 
-Off by default (baseline numbers stay comparable). `achievements.mjs` lets the bot pay for the achievements that can
-only be earned by playing a cycle differently — the policy fields live in `bot.mjs` (`NO_POLICY`, `isOverclockHeld`):
+Off by default (baseline numbers stay comparable). `achievements.mjs` lets the bot pay for
+achievements earnable only by playing a cycle differently (policy fields in `bot.mjs`: `NO_POLICY`,
+`isOverclockHeld`):
 
 | Goal | Policy | Cost it pays |
 |---|---|---|
@@ -108,12 +105,13 @@ only be earned by playing a cycle differently — the policy fields live in `bot
 | Remind me later | leave the finished Purge unclaimed for over one hour | 3,601 s before DeGoogoled |
 | Look ma, no hands | never click a tier Buy (needs every autobuyer) | stalls on cost-block edges |
 
-Timing is **measured, not guessed**: before each cycle `simulateCycleWithAchievements` replays it from the same
-(pure) state with each attempt added, bounded by a tick cap, and keeps the attempt only if the achievement was
-actually earned and its marginal cost fits the budget (25% of the baseline cycle for goals with a permanent
-production reward — the Overclock steps — 5% for cosmetic ones). Anything over budget is deferred and re-measured
-next cycle. Greedy per cycle (no multi-cycle lookahead). Not covered: Reclamation, Spent QB, the Reboot set and
-PP-purchase achievements. The bot's own manual buys now go through `withManualPurchaseMark`, as a real click does.
+Timing is **measured, not guessed**: before each cycle `simulateCycleWithAchievements` replays it from
+the same (pure) state with each attempt added, bounded by a tick cap, and keeps the attempt only if the
+achievement was earned and its marginal cost fits the budget (25% of the baseline cycle for goals with a
+permanent production reward — the Overclock steps — 5% for cosmetic ones). Over-budget attempts are
+deferred and re-measured next cycle. Greedy per cycle (no multi-cycle lookahead). Not covered: Reclamation, Spent
+QB, the Reboot set and PP-purchase achievements. The bot's manual buys go through
+`withManualPurchaseMark`, as a real click does.
 
 ## Usage
 
@@ -130,8 +128,8 @@ node .claude/skills/simulate-run-times/simulate.mjs --career 0 1 2 --achievement
 ```
 
 Prints markdown tables to stdout. A run capped by the script's `MAX_TICKS` safety net (5,000,000
-simulated seconds) is marked `(capped)` in the duration column — call that out to the user rather
-than presenting it as a finished run.
+simulated seconds) is marked `(capped)` in the duration column — tell the user; don't present it as
+finished.
 
 ## Strategy snapshots (orphan branch) — required after every run
 
@@ -141,7 +139,7 @@ Ideal-run strategy lives **only** on the stable orphan branch `ideal-run-strateg
 - `README.md` — index of runs
 - `runs/<UTC-stamp>-<engine-sha>.md` — **one file per run** (never overwrite an older run)
 
-It is intentionally **not** on `main`. Do not merge that branch into `main`.
+It is intentionally **not** on `main`; do not merge it into `main`.
 
 **After every skill run (and after every significant-pacing code change), publish a new run file:**
 
@@ -152,10 +150,9 @@ It is intentionally **not** on `main`. Do not merge that branch into `main`.
 .claude/skills/simulate-run-times/publish-strategy.sh --capacity-cap
 ```
 
-That script runs the simulator with `--strategy-out`, writes a new
-`runs/<UTC-stamp>-<sha>.md`, refreshes `README.md`, and pushes the orphan branch via a temporary
-git worktree. If you cannot push, still run the sim with `--strategy-out` and report the tables;
-note that the orphan branch still needs publishing.
+The script runs the simulator with `--strategy-out`, writes the new run file, refreshes `README.md`,
+and pushes the orphan branch via a temporary git worktree. If you cannot push, still run the sim with
+`--strategy-out`, report the tables, and note that the branch still needs publishing.
 
 Retired name: `cursor/ideal-run-strategy-4551` (single living `IDEAL_STRATEGY.md`) — superseded by
 `ideal-run-strategy` + per-run files under `runs/`.
@@ -166,20 +163,20 @@ Retired name: `cursor/ideal-run-strategy-4551` (single living `IDEAL_STRATEGY.md
 
 ## When editing the simulation
 
-If the user asks to change the bot strategy, the PP / career / capacity-cap range, or add a new
-dimension (e.g. buying Smart / Auto-Scale-Up too), edit `run-simulation.mjs` directly — it's a
-plain, readable script. Keep importing the real `src/game/engine.js`/`layers.js` (via the relative
-paths already in the file) rather than inlining copies of the game logic, so the simulation can
-never silently drift out of sync with the actual game rules. `ext-loader.mjs` and the `register()`
-call in `simulate.mjs` exist only to let plain Node resolve `engine.js`'s Vite-style extensionless
-imports — leave them alone unless that resolution itself breaks.
+To change the bot strategy or the PP / career / capacity-cap range, or add a dimension (e.g. buying
+Smart / Auto-Scale-Up), edit `run-simulation.mjs` directly — it's a plain, readable script. Keep
+importing the real `src/game/engine.js`/`layers.js` (via its existing relative paths), never inlined
+copies of game logic, so the simulation can't silently drift from the game rules. `ext-loader.mjs` and
+the `register()` call in `simulate.mjs` only let plain Node resolve `engine.js`'s Vite-style
+extensionless imports — leave them alone unless that resolution breaks.
 
 **Do not** reintroduce the old `BUY_QUANTITY = 10` hardcode or a Foundry-skipping bot: both are
 wrong against the current game (real Buy batches to the cost-block boundary;
 `mainGameUnlocked` starts false and only flips after the first completed disk). Also don't reintroduce
-`getScaleUpRequirement`'s old `scaleUpCount + 6` or last-tier-multiples-of-3 shapes (superseded by the 3-completed-levels target mechanic above). `actSoftResets` calls Scale Up first while moving through the
-tier ladder, then skips it at the final-tier target until Overclock fires; do not turn that branch
-back into an unconditional pair of reset calls, which would starve Overclock's level-5 gate.
+`getScaleUpRequirement`'s old `scaleUpCount + 6` or last-tier-multiples-of-3 shapes (superseded by the
+3-completed-levels target mechanic above). `actSoftResets` calls Scale Up first while moving through the
+tier ladder, then skips it at the final-tier target until Overclock fires; do not turn that branch back
+into an unconditional pair of reset calls, which would starve Overclock's level-5 gate.
 
 For a bounded estimate from a real save, use `node scripts/estimate-reboot.mjs` (see
 `--help` and `docs/DEVMODE_REFERENCE.md#reboot-estimator`). Only report an ETA if
