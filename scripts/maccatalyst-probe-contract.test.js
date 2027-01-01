@@ -36,16 +36,30 @@ describe('native Mac Catalyst probe', () => {
       expect(read(file)).toMatch(/^#if !targetEnvironment\(macCatalyst\)\n/)
     }
     expect(read('AppDelegate.swift')).toContain('#if !targetEnvironment(macCatalyst)\nimport WatchConnectivity\n#endif')
-    expect(read('AppDelegate.swift')).toContain('!ProcessInfo.processInfo.isMacCatalystApp && !ProcessInfo.processInfo.isiOSAppOnVision')
+    expect(read('AppDelegate.swift')).toContain('if !TensDevicePlatform.isNonHandheld {')
     const bridge = read('SandboxFilePlugin.swift')
     expect(bridge).toContain('bridge?.registerPluginInstance(SandboxFilePlugin())')
     expect(bridge).toContain('bridge?.registerPluginInstance(GameServicesPlugin())')
     expect(bridge).toMatch(/#if !targetEnvironment\(macCatalyst\)[\s\S]*registerPluginInstance\(navigation\)\n        #endif/)
   })
 
+  it('fences the iOS 26.1-only Foundation API while retaining the iOS 26.0 floor', () => {
+    const app = read('AppDelegate.swift')
+    const guardStart = app.indexOf('if #available(iOS 26.1, *) {')
+    const visionAccess = app.indexOf('if info.isiOSAppOnVision { return true }')
+    expect(guardStart).toBeGreaterThan(-1)
+    expect(visionAccess).toBeGreaterThan(guardStart)
+    expect(app.slice(guardStart, visionAccess)).toMatch(/^if #available\(iOS 26\.1, \*\) \{\s+$/)
+    expect(app.match(/\.isiOSAppOnVision\b/g)).toHaveLength(1)
+    expect(app).toContain('info.isMacCatalystApp || info.isiOSAppOnMac')
+    expect(app).toContain('return idiom == .mac || idiom == .vision')
+    expect(app).toContain('guard backend.watchCanonicalConfigured, WCSession.isSupported() else { return }')
+    expect(read('FactoryOrientationPlugin.swift')).not.toContain('isiOSAppOnVision')
+  })
+
   it('routes native Mac/Vision compatibility to the normal explicit no-motion action, never an automatic inverted pose', () => {
     const orientation = read('FactoryOrientationPlugin.swift')
-    expect(orientation).toContain('ProcessInfo.processInfo.isMacCatalystApp || ProcessInfo.processInfo.isiOSAppOnVision')
+    expect(orientation).toContain('if TensDevicePlatform.isNonHandheld {')
     expect(orientation).toContain('"strictDisplay": false, "displayUpsideDown": false,')
     expect(orientation).toContain('"motionAvailable": false, "deviceUpsideDown": false')
     expect(orientation).toContain('let strict = device.userInterfaceIdiom == .pad')
