@@ -174,3 +174,66 @@ it('preserves unrelated literal replacement metacharacters in the selected Relea
   expect(block(result,appRelease)).toContain(literal)
   expect(block(result,tvRelease)).toBe(block(source,tvRelease))
 })
+
+it('lexically rejects hidden entitlement and SDK overrides, not just lines with canonical spacing', () => {
+  for (const assignment of [
+    'CODE_SIGN_ENTITLEMENTS /* comment */ = App/other.entitlements;',
+    'TENS_X = YES; CODE_SIGN_ENTITLEMENTS = App/other.entitlements;',
+    'SDKROOT /* comment */ = appletvos;',
+    'TENS_X = YES; SDKROOT = appletvos;',
+    'CODE_SIGN_ENTITLEMENTS/*comment*/= App/other.entitlements;',
+    'CODE_SIGN_ENTITLEMENTS // comment\n\t\t\t\t= App/other.entitlements;',
+    '"CODE_SIGN_ENTITLEMENTS" /* comment */ = App/other.entitlements;',
+    '"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*][arch=arm64]" /* comment */ = App/other.entitlements;',
+    '"SDKROOT" = appletvos;',
+    '"SDKROOT " = appletvos;',
+    '"CODE_SIGN_ENTITLEMENTS " = App/other.entitlements;',
+    '"SDKROOT[sdk=iphoneos*][arch=arm64]" = appletvos;',
+    '"\\U0053DKROOT" = appletvos;',
+    'TENS_X = YES; TENS_ICLOUD_BACKUP_ENABLED /* comment */ = YES;'
+  ]) {
+    expect(()=>prepareInternalICloudProject(alter(project,appRelease,extraSetting(assignment))),assignment).toThrow()
+  }
+  for(const assignment of [
+    'TENS_X = YES; SDKROOT = appletvos;',
+    'SDKROOT /* comment */ = appletvos;',
+    'TENS_X = YES; CODE_SIGN_ENTITLEMENTS /* comment */ = App/other.entitlements;'
+  ]) {
+    expect(()=>prepareInternalICloudProject(alter(project,projectRelease,extraSetting(assignment))),assignment).toThrow()
+  }
+})
+
+it('structural properties, configuration references and identity names cannot conceal comment or same-line duplicates', () => {
+  const cases = [
+    alter(project,appTarget,b=>b.replace('name = App;','name = App; name /* comment */ = TensTV;')),
+    alter(project,tvTarget,b=>b.replace('name = TensTV;','name /* comment */ = App;')),
+    alter(project,tvTarget,b=>b.replace('name = TensTV;','"name" = "App";')),
+    alter(project,appTarget,b=>b.replace('name = App;','name = App; buildConfigurationList /* comment */ = '+tvList+';')),
+    alter(project,appTarget,b=>b.replace(appList, tvList).replace('buildConfigurationList =','buildConfigurationList /* comment */ =')),
+    alter(project,appList,b=>b.replace('defaultConfigurationName = Release;',
+      'defaultConfigurationName = Release; buildConfigurations /* comment */ = ('+tvRelease+',);')),
+    alter(project,appDebug,b=>b.replace('name = Debug;','name /* comment */ = Release;')),
+    alter(project,appRelease,b=>b.replace('name = Release;','name = Release; "name" = "Release";')),
+    alter(project,appRelease,b=>b.replace('name = Release;','name = Release; buildSettings /* comment */ = { SDKROOT = appletvos; };')),
+    alter(project,appRelease,b=>b.replace('name = Release;','name = Release; baseConfigurationReference /* comment */ = FFFFFFFFFFFFFFFFFFFFFFFF;')),
+    alter(project,appRelease,b=>b.replace('name = Release;','name = Release; baseConfigurationReferenceAnchor = FFFFFFFFFFFFFFFFFFFFFFFF; baseConfigurationReferenceRelativePath = App/other.xcconfig;')),
+    project.replace(/(\trootObject = [^;]+;)/,'$1 rootObject /* comment */ = FFFFFFFFFFFFFFFFFFFFFFFF;')
+  ]
+  for(const malformed of cases)expect(()=>prepareInternalICloudProject(malformed)).toThrow()
+})
+
+it('preserves legitimate lexical comments, lists, same-line unrelated values and quoted semicolons', () => {
+  const payload='TENS_X = "value; CODE_SIGN_ENTITLEMENTS = literal; $&"; TENS_Y = ("SDKROOT = appletvos; \\"quoted\\"; $\'", ("$&","$`"),);'
+  const source = alter(
+    alter(
+      alter(project,appTarget,b=>b.replace('name = App;','name /* legitimate comment */ = App;')),
+      appList,b=>b.replace('buildConfigurations = (','buildConfigurations /* legitimate comment */ = (')),
+    appRelease,extraSetting(payload))
+  const before=block(source,appRelease)
+  const expected=source.replace(before,()=>before.replace('TENS_ICLOUD_BACKUP_ENABLED = NO;',
+    'TENS_ICLOUD_BACKUP_ENABLED = YES;\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/iCloudBackup.entitlements;'))
+  expect(prepareInternalICloudProject(source)).toBe(expected)
+  expect(block(expected,appRelease)).toContain(payload)
+  expect(()=>prepareInternalICloudProject(alter(project,appRelease,extraSetting('TENS_X = (foo, /* unterminated')))).toThrow()
+  expect(()=>prepareInternalICloudProject(alter(project,appRelease,extraSetting('TENS_X = (foo bar);')))).toThrow()
+})
