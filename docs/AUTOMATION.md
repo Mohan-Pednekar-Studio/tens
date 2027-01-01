@@ -687,7 +687,7 @@ adversarial reviewer on the final head → post the
 `<!-- adversarial-review sha=<headOid> verdict=… -->` marker (via
 `scripts/adversarialReviewMarker.js`'s formatter) → on APPROVE mark ready. `NEEDS_CHANGES`/`BLOCK`:
 fix and re-review. Never merge, enable auto-merge, force-merge, push to `main`, or GitHub-approve
-your own PR (autonomous workflow runs, Devin, dev-team roles); `auto-merge.yml` is the only workflow that arms auto-merge.
+your own PR (autonomous workflow runs, Devin, dev-team roles); `auto-merge.yml` (currently dormant) is the only workflow that may arm auto-merge.
 
 **One-time manual prerequisites** (not settable through tools available to a Claude Code
 session):

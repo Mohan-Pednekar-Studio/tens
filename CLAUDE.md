@@ -300,7 +300,7 @@ assignments idempotent on every `autonomous-maintenance.yml` run.
 ## Automation workflows
 
 Workflows under `.github/workflows/` run unattended and open PRs, but none follows up on, refreshes or
-merges PRs (the PR babysitter routine does; "Pull requests"), and only `auto-merge.yml` enables auto-merge. Git/GitHub writes use
+merges PRs (the PR babysitter routine does; "Pull requests"), and only `auto-merge.yml` (currently dormant, #1890) may enable auto-merge. Git/GitHub writes use
 the `GH_AUTOMATION_PAT` secret, not `GITHUB_TOKEN` (whose pushes/merges can't trigger other workflows;
 read-only guard steps, the Cloudflare public health alert and `devin-workflow-health.yml` use
 `GITHUB_TOKEN`). Legacy: since 2026-12-30 the org refuses this PAT (fine-grained tokens over 366 days), so
