@@ -9,6 +9,10 @@ on:
       expected_sha:
         required: true
         type: string
+      recovery_dev_receipt:
+        description: Optional exact immutable Dev receipt token for one same-day Nightly recovery
+        type: string
+        default: ''
       capture_watch:
         description: On-demand Watch screenshots and simulator artifact, no Nightly promotion
         type: boolean
@@ -21,12 +25,16 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       attempt: ${{ steps.admit.outputs.attempt }}
+      recovery_dev_receipt: ${{ steps.admit.outputs.recovery-dev-receipt }}
     steps:
       - id: admit
-        uses: mohanpednekar/.github/actions/mac-admission@9587ffd2899832e44c7748935378b3fcc6372eb5
+        # Exact protected shared admission binds the optional recovery receipt
+        # to the existing immutable central lease.
+        uses: mohanpednekar/.github/actions/mac-admission@44d97c70d265361d8777d3a5ec769bdf1d21ad29
         with:
           queue-id: ${{ inputs.queue_id }}
           expected-sha: ${{ inputs.expected_sha }}
+          recovery-dev-receipt: ${{ inputs.recovery_dev_receipt }}
   pin:
     needs: admission
     if: needs.admission.outputs.attempt == format('{0}', github.run_attempt)
@@ -38,11 +46,34 @@ jobs:
       run_id: ${{ steps.pin.outputs.run-id }}
     steps:
       - id: pin
+        # Exact protected shared pin keeps ordinary pinning unchanged and
+        # verifies the immutable artifact when recovering a failed Nightly.
         if: ${{ !inputs.capture_watch }}
-        uses: mohanpednekar/.github/actions/pin-dev-receipt@e0c4fc35ceed086b4f6c1cb5ae137204a407df78
+        uses: mohanpednekar/.github/actions/pin-dev-receipt@44d97c70d265361d8777d3a5ec769bdf1d21ad29
         with:
           workflow: store-release.yml
           validation-workflow: native-validation.yml
+          recovery-dev-receipt: ${{ inputs.recovery_dev_receipt }}
+          recovery-expected-sha: ${{ inputs.expected_sha }}
+      - name: Require exact admitted recovery Dev receipt before any Mac
+        if: inputs.recovery_dev_receipt != ''
+        env:
+          RECOVERY_TOKEN: ${{ inputs.recovery_dev_receipt }}
+          ADMITTED_RECOVERY_TOKEN: ${{ needs.admission.outputs.recovery_dev_receipt }}
+          PIN_TOKEN: ${{ steps.pin.outputs.recovery-dev-receipt }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PIN_SHA: ${{ steps.pin.outputs.sha }}
+          PIN_RUN: ${{ steps.pin.outputs.run-id }}
+          CAPTURE_WATCH: ${{ inputs.capture_watch }}
+        run: |
+          set -euo pipefail
+          test "$CAPTURE_WATCH" = false
+          [[ "$RECOVERY_TOKEN" =~ ^[1-9][0-9]*:[1-9][0-9]*:[1-9][0-9]*:[a-f0-9]{64}:[1-9][0-9]*$ ]]
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$ADMITTED_RECOVERY_TOKEN" = "$RECOVERY_TOKEN"
+          test "$PIN_TOKEN" = "$RECOVERY_TOKEN"
+          test "$PIN_SHA" = "$EXPECTED_SHA"
+          test "$PIN_RUN" = "${RECOVERY_TOKEN%%:*}"
       # A pre-regression signed receipt has no runtime test target. Retain
       # the last verified Nightly instead of promoting a compile-only build.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,11 +85,16 @@ jobs:
         if: ${{ !inputs.capture_watch && steps.pin.outputs.sha != '' }}
         env:
           SHA: ${{ steps.pin.outputs.sha }}
+          RECOVERY_RUN: ${{ inputs.recovery_dev_receipt }}
         run: |
           set -euo pipefail
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$SHA"
           if [[ ! -f ios/App/App.xcodeproj/xcshareddata/xcschemes/TensNavigationUITests.xcscheme ]]; then
+            if [[ -n "$RECOVERY_RUN" ]]; then
+              echo "::error::Recovery Dev lacks required native navigation scheme."
+              exit 1
+            fi
             echo "::notice::Pinned Dev predates the navigation runtime test; leaving verified Nightly unchanged."
             exit 0
           fi
