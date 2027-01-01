@@ -676,7 +676,7 @@ your own PR (autonomous workflow runs, Devin, dev-team roles); `auto-merge.yml` 
 
 **One-time manual prerequisites** (not settable through tools available to a Claude Code
 session):
-- The `GH_AUTOMATION_PAT` repo secret (fine-grained PAT scoped to this repo, lifetime of at most 366 days — the org refuses longer-lived tokens, #1922 — Contents: read/write,
+- The `GH_AUTOMATION_PAT` repo secret (fine-grained PAT scoped to this repo, legacy: since 2026-12-30 the org refuses it as a fine-grained token over 366 days, #1922; per the owner's no-PAT direction the fix is migrating to a scoped GitHub App installation token from existing approved Apps, never creating or rotating a PAT — Contents: read/write,
   Pull requests: read/write, Issues: read/write, Workflows: write, Actions: write — required by
   `main-ci-heal.yml`'s `gh run rerun` / `gh run watch`; workflow-level `permissions: actions: write`
   only covers `GITHUB_TOKEN`), alongside

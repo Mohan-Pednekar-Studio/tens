@@ -302,8 +302,10 @@ Workflows under `.github/workflows/` run unattended and open PRs, but none follo
 merges PRs (the PR babysitter routine does; "Pull requests"), and only `auto-merge.yml` enables auto-merge. Git/GitHub writes use
 the `GH_AUTOMATION_PAT` secret, not `GITHUB_TOKEN` (whose pushes/merges can't trigger other workflows;
 read-only guard steps, the Cloudflare public health alert and `devin-workflow-health.yml` use
-`GITHUB_TOKEN`). The PAT must be fine-grained with a lifetime of at most 366 days (org policy; a longer one
-fails every PAT call — #1922), so rotate it before expiry. It has `Workflows: write`, so autonomous runs may push `.github/workflows/**` changes
+`GITHUB_TOKEN`). Legacy: since 2026-12-30 the org refuses this PAT (fine-grained tokens over 366 days), so
+every PAT call fails (#1922). The owner's direction is no PATs: the fix is migrating to a scoped GitHub App
+installation token (existing approved Apps; any extra permission reviewed separately), never creating or
+rotating a personal token. The PAT has `Workflows: write`, so autonomous runs may push `.github/workflows/**` changes
 when a task authorizes it; `.github/CODEOWNERS` review still applies once branch protection requires it (#62).
 
 **Orchestration model.** The maintainer orchestrates; `autonomous-maintenance.yml` develops. `claude-task`
