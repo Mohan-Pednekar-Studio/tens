@@ -11,13 +11,19 @@ final class TensBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(SandboxFilePlugin())
         bridge?.registerPluginInstance(ICloudBackupPlugin())
         bridge?.registerPluginInstance(ManualAssistantPlugin())
+        #if !targetEnvironment(macCatalyst)
         bridge?.registerPluginInstance(GameHapticsPlugin())
+        #endif
         bridge?.registerPluginInstance(FactoryOrientationPlugin())
+        #if !targetEnvironment(macCatalyst)
         bridge?.registerPluginInstance(AppIconPlugin())
+        #endif
         bridge?.registerPluginInstance(GameServicesPlugin())
+        #if !targetEnvironment(macCatalyst)
         let navigation = NativeAppNavPlugin()
         navigation.container = navigationContainer
         bridge?.registerPluginInstance(navigation)
+        #endif
     }
 }
 

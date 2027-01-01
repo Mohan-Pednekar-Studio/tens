@@ -161,24 +161,27 @@ one to four short steps. Automatic versioning replaces the placeholders at relea
 
 ## Pull requests
 
-Always create a PR after pushing a branch, without asking. Open it as a draft, keep it draft only while
-real known work is pending (queued commit, fix in progress, unrun tests), and **always** mark it ready the
-moment it is genuinely finished (local checks pass, nothing further planned — maintainer standing rule): a
-draft is never reviewed or merged. Autonomous and interactive alike.
-Where GraphQL/`gh pr` porcelain is refused (Claude Code Remote), PR-state operations use REST under
-`repos/{owner}/{repo}/pulls/N/ccr/` (`ready_for_review`, `review_threads`, `comments/{comment_id}/resolve`).
+Always create a PR after pushing a branch, without asking (autonomous and interactive alike). Open it as a
+draft; keep it draft only while real known work is pending (queued commit, fix in progress, unrun tests), and
+**always** mark it ready the moment it is genuinely finished (local checks pass, nothing further planned —
+maintainer standing rule): a draft is never reviewed or merged. Where GraphQL/`gh pr` porcelain is refused
+(Claude Code Remote), PR-state operations use REST under `repos/{owner}/{repo}/pulls/N/ccr/`
+(`ready_for_review`, `review_threads`, `comments/{comment_id}/resolve`).
 
 **Verification effort scales with how public the PR is**: one `yarn test` per coherent batch (not per
 edit) before opening; one full local check at draft creation; once ready, repeated adversarial review
-rounds (Claude plus any bots/humans) until nothing new turns up. No GitHub workflow fixes PRs, and only
-`auto-merge.yml` (below) arms merges — the rest is the daily **PR babysitter** scheduled routine (Claude Code
+rounds (Claude plus any bots/humans) until nothing new turns up. No GitHub workflow fixes PRs and only
+`auto-merge.yml` (below) arms merges; the rest is the daily **PR babysitter** scheduled routine (Claude Code
 Remote; don't add a workflow). The one reviewing workflow is `cross-review.yml` (Codex reviews Claude's PRs
-and vice versa; commit statuses `cross-review/codex` and `cross-review/claude`). Detail: `docs/AUTOMATION.md` "PR babysitter" / "Cross review" /
-"PR review & testing cadence".
+and vice versa; commit statuses `cross-review/codex`, `cross-review/claude`). Detail: `docs/AUTOMATION.md`
+"PR babysitter" / "Cross review" / "PR review & testing cadence".
 
 **After the final commit** on a finished PR (nothing further planned; local checks green), always run the
-adversarial `code-reviewer` subagent (`.claude/agents/code-reviewer.md`) against that head SHA before
-considering the session done, and post its marker as a PR issue comment:
+adversarial `code-reviewer` subagent (`.claude/agents/code-reviewer.md`, spawned via the Agent tool; read-only, evidence-based:
+findings verified against checked-out code, file:line-cited CONFIRMED/PLAUSIBLE findings, explicit verdict, checked-clean list, coverage gaps; on economy
+diffs it folds in `economy-change-review` as a required step, not a replacement) against that head SHA before
+considering the session done, and post its marker as a PR issue comment (also spawn it before merging any
+non-trivial change, or when asked to review a branch/PR):
 
 ```
 <!-- adversarial-review sha=<headOid> verdict=APPROVE|NEEDS_CHANGES|BLOCK -->
@@ -190,25 +193,25 @@ your own PR.
 
 **Auto-merge — `auto-merge.yml` arms it once CI passes** (maintainer decision 2026-12-21, replacing the
 babysitter-only rule; shared workflow in `mohanpednekar/.github`; merge method `merge`; "Allow auto-merge"
-must stay on). It arms on the maintainer's PRs when `CI` has succeeded on the head commit, with no
-adversarial `APPROVE` needed, and disarms on a new push, a CI failure or a hold label. Never for drafts,
-forks, `hold`/`do-not-merge`/`wip`, branches that workflows or agents open (`claude/auto-*`, `claude/team-*`,
-`claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`, `chore/graphify-upgrade-*`,
-`cursor/*`, `devin/*`), `revert-deploy/*`, `release/next`, or any PR touching a workflow-control file
-(the CODEOWNERS list). No other workflow, autonomous run or agent
-enables it. Detail and trade-offs: `docs/AUTOMATION.md` "Auto-merge".
+must stay on): on the maintainer's PRs when `CI` succeeded on the head commit, no adversarial `APPROVE`
+needed; disarms on a new push, a CI failure or a hold label. Never for drafts, forks, `hold`/`do-not-merge`/
+`wip`, branches workflows or agents open (`claude/auto-*`, `claude/team-*`, `claude/heal-main-*`,
+`claude/self-heal-*`, `claude/babysitter-heal-*`, `chore/graphify-upgrade-*`, `cursor/*`, `devin/*`),
+`revert-deploy/*`, `release/next`, or any PR touching a workflow-control file (the CODEOWNERS list). No other
+workflow, autonomous run or agent enables it. Detail: `docs/AUTOMATION.md` "Auto-merge".
 
 **Direct merge (maintainer standing rule):** maintainer-driven interactive sessions and the PR babysitter
-merge any PR here directly (`gh pr merge --merge`; REST `gh api -X PUT repos/{owner}/{repo}/pulls/N/merge -f merge_method=merge` where `gh` porcelain/GraphQL is refused, e.g. Claude Code Remote / `merge_pull_request`) once it is green: mergeable (no
-conflicts; bring a "behind" branch up to date first, then re-run the reviewer for the new head), every
-required check complete and passing, nothing still running, no unresolved review threads, and an
-adversarial `APPROVE` marker for the **current head SHA**. Never for workflow-control diffs
+merge any PR here directly (`gh pr merge --merge`; where porcelain/GraphQL is refused, e.g. Claude Code
+Remote: `gh api -X PUT repos/{owner}/{repo}/pulls/N/merge -f merge_method=merge` / `merge_pull_request`) once
+green: mergeable (no conflicts; bring a "behind" branch up to date first, then re-run the reviewer for the new
+head), every required check complete and passing, nothing still running, no unresolved review threads, and
+an adversarial `APPROVE` marker for the **current head SHA**. Never for workflow-control diffs
 (`.github/workflows/**`, `.github/actions/**`, `.github/CODEOWNERS`, scripts workflows run with the automation
 token, `.claude/agents/code-reviewer.md`) — no workflow may update workflows, directly or indirectly, without
-human approval; the babysitter may merge one only when it is positively attributable to a human or
-interactive session (fails closed; `docs/AUTOMATION.md` "PR babysitter"). Never for `revert-deploy/*` PRs,
-never over a failing/pending check. Autonomous workflow runs (`autonomous-maintenance.yml`, Devin, dev-team
-roles) keep their never-self-merge rule. The babysitter processes PRs in ascending PR-number order.
+human approval; the babysitter may merge one only when positively attributable to a human or interactive
+session (fails closed; `docs/AUTOMATION.md` "PR babysitter"). Never for `revert-deploy/*` PRs, never over a
+failing/pending check. Autonomous workflow runs (`autonomous-maintenance.yml`, Devin, dev-team roles) keep
+their never-self-merge rule. The babysitter processes PRs in ascending PR-number order.
 
 **Merge-when-met rule (maintainer standing rule):** once the requested behavior is delivered and the
 green-and-`APPROVE` conditions hold, merge rather than hold for polish — leftovers become a follow-up PR.
@@ -218,22 +221,23 @@ Copilot, Codex, etc.); fix small, confident items directly, ask first if ambiguo
 significant. Repeat check → address → push until status quo (no new actionable comments and CI green, or
 only pre-existing/out-of-scope failures), not just one round.
 
-**Reply to and resolve every review thread once handled** (a mandatory pair) — say what you did (fixed, or
+**Reply to and resolve every review thread once handled** (a mandatory pair): say what you did (fixed, or
 why no action is needed), then resolve it (`resolve_review_thread`, GraphQL-based
-`scripts/resolve-pr-threads.sh`, or REST `ccr/` above where GraphQL is refused). Bots' informational
-comments too: branch protection requires all conversations resolved, so one open thread blocks the merge
-indefinitely. Sweep the PR's full thread list, not just freshly notified ones, before calling it finished.
+`scripts/resolve-pr-threads.sh`, or REST `ccr/` above). Bots' informational comments too: branch protection
+requires all conversations resolved, so one open thread blocks the merge indefinitely. Sweep the PR's full
+thread list, not just freshly notified ones, before calling it finished.
 
 Keep PRs green through genuine fixes only — never `--no-verify`, never disable or delete a failing test,
-never weaken a check to get past it. If a check itself is wrong, flaky, or needs updating, fix its definition instead.
+never weaken a check to get past it; if a check itself is wrong, flaky or outdated, fix its definition.
 
 GitHub won't merge a PR out of sync with its base, however green. Check `mergeable_state` whenever there's
 reason to (a conflict notice, a push to base, a routine check-in); if conflicted, resolve immediately: merge
 (or rebase, matching repo convention) the base in, resolve for real, rerun `yarn test`, push. Prefer merge
-over rebase when review comments/approvals are tied to specific commits (rebasing orphans them). Trivial
-conflicts (unrelated doc/changelog bullets; `graphify-out/` generated files — take incoming, then
-regenerate; on a `chore/graphify-upgrade-*` PR, install that PR's graphifyy version before regenerating) and substantive ones alike; overlapping logic needs a real read of both sides — never blindly
-take one side wholesale (`git checkout --theirs`) on a file with actual logic.
+when review comments/approvals are tied to specific commits (rebasing orphans them). Resolve trivial
+conflicts (unrelated doc/changelog bullets; `graphify-out/` generated files — take incoming, then regenerate;
+on a `chore/graphify-upgrade-*` PR, first install that PR's graphifyy version) and substantive ones alike;
+overlapping logic needs a real read of both sides — never blindly take one side wholesale
+(`git checkout --theirs`) on a file with actual logic.
 
 Before merging any PR touching `TIER_DEFINITIONS` or other economy constants/formulas in
 `src/game/layers.js` (autonomous or interactive), run the `economy-change-review` skill (`.claude/skills/economy-change-review/SKILL.md`): a mechanical
@@ -243,16 +247,14 @@ migration missing an old tier id, an unauthorized economy change). It supplement
 
 **Aesthetic review on every UI change.** Any change to what a player sees (layout, spacing, font size,
 alignment, colors, new/removed elements) needs a visual check before the PR is marked ready: render the real
-screen (Playwright at ~430px wide, both themes; seed `localStorage` as in `docs/TESTING_REFERENCE.md`'s
-"End-to-end testing"; throwaway scripts, not committed; hide achievement toasts — `[aria-label="achievement notifications"]{display:none}` — or wait them out first), look at the screenshot, and fix anything misaligned,
-cramped, off-center, inconsistent with neighbouring components (same font sizes/bar styles for the same kind
-of value), or that changes a component's size unintentionally. Share the screenshots with the user. Passing
-tests don't cover this. For UX design work use the Product Design audit/design workflow when available, with captured before/after evidence rather than subjective guesses. Optional Dev controls must not reposition unrelated game or navigation controls.
-
-The `code-reviewer` subagent does an adversarial, evidence-based, read-only review (findings verified
-against checked-out code, file:line-cited, CONFIRMED/PLAUSIBLE, explicit verdict, checked-clean list, stated
-coverage gaps). Spawn it via the Agent tool before merging any non-trivial change or when asked to review a
-branch/PR; on economy diffs it folds in `economy-change-review` as a required step rather than replacing it.
+screen (Playwright at ~430px wide, both themes; seed `localStorage` as in `docs/TESTING_REFERENCE.md`
+"End-to-end testing"; throwaway scripts, not committed; hide achievement toasts —
+`[aria-label="achievement notifications"]{display:none}` — or wait them out), look at the screenshot, and fix
+anything misaligned, cramped, off-center, inconsistent with neighbouring components (same font sizes/bar
+styles for the same kind of value), or that changes a component's size unintentionally. Share the
+screenshots with the user; passing tests don't cover this. For UX design work use the Product Design
+audit/design workflow when available, with captured before/after evidence rather than subjective guesses.
+Optional Dev controls must not reposition unrelated game or navigation controls.
 
 To file a `claude-task` backlog issue, split a large feature into a sequence of them, or tighten a spec, use
 the `file-task-issue` skill (`.claude/skills/file-task-issue/SKILL.md`): template, size/priority labels, the `Blocked by #N` conflict-avoidance
@@ -290,7 +292,8 @@ progress). **Named by feature, never by version** — versions are computed at r
 future number can't be promised. Interactive sessions and Planning (#53) assign player-facing
 feature/economy issues to the matching milestone; process/infrastructure `claude-task` issues typically
 stay off one. Don't rely on a remembered list: read the current ones with
-`gh api 'repos/Mohan-Pednekar-Studio/tens/milestones?state=all'`. `scripts/sync-release-milestones.sh` keeps milestones and
+`gh api 'repos/Mohan-Pednekar-Studio/tens/milestones?state=all'` (Claude Code Remote sessions are bound to the
+pre-transfer name: use `repos/mohanpednekar/tens/...` there; the org name is refused). `scripts/sync-release-milestones.sh` keeps milestones and
 assignments idempotent on every `autonomous-maintenance.yml` run.
 
 ## Automation workflows
@@ -299,7 +302,10 @@ Workflows under `.github/workflows/` run unattended and open PRs, but none follo
 merges PRs (the PR babysitter routine does; "Pull requests"), and only `auto-merge.yml` enables auto-merge. Git/GitHub writes use
 the `GH_AUTOMATION_PAT` secret, not `GITHUB_TOKEN` (whose pushes/merges can't trigger other workflows;
 read-only guard steps, the Cloudflare public health alert and `devin-workflow-health.yml` use
-`GITHUB_TOKEN`). The PAT has `Workflows: write`, so autonomous runs may push `.github/workflows/**` changes
+`GITHUB_TOKEN`). Legacy: since 2026-12-30 the org refuses this PAT (fine-grained tokens over 366 days), so
+every PAT call fails (#1922). The owner's direction is no PATs: the fix is migrating to a scoped GitHub App
+installation token (existing approved Apps; any extra permission reviewed separately), never creating or
+rotating a personal token. The PAT has `Workflows: write`, so autonomous runs may push `.github/workflows/**` changes
 when a task authorizes it; `.github/CODEOWNERS` review still applies once branch protection requires it (#62).
 
 **Orchestration model.** The maintainer orchestrates; `autonomous-maintenance.yml` develops. `claude-task`

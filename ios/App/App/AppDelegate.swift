@@ -1,10 +1,17 @@
 import UIKit
 import Capacitor
+#if !targetEnvironment(macCatalyst)
 import WatchConnectivity
+#endif
 
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        CanonicalMinuteWatchRelay.shared.activate()
+        #if !targetEnvironment(macCatalyst)
+        // A compatible iPad app must never become the Watch's paired iPhone.
+        if !ProcessInfo.processInfo.isMacCatalystApp && !ProcessInfo.processInfo.isiOSAppOnVision {
+            CanonicalMinuteWatchRelay.shared.activate()
+        }
+        #endif
         return true
     }
 
@@ -26,6 +33,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
+#if !targetEnvironment(macCatalyst)
 // A live sendMessage from the paired Watch can wake the iPhone. Use the
 // native CloudKit account CAS rather than a suspended WebView or a queued
 // transfer. The background assertion is bounded by iOS, never a promise of
@@ -143,3 +151,5 @@ private final class CanonicalMinuteWatchRelay: NSObject, WCSessionDelegate {
         }
     }
 }
+
+#endif

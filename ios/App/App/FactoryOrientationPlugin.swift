@@ -18,6 +18,14 @@ final class FactoryOrientationPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("The Factory is not in a foreground window.")
                 return
             }
+            #if targetEnvironment(macCatalyst)
+            call.resolve(Self.nonHandheldPose)
+            return
+            #else
+            if ProcessInfo.processInfo.isMacCatalystApp || ProcessInfo.processInfo.isiOSAppOnVision {
+                call.resolve(Self.nonHandheldPose)
+                return
+            }
             let device = UIDevice.current
             let strict = device.userInterfaceIdiom == .pad
             #if targetEnvironment(simulator)
@@ -35,15 +43,23 @@ final class FactoryOrientationPlugin: CAPPlugin, CAPBridgedPlugin {
                 "motionAvailable": motionAvailable,
                 "deviceUpsideDown": self.observing && device.orientation == .portraitUpsideDown
             ])
+            #endif
         }
     }
 
+    private static let nonHandheldPose: [String: Bool] = [
+        "strictDisplay": false, "displayUpsideDown": false,
+        "motionAvailable": false, "deviceUpsideDown": false
+    ]
+
     @objc func stop(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
+            #if !targetEnvironment(macCatalyst)
             if self.observing {
                 UIDevice.current.endGeneratingDeviceOrientationNotifications()
                 self.observing = false
             }
+            #endif
             call.resolve()
         }
     }
