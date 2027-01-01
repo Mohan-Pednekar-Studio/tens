@@ -1,3 +1,4 @@
+#if !targetEnvironment(macCatalyst)
 import Capacitor
 import CoreHaptics
 import UIKit
@@ -116,3 +117,5 @@ final class GameHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 }
+
+#endif
