@@ -10,16 +10,17 @@ import styled, { css, useTheme } from 'styled-components'
 import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_SECTIONS, buildTheme, styledThemes } from 'theme/tokens'
 import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
+import OnlineAccountSection from './OnlineAccountSection'
 import ICloudDeviceBackupSection from './ICloudDeviceBackupSection'
 import ManualSaveSection, { SandboxRestoreSection } from './ManualSaveSection'
 import LegalSection from './LegalSection'
 import SandboxSection from './SandboxSection'
-import PurchaseAction from './PurchaseAction'
+import PurchaseAction, { RemoveAdsOffer } from './PurchaseAction'
 import AboutSection from './AboutSection'
 import AppIconSettings, { useAppIcon } from './AppIconSettings'
 import { AllThemesOffer, ThemeShopPanel, useThemePrices } from './ThemeShop'
 import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
-import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { CLOUD_SAVE_ENABLED, DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, SANDBOX_ENABLED, SUPPORTER_REDEMPTION_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { THEMES_FOR_SALE, isThemeStyleOffered, isThemeStyleUnlocked } from 'services/themeShop'
 import PageHeader from 'components/PageHeader'
@@ -535,13 +536,13 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, navSide = 'left', onNavSideChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
+const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, navSide = 'left', onNavSideChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
   const iCloudBackup = iCloudSync?.backend ?? null
   const frozen = isProductionFrozen(game.state)
   const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
   const sandboxActive = Boolean(game.sandboxActive)
-  const supporter = game.supporterUnlocked
-  const canRedeemSupporterCode = !IS_NATIVE_BUILD && !devModeActive && !sandboxActive
+  const supporter = SUPPORTER_REDEMPTION_ENABLED && game.supporterUnlocked
+  const canRedeemSupporterCode = SUPPORTER_REDEMPTION_ENABLED && !IS_NATIVE_BUILD && !devModeActive && !sandboxActive
   const [code, setCode] = useState('')
   const [codeStatus, setCodeStatus] = useState(null)
   const [dummyPurchaseFailed, setDummyPurchaseFailed] = useState(false)
@@ -591,7 +592,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
   }
 
   const handleEraseAll = () => {
-    if (frozen || devModeActive) return
+    if (game.onlineAuthoritative || frozen || devModeActive) return
     if (!window.confirm(buildEraseAllSavesConfirmMessage())) return
     if (game.eraseAllSaveProgress()?.reason === 'storage_error') window.alert('Could not disconnect local sync. Progress was not erased.')
   }
@@ -606,7 +607,14 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
     <RootDiv>
       <PageHeader title="Settings" />
 
-      <SettingsGroup
+      {game.onlineAuthoritative && !devModeActive && !sandboxActive && (
+        <SettingsGroup label="Saved Progress">
+          <SettingsItem icon="💾" label="Game slots">
+            <OnlineAccountSection account={onlineAccount} slotId={game.savesMeta?.activeSlotId} />
+          </SettingsItem>
+        </SettingsGroup>
+      )}
+      {!game.onlineAuthoritative && <SettingsGroup
         label="Saved Progress"
         footer={!sandboxActive && !devModeActive && (
           <ProgressPortabilityNote
@@ -619,17 +627,16 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
         {!sandboxActive && <SettingsItem icon="💾" label="Game slots" value={game.saveSlots?.find(slot => slot.isActive)?.name}>
           <Section aria-label="game slots section">
             <h2>Game slots</h2>
-            <p>
-              Independent runs on this device. Your progress is kept when you switch. Reset / Clear
-              wipe progress only — your Supporter unlock is never removed here.
-            </p>
+            <p>{SUPPORTER_REDEMPTION_ENABLED
+              ? 'Independent runs on this device. Your progress is kept when you switch. Reset / Clear wipe progress only — your Supporter unlock is never removed here.'
+              : 'Your current game on this device. Clear erases only this game.'}</p>
             {devModeActive && (
               <LockedNote>
                 Dev Mode is active — Play/Clear are disabled here so a dev-only session can't touch a
                 regular game. Disable Dev Mode first.
               </LockedNote>
             )}
-            {(game.saveSlots ?? []).map(slot => (
+            {(game.saveSlots ?? []).filter(slot => SUPPORTER_REDEMPTION_ENABLED || slot.isActive).map(slot => (
               <SlotRow $active={slot.isActive} key={slot.id}>
                 <SlotLabel>
                   <strong>{slot.name}{slot.isActive ? ' · active' : ''}</strong>
@@ -700,7 +707,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             <ManualSaveSection game={game} />
           </SettingsItem>
         )}
-      </SettingsGroup>
+      </SettingsGroup>}
 
       <SettingsGroup label="Display">
         <SettingsItem
@@ -831,13 +838,14 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
       <SettingsGroup label="Game Tools">
         {sandboxActive && (
           <SettingsItem icon="🧪" label="Tens Labs">
-            <SandboxRestoreSection restoreBackup={game.restoreSandboxBackup} unlocked={IS_NATIVE_BUILD || supporter} />
+            <SandboxRestoreSection restoreBackup={game.restoreSandboxBackup} unlocked={game.onlineSandboxAvailable || IS_NATIVE_BUILD || supporter} />
           </SettingsItem>
         )}
-        {!sandboxActive && !devModeActive && (!IS_NATIVE_BUILD || IAP_ENABLED) && (
+        {SANDBOX_ENABLED && !sandboxActive && !devModeActive && (game.onlineAuthoritative ? game.onlineSandboxAvailable : (!IS_NATIVE_BUILD || IAP_ENABLED)) && (
           <SettingsItem icon="🧪" label="Tens Labs">
             <SandboxSection
               changeSandbox={game.changeSandbox}
+              inspectOnlineSandbox={game.onlineAuthoritative ? game.inspectOnlineSandbox : undefined}
               key={game.savesMeta?.activeSlotId}
               onOpened={onSandboxOpened}
               purchaseRevision={purchaseRevision}
@@ -845,7 +853,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             />
           </SettingsItem>
         )}
-        {systemLogRevealed && (
+        {SUPPORTER_REDEMPTION_ENABLED && systemLogRevealed && (
           <SettingsItem icon="📜" label="System log" value={supporter ? `${history.length}` : 'Locked'}>
             <Section aria-label="system log section">
               <h2>System log</h2>
@@ -925,7 +933,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             </Section>
           </SettingsItem>
         )}
-        {taskManagerRevealed && (
+        {SUPPORTER_REDEMPTION_ENABLED && taskManagerRevealed && (
           <SettingsItem icon="📈" label="Task Manager" onOpen={() => game.actions.recordEasterEgg?.('taskManagerOpened')} value={supporter ? null : 'Locked'}>
             <Section aria-label="task manager section">
               <h2>Task Manager</h2>
@@ -949,8 +957,8 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
         )}
       </SettingsGroup>
 
-      <SettingsGroup label="Purchases" landmark>
-        {import.meta.env.DEV && devModeActive && (
+      {!game.onlineAuthoritative && <SettingsGroup label="Purchases" landmark>
+        {SUPPORTER_REDEMPTION_ENABLED && import.meta.env.DEV && devModeActive && (
           <SettingsItem icon="💛" label="Test Supporter" value={supporter ? 'Unlocked' : null}>
             <Section aria-label="test supporter section">
               <h2>Test Supporter</h2>
@@ -1005,11 +1013,12 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
         {storeAvailable && (
           <Item>
             <PurchaseRowBody>
+              <RemoveAdsOffer />
               <PurchaseAction kind="restore" onRestored={() => setPurchaseRevision(previous => previous + 1)} />
             </PurchaseRowBody>
           </Item>
         )}
-      </SettingsGroup>
+      </SettingsGroup>}
 
       <SettingsGroup label="About">
         <SettingsItem icon="ℹ" label="About TENS">
@@ -1028,7 +1037,9 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             <p>
               {sandboxActive
                 ? 'Reset Sandbox progress and start from the Byte Foundry.'
-                : <>Erase progress in “{game.saveSlots?.find(s => s.isActive)?.name ?? 'Game 1'}”
+                : devModeActive ? 'Erase only this detached Dev experiment and start over.'
+                  : game.onlineAuthoritative ? 'Erase the current online game on all devices. Your other game slots and account attempts stay.'
+                  : <>Erase progress in “{game.saveSlots?.find(s => s.isActive)?.name ?? 'Game 1'}”
                     and start from the Byte Foundry. Other slots and your Supporter unlock stay.</>}
             </p>
             <Button
@@ -1087,7 +1098,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
                 Power tiers without Auto-charge, Factory and Purge progress stay.
               </VisuallyHidden>
             </Button>
-            {!sandboxActive && <>
+            {SUPPORTER_REDEMPTION_ENABLED && !game.onlineAuthoritative && !sandboxActive && <>
             <p>Wipe every player slot’s progress on this device. Keeps Sandbox and Supporter.</p>
             <Button
               aria-label="Erase all game progress"

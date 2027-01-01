@@ -239,20 +239,19 @@ downgrades is the signal a retro exists to capture. Retros only propose — any 
 leads to is still bound by Phase B item 5's restrictions unless the issue's own Explicit
 Authorizations says otherwise.
 
-**Deploy-failure detection (`deploy.yml`, GitHub Pages) is a deterministic step, not part of the
-Claude prompt** (see #256). The guard step's `main_deploy_broken`/`main_deploy_run_url` outputs
-mirror `main_ci_broken` (`gh run list --workflow=deploy.yml --branch=main --status=completed
---limit=1`), but a separate `Surface a broken deploy.yml run` step — plain bash, no Claude
-invocation — acts on it directly: per this repo's determinism-first automation-design principle (see
-`AGENTS.md`), a broken deploy needs no judgment call, only a comment/issue post, so a script suffices.
-This step runs unconditionally, independent of the guard step's `skip` output and of whether the
-Claude step itself runs or is tolerated-skipped — a check folded into the Claude prompt instead would
-silently never fire on a run that hit the 5-PR ceiling or a transient Claude-side failure, exactly the
-"never remains invisible" guarantee this exists to provide. It comments on the most recently *merged*
-PR (ordered by `mergedAt`, not `gh pr list`'s default ordering) linking the failed run, or opens a
-small issue if no merged PR exists; either way it dedupes against a prior run's post for that exact
-run URL before posting again. `deploy.yml` itself is never touched — it's on the protected/denied
-file list below — so surfacing the failure to a human is the full extent of what this step does.
+**Cloudflare public game health** replaces the retired GitHub Pages deployment alert. The
+`Probe Cloudflare public game health` step uses `scripts/check-cloudflare-web-health.mjs`
+for a credential-free, fixed-URL HTTPS read of `/web/release-features.json`. It checks availability,
+the exact Production profile, a valid source SHA and the advertised feature boundary against the versioned release
+contract, retries a failed read once, and never follows a redirect or prints the remote body.
+This is a live health probe, **not** a receipt that the latest main SHA was deployed. The separate
+release verification must establish that exact artifact/source; a valid older deployment is not
+misclassified as a failed publish. It runs independently of the PR ceiling and the model invocation.
+A failing probe opens a single standing `Cloudflare public game health check failed` issue, deduped
+while open. No Cloudflare settings or deployment are changed. A report failure must not stop
+independent maintenance. The existing public-web Chromium workflow/check name is retained for
+branch-protection compatibility; it now exercises only the canonical Cloudflare layout. The protected/denied `deploy.yml` path remains a tombstone so the retired
+GitHub Pages publisher cannot be recreated by autonomous work.
 
 **Maintainer-checklist verification (#63).** A plain-Node step, `Verify maintainer checklist (#62)`
 (`scripts/verify-maintainer-checklist.mjs`, tested by `.test.js`), runs every invocation. It checks the
@@ -271,7 +270,7 @@ On demand, `node scripts/verify-maintainer-checklist.mjs --dry-run` prints a PAS
 `Backlog issue hygiene` (`scripts/backlog-issue-hygiene.sh`, which also runs
 `scripts/epic-407-issue-hygiene.sh`) and `Sync release milestones`
 (`scripts/sync-release-milestones.sh`) — run every invocation, independent of the guard step's
-`skip` output, the same posture as the deploy-failure step above: no judgment call is needed for
+`skip` output, the same posture as the public health probe above: no judgment call is needed for
 closing shipped issues, unblocking ready work, or keeping milestone assignments in sync, so a
 script suffices and it shouldn't silently stop just because the 5-PR ceiling skipped that run's
 Claude task. Both authenticate with `GH_AUTOMATION_PAT` and are idempotent, so running them twice
@@ -539,8 +538,7 @@ When an automation-orchestration workflow fails a run, this companion diagnoses 
 the failed run's logs and either opens a **draft** config-level fix PR on a `claude/self-heal-*`
 branch, or files/updates a GitHub issue labeled `automation-failure` for human triage — so a
 failure doesn't sit unnoticed until someone checks the Actions tab. It does **not** cover `ci.yml`
-or `deploy.yml` (product-facing; broken-`main` CI is Phase 0 / issue #37; broken deploys are
-surfaced by the deterministic deploy-failure step above). It also never edits its own file
+or the retired `deploy.yml` publisher path (product-facing; broken-`main` CI is Phase 0 / issue #37; the live Cloudflare game is checked by the deterministic health probe above). It also never edits its own file
 (runaway self-modification ban).
 
 **Watched workflows** (by `name:`): Autonomous maintenance, Devin autonomous maintenance. Trigger is
@@ -582,7 +580,13 @@ Trigger: `workflow_run: [completed]` on `CI`, filtered in-job to `head_branch ==
 
 Deny list (via `scripts/claude-deny-settings.sh`): base files plus `main-ci-heal.yml` and
 `autonomous-maintenance.yml`. The same
-TIER_DEFINITIONS/economy-change ban applies. `deploy.yml` is still not gated on CI (out of scope).
+TIER_DEFINITIONS/economy-change ban applies. Cloudflare’s external deployment configuration is unchanged; a repository change does not establish a deployment receipt.
+
+### Navigation verification (`navigation-verification.yml`)
+
+Path-filtered pull requests touching the navigation, its rendering, capture helpers or focused E2E tests receive read-only Ubuntu verification; unrelated PRs do not incur browser or Graphify work. The browser job checks the exact PR head with frozen Yarn dependencies and the corresponding Chromium build, exercises the existing player-visible navigation, touch, keyboard, Power, Sprints and Arena controls, and retains visual captures plus test traces. Both capture scripts use the same visible route helper, tested at compact and wide widths. This workflow neither publishes assets nor dispatches the native queue.
+
+The independent graph job uses the version stamped in the exact head's `graphify-out/graph.json` (as the cloud hook does), installs it in a network-enabled image build with an empty generated Dockerfile-only context, then runs AST-only `graphify update .` against a disposable checkout in a credential-free, network-disabled container, validates the generated graph's coverage and version, then uploads only a graph patch and source/hash proof for review. It neither migrates Graphify versions nor commits or merges generated output. A reviewer can apply the patch to its exact input commit, recheck the updated head, and submit the normal review gate. The weekly version-upgrade workflow remains separate.
 
 ### graphify weekly upgrade (`graphify-weekly-upgrade.yml`)
 
@@ -601,9 +605,19 @@ a token is and nothing it writes is ever executed on the runner:
   `graphify update .` and rewrites the stamp (graphify leaves `graph.json` untouched when the topology is unchanged).
   Back on the runner it copies only regular files at already-tracked `graphify-out/` paths from the copy into the
   clean checkout, runs the freshness check there and uploads the resulting diff.
-- `open-pr` (PAT): applies the diff, refuses it unless it only modifies already-tracked `graphify-out/` files with
-  no mode changes and stamps exactly the chosen version, pushes the branch and opens the PR. It runs no repo
-  scripts, so the PAT never meets repo code beyond git itself. Never merges; the PR babysitter does.
+- `open-pr` (dedicated keyless GitHub App): calls the reviewed publisher workflow at an immutable commit
+  SHA. The publisher validates the exact protected main source, accepts only modifications to already-tracked
+  regular `graphify-out/` files (no mode changes, additions, deletions or renames), and checks the chosen
+  version using a trusted validator and an isolated Git index. The original checkout is never patched.
+  After verifying the exact commit tree, current main and deduplication, it mints a short-lived scoped
+  TENS-only App token via OIDC to push the ordinary upgrade branch and open the PR. No PAT, private App key,
+  workflow-file writes, main push, force push or auto-merge. Required checks and protected review remain in
+  effect. The App token is revoked by the mint action's post-job cleanup.
+
+The federation policy matches the exact protected top-level `graphify-weekly-upgrade.yml` caller on
+`main`, only `schedule` or `workflow_dispatch`, and the exact immutable reusable publisher job reference.
+Only the publisher call job receives `id-token: write`; the producer has read-only repository permissions
+and the container has no publisher credentials.
 
 If another PR changes `graphify-out/` while an upgrade PR waits, resolve the conflict by taking main's
 `graphify-out/` and rerunning `graphify update .` with the upgrade PR's graphify version installed. A session still on
@@ -664,7 +678,7 @@ your own PR (autonomous workflow runs, Devin, dev-team roles); `auto-merge.yml` 
 
 **One-time manual prerequisites** (not settable through tools available to a Claude Code
 session):
-- The `GH_AUTOMATION_PAT` repo secret (fine-grained PAT scoped to this repo, Contents: read/write,
+- The `GH_AUTOMATION_PAT` repo secret (fine-grained PAT scoped to this repo, legacy: since 2026-12-30 the org refuses it as a fine-grained token over 366 days, #1922; per the owner's no-PAT direction the fix is migrating to a scoped GitHub App installation token from existing approved Apps, never creating or rotating a PAT — Contents: read/write,
   Pull requests: read/write, Issues: read/write, Workflows: write, Actions: write — required by
   `main-ci-heal.yml`'s `gh run rerun` / `gh run watch`; workflow-level `permissions: actions: write`
   only covers `GITHUB_TOKEN`), alongside
@@ -685,10 +699,10 @@ session):
 R8 CI-signed APK/AAB boot smoke. They remain post-merge and on demand.
 
 The shared Mac queue calls `native-validation.yml` daily: pin the latest confirmed
-internal Dev receipt, compile the exact iPhone and Watch source in `ios-native-tests.yml`,
+internal Dev receipt, run the real iPhone navigation XCUITest and compile the exact Watch source in `ios-native-tests.yml`,
 then add exactly that already-uploaded build to Nightly if validation passes. No new
-archive. The native job retains the simulator SDK and both build checks. Watch screenshots
-and simulator-app artifacts are available on demand (manual capture request), not on
+archive. A historical receipt predating the navigation target never newly promotes a compile-only build; the previous valid Nightly remains. The single native job retains the SDK and Watch build checks, and uses a fresh compact iPhone simulator with normal onboarding, Settings toggles, native tabs, utility fallback and relaunch. Watch screenshots
+and simulator-app artifacts retain their separate build-only path on demand (manual capture request), not on
 daily uploads. Release candidates require the full native validation and Swift CodeQL
 inside their admitted chain. Weekly Swift CodeQL is separately admitted; PRs and main
 run only Linux CodeQL. No external group or App Store submission is automatic.
@@ -734,6 +748,8 @@ the maintainer's one-time console steps: `docs/STORE_RELEASE.md`.
 
 ### CodeQL
 
+Native product archives, simulator tests and Watch builds use the Xcode 27 runner. The separate Swift CodeQL traced security analysis temporarily retains its compatible older toolchain; it is not a shipped product or native-test build. GitHub [currently does not support manual/autobuild extraction on Xcode 27](https://codeql.github.com/docs/codeql-overview/system-requirements/), and [Swift requires manual or autobuild](https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages#building-swift). Keep the existing admitted Swift SARIF gate intact and re-evaluate when GitHub documents a supported equivalent. Linux PR and main scans remain unchanged.
+
 The active GitHub default-setup workflow is named `CodeQL` (path
 `dynamic/github-code-scanning/codeql`, event `dynamic`); its PR and main results use Linux.
 The shared TestFlight exact gate waits for the normal `CI` push workflow **and** the default
@@ -764,7 +780,11 @@ Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflow
 `codex@openai.com`, names, Co-authored-by), then the `claude/` or `codex/` branch prefix, then the PR body; Codex
 reviews Claude's PRs, Claude reviews Codex's, both review mixed PRs, and Claude reviews the rest (so a `dot/` PR
 without Codex commits gets Claude). Each side has its own commit status, and one with nothing to review passes as
-"Not needed":
+"Not needed". **Known gap (#1811):** every `pull_request_target` run here ends in `startup_failure` (as
+`auto-merge.yml` notes, GitHub blocks that event in this public repo), so in practice only `issue_comment` runs
+execute: `cross-review/claude` never runs on PR open/push, and `cross-review/codex` updates only when Codex or a
+maintainer comments. A Codex usage-limit `failure` also holds the PR babysitter (every check must be green), which
+can fill the autonomous 5-PR ceiling.
 
 - `cross-review/codex`: the workflow doesn't run Codex. It reads the review Codex's GitHub integration already
   posts on every PR (Mohan's ChatGPT plan, no OpenAI key), from Codex's summary comment and review threads. It
@@ -885,14 +905,16 @@ other main-branch workflow).
 
 ### Revert deploy (`revert-deploy.yml`, #594)
 
-A manual safety net for a bad change that reached `main` (and therefore GitHub Pages). Run it from
+A manual safety net for a bad change that reached `main` (and therefore the Cloudflare public game). Run it from
 the Actions tab via **Run workflow**, passing `target_sha` — the last known-good commit on `main`.
 It is `workflow_dispatch`-only (never auto-triggered) and **never pushes to `main`**: it validates
 the SHA is a real ancestor of `main`'s HEAD, creates a `revert-deploy/to-<sha>-<timestamp>` branch
 whose single commit replaces the whole tree with the target's (deletions included — plain
 `git revert` breaks on merge commits), and opens a PR. A human reviews and merges it (the PR
 babysitter routine skips `revert-deploy/*`); as a normal
-commit on `main`, it makes `deploy.yml` redeploy with no changes there. Use it when a forward fix
+commit on `main`, it lets Cloudflare deploy as usual. Whole-tree targets older than the Cloudflare-only
+boundary are rejected so a rollback cannot restore the retired GitHub Pages publisher or old
+maintenance scripts. Use a scoped rollback/forward fix for older source. Use it when a forward fix
 would be slower than restoring the previous state; the PR still waits for the usual required
 checks. Writes use `GH_AUTOMATION_PAT`. Automatic rollback detection is out of scope.
 

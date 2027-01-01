@@ -154,5 +154,5 @@ test('Firmware all-owned compact automation and detailed speeds', async ({ page 
   await page.getByRole('button', { name: 'open firmware', exact: true }).click()
   const upgrades = page.getByLabel('upgrades firmware page')
   await expect(upgrades).toBeVisible()
-  await expect(upgrades.getByLabel('Kilobytes autobuyer')).toContainText('1s')
+  await expect(upgrades.getByLabel('Kilobytes autobuyer')).toContainText('810ms') // 1s × 0.9 × 0.9 (both achievements)
 })

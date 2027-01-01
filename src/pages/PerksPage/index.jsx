@@ -14,6 +14,8 @@ import Switch from 'components/Switch'
 import {
   formatAmount,
   formatOfflineDuration,
+  getHyperscalerRatePerUnit,
+  getAchievementEffect,
   canBuyPurgeDividend,
   canBuyAutobuyerJumpStart,
   canBuyFactoryTuning,
@@ -45,6 +47,7 @@ import {
   isChallengeCompleted,
   getActiveChallenge,
   getMaxOfflineSeconds,
+  getOfflineProgressPolicy,
   getSleepModeCapLevel,
   getSleepModeCapUpgradeCost,
   isBuyMaxUnlocked,
@@ -72,7 +75,6 @@ import {
   AUTO_PURGE_BEST_MULTIPLIER_OPTIONS,
   AUTO_PURGE_MAX_PP_EXPONENT,
   AUTO_PURGE_MIN_SECONDS_OPTIONS,
-  COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC,
   EON_UPGRADE_BY_ID,
   HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL,
   CHALLENGE_DEFINITIONS,
@@ -83,8 +85,6 @@ import {
   CACHE_WARM_UNLOCK_COST,
   PURGE_DIVIDEND_MAX_LEVEL,
   MAX_OFFLINE_SECONDS,
-  OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS,
-  OFFLINE_PROGRESS_SPEED_MULTIPLIER,
   PLAYTIME_BONUS_PER_HOUR,
   PLAYTIME_BONUS_UNLOCK_COST,
   PRESTIGE_SPEED_BONUS_UNLOCK_COST,
@@ -682,7 +682,7 @@ const AutomationRow = ({ ariaLabel, narrow = false, bare = false, inlineAction =
 
 export const PERKS_TABS = [
   { id: 'automation', icon: '🤖', label: 'Automation', ariaLabel: 'open automation', title: 'Pause or resume owned automations' },
-  { id: 'upgrades', icon: '⏫', label: 'Upgrades', ariaLabel: 'open upgrade controls', title: 'Unlock and upgrade automations' },
+  { id: 'upgrades', icon: '⏫', label: 'Upgrades', ariaLabel: 'open upgrades', title: 'Unlock and upgrade automations' },
   { id: 'prestige', icon: '✦', label: 'Prestige', ariaLabel: 'open prestige', title: 'Prestige — Speed bonus, Sleep mode, Compression, playtime bonus, Overflow mode and Buy max' },
 ]
 
@@ -723,12 +723,11 @@ export function KernelUpgrades({ game }) {
     />
   )
 
-  const pctPerSecond = rate => `${formatAmount(rate * 100)}%/s`
+  const pctPerSecond = rate => `${Number((rate * 100).toFixed(4))}%/s`
   const hyperscalers = state.hyperscalerCount ?? 0
   const efficiencyLevel = getEonUpgradeLevel(state, 'hyperscalerEfficiency')
   const efficiencyMaxed = isEonUpgradeMaxed(state, 'hyperscalerEfficiency')
-  const baseRate = COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC
-  const rateAt = level => baseRate + level * HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL
+  const rateAt = level => getHyperscalerRatePerUnit(state, level)
   const efficiencyCost = getEonUpgradeCost('hyperscalerEfficiency', efficiencyLevel)
   const amplifierLevel = getEonUpgradeLevel(state, 'eonAmplifier')
   const amplifierMaxed = isEonUpgradeMaxed(state, 'eonAmplifier')
@@ -752,7 +751,7 @@ export function KernelUpgrades({ game }) {
       <UpgradeRow
         onOpen={actions?.recordTitleDescriptionOpened}
         ariaLabel="hyperscaler efficiency upgrade"
-        details={{ stats: [['Per level', pctPerSecond(HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL), 'Flops per second'], ['Level', `${efficiencyLevel} / ${EON_UPGRADE_BY_ID.hyperscalerEfficiency.maxLevel}`]] }}
+        details={{ stats: [['Per level', pctPerSecond(HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL * getAchievementEffect(state, 'hyperscalerRate')), 'Flops per second'], ['Level', `${efficiencyLevel} / ${EON_UPGRADE_BY_ID.hyperscalerEfficiency.maxLevel}`]] }}
         icon="⚙"
         name="Hyperscaler efficiency"
         value={efficiencyMaxed ? `Level ${efficiencyLevel} (max)` : `+${pctPerSecond(rateAt(efficiencyLevel))} → +${pctPerSecond(rateAt(efficiencyLevel + 1))} each`}
@@ -873,8 +872,9 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   const canBuyDoublePp = !isFirstRun && points >= doublePpCost
 
   const canBuySpeedBonus = !state.prestigeSpeedBonusUnlocked && points >= PRESTIGE_SPEED_BONUS_UNLOCK_COST
-  const speedBonusMultiplier = getPrestigeProductionMultiplier(purgeCount, true)
+  const speedBonusMultiplier = getPrestigeProductionMultiplier(purgeCount, true, state)
   const canBuyPlaytimeBonus = !state.playtimeBonusUnlocked && points >= PLAYTIME_BONUS_UNLOCK_COST
+  const sleepPolicy = getOfflineProgressPolicy(state)
   const sleepCapLevel = getSleepModeCapLevel(state)
   const sleepCapCost = getSleepModeCapUpgradeCost(sleepCapLevel)
   const sleepCapLabel = formatHours(getMaxOfflineSeconds(state))
@@ -1311,7 +1311,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="speed"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="speed bonus upgrade"
-              details={{ stats: [['Base production', '+10% per Purge'], ['Purchase', 'Permanent']] }}
+              details={{ stats: [['Base production', '+10% per Purge'], ...(getAchievementEffect(state, 'purgeSpeedBonus') > 0 ? [['Achievement rewards', `+${formatMultiplier(getAchievementEffect(state, 'purgeSpeedBonus'))}`]] : []), ['Purchase', 'Permanent']] }}
               icon="🚀"
               name="Speed bonus"
               value={state.prestigeSpeedBonusUnlocked ? `Production ×${formatMultiplier(speedBonusMultiplier)}` : `Production ×1 → ×${formatMultiplier(speedBonusMultiplier)}`}
@@ -1337,7 +1337,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="sleep"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="sleep mode upgrade"
-              details={{ stats: [['Per level', `+${sleepCapStepLabel} away`], ['Cap', formatHours(MAX_OFFLINE_SECONDS)]], note: `Offline progress runs at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed after ${OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS / 60} min.` }}
+              details={{ stats: [['Per level', `+${sleepCapStepLabel} away`], ['Cap', formatHours(MAX_OFFLINE_SECONDS)]], note: `Offline progress runs at ${sleepPolicy.speedMultiplier * 100}% speed after ${sleepPolicy.fullSpeedThresholdSeconds / 60} min.` }}
               icon="😴"
               name="Sleep mode"
               value={sleepCapCost === null ? `Time away: up to ${sleepCapLabel}` : `Time away: up to ${sleepCapLabel} → ${sleepCapNextLabel}`}
@@ -1538,7 +1538,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="overflow mode unlock"
-          details={{ stats: [['Production', 'Continues past 1 Googol Bytes'], ['Unlock', `Auto Purge ≤ ${OVERFLOW_MODE_MAX_INTERVAL_SECONDS}s`]], note: 'Purge manually whenever you want to claim PP.' }}
+          details={{ stats: [['Production', 'Continues past 1 Googol Bytes'], ['Unlock', `Purchased Auto Purge ≤ ${OVERFLOW_MODE_MAX_INTERVAL_SECONDS}s`]], note: 'Purge manually whenever you want to claim PP.' }}
           icon="♾"
           name="Overflow mode"
           value={isOverflowModeUnlocked(state) ? null : 'Keep producing past 1 Googol Bytes'}
@@ -1546,7 +1546,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
           {isOverflowModeUnlocked(state) ? (
             <UnlockedBadge icon="♾" name="Overflow mode" />
           ) : (
-            <Badge $color={theme.color.disabled} $dimmed aria-label="Overflow mode locked" title="Unlocks when Auto Purge's interval reaches 1 s or less">
+            <Badge $color={theme.color.disabled} $dimmed aria-label="Overflow mode locked" title="Upgrade Auto Purge to 1 s before achievement bonuses">
               ♾ 🔒
             </Badge>
           )}

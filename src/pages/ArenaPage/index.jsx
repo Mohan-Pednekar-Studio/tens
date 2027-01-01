@@ -31,15 +31,15 @@ const ranksNote = !IS_NATIVE_BUILD && (
 )
 
 // Sprints keep their own list and detail layout on wide iPads.
-const ArenaPage = ({ game, tabletSinglePage = false }) => {
-  const [runView, setRunView] = useState(false)
-  const [picked, setPicked] = useState(null)
+const ArenaPage = ({ game, tabletSinglePage = false, initialRunFormat = null }) => {
+  const [runView, setRunView] = useState(() => Boolean(initialRunFormat && game.state.daily.runs[initialRunFormat]))
+  const [picked, setPicked] = useState(initialRunFormat)
   const defaultId = picked ?? DAILY_FORMATS.find(format => game.state.daily.runs[format.id])?.id ?? null
   return (
     <SidePanelLayout defaultId={defaultId} enabled={tabletSinglePage && !runView} label="Sprint details" placeholder="Pick a Sprint to see its details.">
       <RootDiv>
         <PageHeader title="Sprints" />
-        <SprintsTab actions={game.actions} state={game.state} afterSprints={ranksNote} onPick={setPicked} onRunViewChange={setRunView} />
+        <SprintsTab initialRunFormat={initialRunFormat} actions={game.actions} state={game.state} onlineTimeMs={game.onlineTimeMs} afterSprints={ranksNote} onPick={setPicked} onRunViewChange={setRunView} />
       </RootDiv>
     </SidePanelLayout>
   )

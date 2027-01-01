@@ -8,8 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Open the player community from Settings → About to share feedback and find guides.
+- First-purchase achievements for Megabytes through Quettabytes permanently increase that tier’s own output by 10%.
+- Script kiddie, Cron job, DevOps and while (true) now shorten their automation intervals by 10% each.
+- rm -rf and Broadband each add 10% to Foundry upgrade draw speed.
+- Five Power achievements improve Boost duration, multipliers, pool benefits and queue capacity.
+- Tick tock and Warranty void each improve the Accelerate per-level speed step by 10%.
+- Seven Purge achievements improve the purchased Speed bonus or add 10% to the Purge Point award.
+- Moore’s Law adds 10% output to scaled tiers; Sleep milestones extend the full-speed window to 20/30/40 minutes; three challenge milestones improve KB/PB/YB delivery frequency by 10%.
 
 ### Changed
+- Subsequent iPhone and iPad native builds require iOS/iPadOS 26.0; existing signed builds are unchanged.
+- Compact iOS game navigation now uses the native Liquid Glass tab bar automatically; the separate Classic navigation setting is retired. Wide and utility navigation, web and Android retain accessible working controls.
+- Arena uses the system’s separate prominent tab on iOS 27 Liquid Glass; HTML fallback and wide navigation give it its own pill. iOS 26 keeps ordinary native tab selection.
+- The TENS website keeps its landing page at `/`, explains browser and installed web app play at `/web/`, and opens the game at `/play/`. Existing browser progress stays on the same origin, and old installed shortcuts still reach the game. Platform pages also explain iOS beta, Android and Apple Watch availability.
+- Settings and help now sit in each screen's title row on phones, giving the game that row of space back. Screens with their own "?" open the Manual from inside it, and in test builds Dev Mode is reached from Settings.
 
 ### Deprecated
 
@@ -19,6 +32,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.73.0] - 2026-12-30
+
+### Added
+- Internal preview: contextual navigation accessory for an active challenge, boost or actionable progression milestone.
+
+### Changed
+- Arena Min It becomes available after the universal free opening Ping instead of depending on campaign progression.
+
+## [0.72.1] - 2026-12-29
+
+### Changed
+- Classic game navigation is the default on iPhone; Settings offers real Liquid Glass on supported iOS 26+ without changing your game or navigation state.
+
+### Fixed
+- Switching to Liquid Glass in Settings no longer requests a native tab bar with no selected game group; Settings and Manual use Classic until returning to a game page.
+
+- Settings and Manual stay in place with a cleaner, transparent utility strip.
+- iOS navigation uses a distinct Arena symbol and avoids highlighting an unrelated group while Settings or Manual is open.
+
+## [0.72.0] - 2026-12-25
+
+### Added
+- A ? button in the top corner of the Byte Foundry and Byte Factory opens How it works: what each thing is and how they connect. The panel and other details popovers now sit above the Factory balances.
+- A locked Buy button now shows how long until you can afford it.
+- The first disk now installs free with one tap.
+
+### Changed
+- Systems brings Foundry, Power, Factory, Compute and Hyperscale together. Firmware has its own tab, solo Sprints join Challenges, and Arena is reserved for competitive Min It. Settings and Manual are directly accessible outside the gameplay tabs.
+- Your first Factory run is much quicker: Kilobytes make ×10 until your first Scale Up.
+- Every Capacity upgrade is now ×10 and costs the Capacity you have, all game. Sizes read in KB and MB. Saves move up to the next power of ten, never down.
+- Every Bitrate upgrade now doubles the speed at first (1, 2, 4, 8 B/s …, shown in KiB/s and MiB/s as it grows) and, after the opening, costs 2, 8, 32, 125, 500 B, 2 KB …. Saves move up to the next step, never down.
+- In the opening and your first Factory run, Upgrade Capacity waits until Bitrate has caught up.
+- While the Data Stream is under 1 KB, before your first disk, its upgrades take your stored bits at once, so saving up pays off.
+- Clearer labels: "Build" for disks, 📶 for bitrate, "max" for capacity, and "Tap to speed up" on pools.
+
+### Fixed
+- The game no longer runs at a tenth of its speed while its tab is in the background.
+- A running upgrade no longer stops a disk you asked for from being built.
+- The Data Stream no longer shows a fill-time estimate before your first Byte, when only Ping fills it.
 
 ## [0.71.0] - 2026-12-24
 

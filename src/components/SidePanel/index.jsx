@@ -334,7 +334,14 @@ export const SidePanelTop = ({ show = true, children }) => {
     slot.current = node
     if (node && host && !host.parentNode) node.appendChild(host)
   }, [host])
-  useEffect(() => () => host?.remove(), [host])
+  useEffect(() => () => {
+    // StrictMode replays cleanup and refs during mounting. Detaching a live host
+    // here would blur the focused child even though the player has not left it.
+    // Let refs settle; a genuinely unmounted slot still needs its lifted host removed.
+    queueMicrotask(() => {
+      if (!slot.current?.isConnected) host?.remove()
+    })
+  }, [host])
   useLayoutEffect(() => {
     const parent = panel?.wide && show && panel.topNode ? panel.topNode : slot.current
     if (!host || !parent || host.parentNode === parent) return

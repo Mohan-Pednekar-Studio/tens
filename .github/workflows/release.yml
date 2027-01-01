@@ -7,13 +7,13 @@ name: Release
 #    merges it once `node <base-checkout>/scripts/release-automation.mjs verify-pr origin/main origin/release/next` passes and CI is
 #    green (docs/AUTOMATION.md "Release").
 # 2. tag-and-release: on every push, makes sure the current package.json version has its tag
-#    (at its release commit, via the PAT) and GitHub Release. Only ever pushes a tag + Release.
+#    (at its release commit, via the Studio release App) and GitHub Release. Only ever pushes a tag + Release.
 # 3. backfill: any OLDER CHANGELOG version still lacking a tag/Release (the retroactive per-day
 #    split of #1236, or an older release whose run was missed) is tagged at its release commit, else
 #    the last main commit on or before its date. Never the current version (tag-and-release owns it).
 #    An old tag must never start store-release.yml. GITHUB_TOKEN can't create a ref on a commit that
 #    changed workflow files (HTTP 403), so with more than 3 missing tags they are pushed in ONE git
-#    push with the PAT — GitHub creates no push events for more than three tags pushed at once — and
+#    push with the Studio release App — GitHub creates no push events for more than three tags pushed at once — and
 #    their Releases are then created with GITHUB_TOKEN. With 1–3 missing, each is created with
 #    GITHUB_TOKEN (no events); one it can't create is skipped with a warning, not a failed run.
 # Deterministic shell only, no agent — matching the repo's deterministic-shell rationale
@@ -32,13 +32,20 @@ on:
       - main
   workflow_dispatch:
 
-# GITHUB_TOKEN is read-only by default; release-pr and tag-and-release write through
-# GH_AUTOMATION_PAT. Only backfill raises GITHUB_TOKEN to contents: write, on purpose (see top).
+# GITHUB_TOKEN remains read-only except the existing backfill semantics. Each
+# job authenticates via a separately minted, exact-repository OIDC App token.
+# Workload federation is explicitly enabled only after the Studio policy is
+# verified. No PAT or private-key fallback; a disabled/missing App leaves release
+# automation off without touching existing tags or production distribution.
 permissions:
   contents: read
 
 jobs:
   release-pr:
+    if: github.repository == 'Mohan-Pednekar-Studio/tens' && github.ref == 'refs/heads/main' && vars.TENS_RELEASE_APP_ENABLED == 'true'
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Only the newest main matters: an older run's branch would be force-pushed over anyway.
@@ -46,16 +53,32 @@ jobs:
       group: release-pr
       cancel-in-progress: true
     steps:
-      - name: Checkout (automation PAT so the push triggers CI on the release PR)
-        uses: actions/checkout@v7
+      - name: Mint scoped TENS release installation token (OIDC)
+        id: release-app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          token: ${{ secrets.GH_AUTOMATION_PAT }}
+          client-id: ${{ vars.TENS_RELEASE_APP_CLIENT_ID }}
+          owner: Mohan-Pednekar-Studio
+          repositories: tens
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+          skip-token-revoke: false
+      - name: Require successful App token mint
+        env:
+          APP_TOKEN: ${{ steps.release-app.outputs.token }}
+        run: |
+          test -n "$APP_TOKEN" || { echo "::error::Release App token missing"; exit 1; }
+      - name: Checkout (App token so the push triggers CI on the release PR)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.release-app.outputs.token }}
           ref: main
           fetch-depth: 0
 
       - name: Open or refresh the release PR
         env:
-          GH_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}
+          GH_TOKEN: ${{ steps.release-app.outputs.token }}
           # Set repo variable RELEASE_MAJOR=true to promote the next release to the next major
           # (0.x → 1.0.0 at the first public release); unset it once that release has merged.
           RELEASE_MAJOR: ${{ vars.RELEASE_MAJOR }}
@@ -100,20 +123,38 @@ jobs:
           fi
 
   tag-and-release:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.repository == 'Mohan-Pednekar-Studio/tens' && github.ref == 'refs/heads/main' && vars.TENS_RELEASE_APP_ENABLED == 'true'
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout (automation PAT so the tag push can create refs)
-        uses: actions/checkout@v7
+      - name: Mint scoped TENS release installation token (OIDC)
+        id: release-app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          token: ${{ secrets.GH_AUTOMATION_PAT }}
+          client-id: ${{ vars.TENS_RELEASE_APP_CLIENT_ID }}
+          owner: Mohan-Pednekar-Studio
+          repositories: tens
+          permission-contents: write
+          permission-workflows: write
+          skip-token-revoke: false
+      - name: Require successful App token mint
+        env:
+          APP_TOKEN: ${{ steps.release-app.outputs.token }}
+        run: |
+          test -n "$APP_TOKEN" || { echo "::error::Release App token missing"; exit 1; }
+      - name: Checkout (App token so the tag push can create refs)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.release-app.outputs.token }}
           ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Tag new version and create GitHub Release
         env:
-          GH_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}
+          GH_TOKEN: ${{ steps.release-app.outputs.token }}
           BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
@@ -122,7 +163,7 @@ jobs:
           # Sole owner of the CURRENT version's tag (backfill skips it): always tag the release
           # commit — the first main commit where package.json became this version — never HEAD.
           # Runs on every push, so a missed or overtaken run self-heals on the next push, and the
-          # tag is always pushed with the PAT, so the Android tag trigger fires exactly once per release.
+          # tag is always pushed with the Studio release App, so the Android tag trigger fires exactly once per release.
           head_sha=$(node scripts/release-automation.mjs version-commit "$version")
           echo "Current version ${version}: release commit ${head_sha}"
 
@@ -221,7 +262,7 @@ jobs:
   backfill:
     needs: tag-and-release
     # Runs after a successful tag-and-release, or on a manual dispatch (tag-and-release skipped).
-    if: always() && (needs.tag-and-release.result == 'success' || github.event_name == 'workflow_dispatch')
+    if: always() && github.repository == 'Mohan-Pednekar-Studio/tens' && github.ref == 'refs/heads/main' && vars.TENS_RELEASE_APP_ENABLED == 'true' && (needs.tag-and-release.result == 'success' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -229,11 +270,27 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
+      id-token: write
     steps:
-      - name: Checkout (PAT, only for the batched tag push below)
-        uses: actions/checkout@v7
+      - name: Mint scoped TENS release installation token (OIDC)
+        id: release-app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          token: ${{ secrets.GH_AUTOMATION_PAT }}
+          client-id: ${{ vars.TENS_RELEASE_APP_CLIENT_ID }}
+          owner: Mohan-Pednekar-Studio
+          repositories: tens
+          permission-contents: write
+          permission-workflows: write
+          skip-token-revoke: false
+      - name: Require successful App token mint
+        env:
+          APP_TOKEN: ${{ steps.release-app.outputs.token }}
+        run: |
+          test -n "$APP_TOKEN" || { echo "::error::Release App token missing"; exit 1; }
+      - name: Checkout (App token, only for the batched tag push below)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.release-app.outputs.token }}
           ref: main
           fetch-depth: 0
 
@@ -268,7 +325,7 @@ jobs:
           echo "Untagged versions: ${count}"
           if [ "$count" -gt 3 ]; then
             # One push of >3 tags: GitHub creates no push events for it, so store-release.yml can't
-            # fire for these old versions, while the PAT can tag commits that changed workflows.
+            # fire for these old versions, while the App token can tag commits that changed workflows.
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             tags=()

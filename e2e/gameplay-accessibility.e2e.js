@@ -1,4 +1,4 @@
-import { expect, test } from './player-test.js'
+import { expect, test, openSystemsPage } from './player-test.js'
 
 const seedProgress = async page => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -25,7 +25,8 @@ test('keyboard can open Factory balance details from the pinned card without los
   const balances = page.locator('[data-layout="cards"]')
   const balance = page.getByRole('button', { name: /^money display:/i })
   await expect(balances).toContainText('PP')
-  await expect(balance).toHaveAccessibleDescription(/b$/)
+  await expect(balance).toHaveAccessibleName(/b$/)
+  await expect(balance).toHaveAccessibleDescription('Show or hide the global production multipliers currently in effect')
   await expect(balance).toHaveAttribute('aria-expanded', 'false')
   await balance.press('Enter')
   await expect(balance).toHaveAttribute('aria-expanded', 'true')
@@ -41,7 +42,7 @@ test('Foundry speed details stay onscreen at 150% text and Escape restores focus
   await page.setViewportSize({ width: 320, height: 780 })
   await seedProgress(page)
   const foundry = page.getByRole('heading', { name: 'Byte Foundry', level: 1 })
-  await page.getByRole('button', { name: 'open data', exact: true }).click()
+  await openSystemsPage(page, 'Byte Foundry', 'open byte foundry')
   await expect(foundry).toBeVisible()
   await page.addStyleTag({ content: 'html { font-size: 150% !important; }' })
   const speed = page.getByRole('button', { name: /^data stream bitrate .*show bitrate details$/i })

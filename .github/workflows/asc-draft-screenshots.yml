@@ -43,7 +43,8 @@ jobs:
   stage:
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-      && github.repository == 'mohanpednekar/tens' && github.actor == 'mohanpednekar'
+      && (github.repository == 'mohanpednekar/tens' || github.repository == 'Mohan-Pednekar-Studio/tens')
+      && github.repository_id == '342028987' && github.actor == 'mohanpednekar'
       && github.triggering_actor == 'mohanpednekar'
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -59,7 +60,7 @@ jobs:
       TENS_DRAFT_VERSION: ${{ inputs.app_store_version }}
       TENS_DRAFT_BUILD: ${{ inputs.build_number }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-node-yarn
@@ -73,20 +74,22 @@ jobs:
           NODE
           [[ "$TENS_CANDIDATE_RUN" =~ ^[1-9][0-9]*$ && "$TENS_SCREENSHOTS_RUN" =~ ^[1-9][0-9]*$ ]]
           candidate="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TENS_CANDIDATE_RUN")"
-          jq -e '.event == "workflow_dispatch" and .conclusion == "success"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.event == "workflow_dispatch" and .conclusion == "success"
             and .path == ".github/workflows/store-release.yml"
-            and .head_repository.full_name == "mohanpednekar/tens"' <<<"$candidate" >/dev/null
+            and .repository.full_name == $repo and .repository.id == 342028987
+            and .head_repository.full_name == $repo and .head_repository.id == 342028987' <<<"$candidate" >/dev/null
           source_sha="$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' <<<"$candidate")"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TENS_SCREENSHOTS_RUN" | jq -e             --arg sha "$source_sha" '.head_repository.full_name == "mohanpednekar/tens"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TENS_SCREENSHOTS_RUN" | jq -e             --arg sha "$source_sha" --arg repo "$GITHUB_REPOSITORY" '.repository.full_name == $repo and .repository.id == 342028987
+              and .head_repository.full_name == $repo and .head_repository.id == 342028987
               and .conclusion == "success" and .head_sha == $sha' >/dev/null
           printf 'TENS_VERIFIED_RC_SOURCE=%s\n' "$source_sha" >> "$GITHUB_ENV"
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.candidate_run }}
           name: tens-ios-store-release
           path: ${{ runner.temp }}/tens-approved-receipt
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.screenshot_run }}
@@ -110,7 +113,7 @@ jobs:
           cat "$RUNNER_TEMP/tens-draft-screenshots.json"
           printf 'Draft screenshots: **%s** for **%s (%s)**. No submission or release.\n' \
             "$TENS_DRAFT_MODE" "$TENS_DRAFT_VERSION" "$TENS_DRAFT_BUILD" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tens-draft-screenshot-report
           path: ${{ runner.temp }}/tens-draft-screenshots.json

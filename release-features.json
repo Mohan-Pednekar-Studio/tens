@@ -5,8 +5,11 @@
   "gameServices": { "alpha": true, "beta": false, "production": false },
   "cloudSave": { "alpha": true, "beta": false, "production": false },
   "iCloud": { "alpha": true, "beta": false, "production": false },
-  "errorReporting": { "alpha": true, "beta": true, "production": false },
-  "sprints": { "alpha": true, "beta": true, "production": false },
+  "errorReporting": { "alpha": true, "beta": false, "production": false },
+  "sprints": { "alpha": true, "beta": false, "production": false },
   "minIt": { "alpha": true, "beta": false, "production": false },
-  "darkWeb": { "alpha": true, "beta": true, "production": false }
+  "darkWeb": { "alpha": true, "beta": false, "production": false },
+  "sandbox": { "alpha": true, "beta": false, "production": false },
+  "supporterRedemption": { "alpha": true, "beta": false, "production": false },
+  "navAccessory": { "alpha": true, "beta": false, "production": false }
 }

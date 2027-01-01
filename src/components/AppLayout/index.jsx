@@ -1,4 +1,4 @@
-import { PageNeighborContext } from 'components/PageHeader'
+import { PageNeighborContext, PageUtilityContext } from 'components/PageHeader'
 import { SwipeStage } from 'components/SwipeViews/SwipeStage'
 import { PageIndicator } from 'components/SwipeViews/PageIndicator.jsx'
 import { adjacentSwipeView, useSwipeViews } from 'components/SwipeViews/useSwipeViews'
@@ -8,8 +8,16 @@ import { useLayoutEffect, useRef } from 'react'
 import styled, { css, useTheme } from 'styled-components'
 import { DARK_WEB_BACKGROUND, withDarkWebColors } from 'theme/darkWeb'
 import { PAGE_LABELS } from 'components/AppLayout/panes'
+import { NAV_UTILITIES } from 'components/AppNav/groups'
 
 const Frame = styled.div`
+  /* AppLayout transfers a player's explicit scroll offset between the page
+     and pane on fold/rotation. Browser scroll anchoring must not rebase it
+     on a moving child (the utility buttons switch between header and rail). */
+  overflow-anchor: none;
+  ${props => props.$utility && css`
+    --tens-phone-page-top: calc(env(safe-area-inset-top, 0px) + .375rem);
+  `}
   ${props => (props.$rail || props.$centerPrimary || props.$swipe || props.$foldSingle) && css`
     display: flex;
     flex-direction: column;
@@ -71,6 +79,7 @@ const Pane = styled.section`
   padding-bottom: ${props => props.$rail ? '0' : APP_NAV_BOTTOM_PAD};
   ${props => (props.$rail || props.$foldSingle) && css`
     overflow: auto;
+    overflow-anchor: none;
     overscroll-behavior: contain;
     scrollbar-width: thin;
   `}
@@ -101,7 +110,7 @@ const Pane = styled.section`
 
 const AppLayout = ({
   rail, foldSingle, railSide = 'left', railInset, mirrored, primary, centerPrimary, secondary,
-  renderPage, factoryFlipped, navigation, banner, navClearance,
+  renderPage, factoryFlipped, navigation, utilities = null, banner, navClearance,
   swipeViews, onSwipeView, swipeBlocked, attention = {},
 }) => {
   const theme = useTheme()
@@ -110,18 +119,48 @@ const AppLayout = ({
   const scrollPosition = useRef(0)
   const paneScroll = rail || foldSingle
   const lastPaneScroll = useRef(paneScroll)
+  const scrollResetRevision = useRef(0)
   useLayoutEffect(() => {
     const pane = primaryPane.current
+    const scroller = paneScroll ? pane : window
+    let restoring = false
+    let frame = null
     if (lastPaneScroll.current !== paneScroll) {
-      if (paneScroll) pane.scrollTop = scrollPosition.current
-      else window.scrollTo(0, scrollPosition.current)
+      const position = scrollPosition.current
+      const revision = scrollResetRevision.current
+      const restore = () => {
+        if (paneScroll) pane.scrollTop = position
+        else window.scrollTo(0, position)
+      }
+      restoring = true
+      restore()
+      frame = requestAnimationFrame(() => {
+        if (scrollResetRevision.current === revision) restore()
+        scrollPosition.current = paneScroll ? pane.scrollTop : window.scrollY
+        restoring = false
+      })
       lastPaneScroll.current = paneScroll
     }
-    const scroller = paneScroll ? pane : window
-    const record = () => { scrollPosition.current = paneScroll ? pane.scrollTop : window.scrollY }
+    const record = () => {
+      if (!restoring) scrollPosition.current = paneScroll ? pane.scrollTop : window.scrollY
+    }
     scroller.addEventListener('scroll', record, { passive: true })
-    return () => scroller.removeEventListener('scroll', record)
+    return () => {
+      scroller.removeEventListener('scroll', record)
+      if (frame !== null) cancelAnimationFrame(frame)
+    }
   }, [paneScroll])
+  const previousPrimary = useRef(primary)
+  useLayoutEffect(() => {
+    const changed = previousPrimary.current !== primary
+    const utility = NAV_UTILITIES.some(item => item.id === primary || item.id === previousPrimary.current)
+    previousPrimary.current = primary
+    if (!changed || !utility) return
+    if (paneScroll && primaryPane.current) primaryPane.current.scrollTop = 0
+    else if (window.scrollY) window.scrollTo(0, 0)
+    scrollPosition.current = 0
+    scrollResetRevision.current += 1
+  }, [primary, paneScroll])
   const split = Boolean(secondary)
   const primaryStyle = split ? { '--pane-right': 'calc(100vw - var(--fold-left))' } : undefined
   const sideStyle = split ? { '--pane-left': 'var(--fold-right)' } : undefined
@@ -142,14 +181,16 @@ const AppLayout = ({
       clearFocus: swipe.clearKeyboardLanding,
     } : currentAttention?.level ? { currentAttention } : null
     return (
-      <PageNeighborContext.Provider value={neighbors}>
-        {renderPage(id, true, isPreview)}
-      </PageNeighborContext.Provider>
+      <PageUtilityContext.Provider value={utilities}>
+        <PageNeighborContext.Provider value={neighbors}>
+          {renderPage(id, true, isPreview)}
+        </PageNeighborContext.Provider>
+      </PageUtilityContext.Provider>
     )
   }
 
   return (
-    <Frame $rail={rail} $foldSingle={foldSingle} $railSide={railSide} $railInset={railInset} $mirrored={mirrored} $centerPrimary={centerPrimary} $swipe={swipe.eligible}
+    <Frame $utility={Boolean(utilities)} $rail={rail} $foldSingle={foldSingle} $railSide={railSide} $railInset={railInset} $mirrored={mirrored} $centerPrimary={centerPrimary} $swipe={swipe.eligible}
       style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
       {banner}
       <Panes $rail={rail} $foldSingle={foldSingle} $centerPrimary={centerPrimary} $swipe={swipe.eligible} $fold={split}>

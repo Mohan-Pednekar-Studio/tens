@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Button, { ButtonContent } from 'components/Button'
 import { getMonetizationService } from 'services/monetization'
 import styled from 'styled-components'
@@ -71,6 +71,54 @@ const PurchaseAction = ({ kind, price, service = getMonetizationService(), onRes
       </Row>
       {status && <StatusText $error={status.error} role="status">{status.text}</StatusText>}
     </>
+  )
+}
+
+// A passive, price-labelled purchase; never presented in a failure or catch-up dialog.
+export const RemoveAdsOffer = ({ service: suppliedService }) => {
+  const [defaultService] = useState(getMonetizationService)
+  const service = suppliedService ?? defaultService
+  const [offer, setOffer] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    let active = true
+    let revision = 0
+    const refresh = async () => {
+      const token = ++revision
+      try {
+        const availability = await service.getRemoveAdsOffer()
+        const prices = availability === 'available' ? await service.getPrices(['removeAds']) : {}
+        if (active && token === revision) setOffer({ availability, price: prices.removeAds })
+      } catch {
+        if (active && token === revision) setOffer(null)
+      }
+    }
+    const unsubscribe = service.subscribeEntitlements?.(() => { void refresh() })
+    void refresh()
+    return () => { active = false; unsubscribe?.() }
+  }, [service])
+
+  if (offer?.availability === 'owned') return <StatusText>Ad-free rewards unlocked.</StatusText>
+  if (offer?.availability !== 'available' || !offer.price) return null
+  const purchase = async () => {
+    setBusy(true)
+    setError(false)
+    try {
+      const result = await service.purchase('removeAds')
+      if (result.ok && result.entitlements?.removeAds) setOffer({ availability: 'owned' })
+      else if (!result.cancelled) setError(true)
+    } catch { setError(true) }
+    finally { setBusy(false) }
+  }
+  return (
+    <div>
+      <p>Claim optional rewarded bonuses without watching videos.</p>
+      <Tip disabled={busy} onClick={purchase} type="button" variant="neutral">
+        {busy ? 'Opening Store…' : <TipLabel>Remove ads <small>{offer.price}</small></TipLabel>}
+      </Tip>
+      {error && <StatusText $error role="status">Couldn’t complete the purchase. Please try again.</StatusText>}
+    </div>
   )
 }
 

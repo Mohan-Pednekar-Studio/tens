@@ -3,7 +3,7 @@ import FactoryFundingFlow from 'components/FactoryFundingFlow'
 import { MANUAL_SECTION_REVEALS } from 'game/manualReveals'
 import { CLOUD_SAVE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
-import { getAchievementEffect, getFoundrySpeedMaximum } from 'game/engine'
+import { getComputeBoostMaxStacks, getComputeBoostTierMultiplier, getComputeBoostTierDurationSeconds, getComputeBoostPoolBonusPercent, getAchievementEffect, getFoundrySpeedMaximum, getFlopsRatePerUnit, getOfflineProgressPolicy } from 'game/engine'
 import { Children, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   formatAmount,
@@ -18,13 +18,10 @@ import {
   TIER_UNLOCK_PREV_LEVEL_REQUIREMENT,
 } from 'game/engine'
 import {
-  COMPUTE_BOOST_MAX_STACKS,
-  COMPUTE_BOOST_PRESETS,
   COMPUTE_ENTITY_CAP,
   COMPUTE_ENTITY_AUTO_MERGE_CAP,
   COMPUTE_MERGE_RATIO,
   COMPUTE_MERGE_RESERVE_CAP,
-  COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC,
   COMPUTE_FLOPS_FIRST_TIER_COST_PP,
   COMPUTE_FLOPS_LAST_TIER_COST_PP,
   COMPUTE_FLOPS_REVEAL_PP,
@@ -44,8 +41,6 @@ import {
   DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER,
   INTRO_DISK_UNLOCK_CAPACITY,
   MAX_OFFLINE_SECONDS,
-  OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS,
-  OFFLINE_PROGRESS_SPEED_MULTIPLIER,
   PRESTIGE_POWERS_PER_PP_BASE,
   PLAYTIME_BONUS_PER_HOUR,
   PLAYTIME_BONUS_UNLOCK_COST,
@@ -425,6 +420,7 @@ const SidePanelWideProbe = ({ into }) => {
 
 const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
   const state = game?.state ?? {}
+  const offlinePolicy = getOfflineProgressPolicy(state)
   const recordTitleDescriptionOpened = game?.actions?.recordTitleDescriptionOpened
   const [query, setQuery] = useState('')
   const assistant = useManualAssistant(game)
@@ -633,7 +629,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             <ul>
               <li>
                 <strong>Factory still locked?</strong> In Byte Foundry, use Upgrade Capacity until
-                the Data Stream reaches {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} and opens Storage Pools. Then use Provision Disk. The first completed disk unlocks Factory.
+                the Data Stream reaches {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} and opens Storage Pools. Then tap Install 1 KB disk: the first is free and unlocks Factory.
               </li>
               <li>
                 <strong>Can’t start another upgrade?</strong>{' '}
@@ -688,9 +684,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           <p>
             You start here, before any {firstTierName} exist. Unlocking the main game is
             permanent — no Purge{seeReboot ? ' or Reboot' : ''} sends you back through this gate. Reopen the
-            Foundry any time from the bottom nav. The Data Stream’s Capacity uses binary units (KiB,
-            MiB, …; 1 KiB = 1,024 Bytes); Storage pools, Disks and Data Lakes use decimal units (KB,
-            MB, …; 1 KB = 1,000 Bytes).
+            Foundry any time from the bottom nav. Every size uses decimal units (KB, MB, …;
+            1 KB = 1,000 Bytes).
           </p>
 
           <ManualSub onOpen={recordTitleDescriptionOpened} title="The loop">
@@ -702,8 +697,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             <li>
               <strong>Compile</strong> spends {INTRO_BYTE_COMBINE_COST} collected bits immediately to
               create a permanent Byte generator that produces on its own from then on. Capacity starts at{' '}
-              {formatBitsInNearestUnit(getStoragePoolMemoryBounds(1).startBits)} and doubles with each
-              Capacity upgrade, up to the last storage pool’s limit.
+              {formatBitsInNearestUnit(getStoragePoolMemoryBounds(1).startBits)} and each Capacity
+              upgrade makes it ten times bigger for the price of what it holds now, up to the last storage pool’s limit.
             </li>
             <li>
               <strong>Fill speed</strong> stays at 1× through KB. The Data Stream’s Bitrate and each
@@ -715,10 +710,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               and Data Lake transfers.
             </li>
             <li>
-              <strong>Upgrade Capacity</strong> doubles Capacity. <strong>Upgrade Bitrate</strong> makes
-              future upgrades run faster. On the first trip to 1 KiB, Capacity upgrades cost more as you
-              climb, so buying Bitrate can shorten the longer ones. After the first unlock, the costs
-              are your current Capacity and Bitrate level respectively. Only one upgrade runs at a time.
+              <strong>Upgrade Capacity</strong> multiplies Capacity by ten and costs the Capacity you had.
+              <strong> Upgrade Bitrate</strong> makes future upgrades run faster. Only one upgrade runs at a time.
               Tap to start without paying up front. The bar draws bits from the Data Stream Buffer
               over time, ahead of everything else, and the upgrade applies when the bar fills. Base Bitrate is (Bitrate level in Bytes)
               <sup>exponent</sup> per second and can never exceed Capacity<sup>exponent</sup>, so raise
@@ -727,7 +720,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               <strong>Reformat</strong> — when every unlocked disk size is complete, this button
-              replaces Provision Disk. It unlocks the next disk size. Each new pool closes{' '}
+              replaces Build Disk. It unlocks the next disk size. Each new pool closes{' '}
               {Math.round((1 - DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED) * 100)}% of the exponent’s remaining gap to 1.0; within a pool, new disk sizes initially close 10% of the gap to the next pool’s exponent. Compile, Capacity,
               Bitrate, Disks and Data Lake upgrades rebuild automatically. Power tiers with Auto-charge
               restart their Cell purchases; other tiers keep their units and next Cell price.
@@ -776,7 +769,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           <ManualSub onOpen={recordTitleDescriptionOpened} title="Forced priority">
           <p>When more than one of these is available, only the highest-ranked one can be used:</p>
           <ul>
-            <li>Disk Fill → Provision Disk{seePower ? ' → Compute Boost' : ''}</li>
+            <li>Disk Fill → Build Disk{seePower ? ' → Compute Boost' : ''}</li>
             <li>
               Upgrade Capacity / Upgrade Bitrate, Data Lake Cell purchases and Data Lake capacity
               upgrades are outside this order — they are never blocked by it.
@@ -790,14 +783,14 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             Appears on the Foundry screen once the Data Stream’s Capacity reaches{' '}
             {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)}. There are ten pools (KB … QB), all fed
             by the shared Data Stream — earlier pools take their share of its bitrate first. Pool N
-            appears once Capacity reaches 1024<sup>N</sup> Bytes (1 KiB, 1 MiB, …), whatever disks you
+            appears once Capacity reaches 1,000<sup>N</sup> Bytes (1 KB, 1 MB, …), whatever disks you
             have built.
           </p>
 
-          <ManualSub onOpen={recordTitleDescriptionOpened} title="Provisioning Disks">
+          <ManualSub onOpen={recordTitleDescriptionOpened} title="Building Disks">
           <ul>
             <li>
-              Click Provision Disk once to start a build; it draws its cost from the pool’s Staging at
+              Click Build Disk once to start a build; it draws its cost from the pool’s Staging at
               the pool’s base Bandwidth and pauses (losing nothing) whenever the Staging is empty. The Nth
               disk of an array costs N× the disk’s size.
             </li>
@@ -971,24 +964,24 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               the first three, …).
             </li>
             <li>
-              Turbo ×{COMPUTE_BOOST_PRESETS.burst.multiplier} for{' '}
-              {formatOfflineDuration(COMPUTE_BOOST_PRESETS.burst.durationSeconds)}; Balanced ×
-              {COMPUTE_BOOST_PRESETS.standard.multiplier} for{' '}
-              {formatOfflineDuration(COMPUTE_BOOST_PRESETS.standard.durationSeconds)}; Eco ×
-              {COMPUTE_BOOST_PRESETS.sustain.multiplier} for{' '}
-              {formatOfflineDuration(COMPUTE_BOOST_PRESETS.sustain.durationSeconds)}.
+              Turbo ×{getComputeBoostTierMultiplier('burst', 1, state)} for{' '}
+              {formatOfflineDuration(getComputeBoostTierDurationSeconds('burst', 1, state))}; Balanced ×
+              {getComputeBoostTierMultiplier('standard', 1, state)} for{' '}
+              {formatOfflineDuration(getComputeBoostTierDurationSeconds('standard', 1, state))}; Eco ×
+              {getComputeBoostTierMultiplier('sustain', 1, state)} for{' '}
+              {formatOfflineDuration(getComputeBoostTierDurationSeconds('sustain', 1, state))}.
             </li>
             <li>
               A boost also multiplies the Byte generator’s production and speeds up the matching
               Storage pools’ Staging (pool N for Factory tier N) by +
-              {COMPUTE_BOOST_PRESETS.burst.poolBonusPercent}% / +
-              {COMPUTE_BOOST_PRESETS.standard.poolBonusPercent}% / +
-              {COMPUTE_BOOST_PRESETS.sustain.poolBonusPercent}% for Turbo / Balanced / Eco.
+              {getComputeBoostPoolBonusPercent('burst', state)}% / +
+              {getComputeBoostPoolBonusPercent('standard', state)}% / +
+              {getComputeBoostPoolBonusPercent('sustain', state)}% for Turbo / Balanced / Eco.
             </li>
             <li>
               Boosts of different multipliers (Turbo, Balanced, Eco) run <strong>in parallel</strong> and
               their multipliers add up. Boosts of the same multiplier <strong>queue</strong> (up to{' '}
-              {COMPUTE_BOOST_MAX_STACKS}): the running one is never interrupted, and the waiting ones
+              {getComputeBoostMaxStacks(state)}): the running one is never interrupted, and the waiting ones
               run afterwards, strongest (broadest tier) first.
             </li>
             <li>
@@ -1022,7 +1015,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               rises with <strong>every</strong> purchase rather than every 8.
             </li>
             <li>
-              Each owned unit adds {(COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC * 100).toFixed(2)}% per
+              Each owned unit adds {Number((getFlopsRatePerUnit(state) * 100).toFixed(4)).toString()}% per
               second to its Factory tier’s boost, which multiplies production by{' '}
               <strong>(1 + boost)</strong>.
             </li>
@@ -1036,11 +1029,11 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           <ManualSection {...section('accelerate section', 'Accelerate', '⏱️', 'speed latency')}>
           <ul>
             <li>
-              Spend Bytes to make every tier’s production ticks 1% faster per level, compounding — more
+              Spend Bytes to make every tier’s production ticks at least 1% faster per level, compounding — more
               frequent deliveries, not bigger ones.
             </li>
             <li>The Factory reveals Accelerate at 1,000 B. It starts at 1,000 B, then costs 10× more per level.</li>
-            <li>Megahertz myth (Accelerate level 10) permanently lowers the starting price to 10 B.</li>
+            <li>Megahertz myth (Accelerate level 10) permanently lowers the starting price to 10 B. Earned achievements may also improve the per-level speed step.</li>
             <li>
               Each tier row also has its own tickspeed upgrade, paid for with units of that tier
               itself — buying one lowers that tier’s owned count.
@@ -1210,8 +1203,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               Available at 1 Googol Bytes (8×10^100 Bits), where production freezes until you
-              Purge.{seeLatePurge && <> Getting Auto Purge’s interval down to {OVERFLOW_MODE_MAX_INTERVAL_SECONDS} s
-              or less unlocks <strong>Overflow mode</strong>: production keeps running past 1 Googol Bytes
+              Purge.{seeLatePurge && <> Upgrading Auto Purge’s purchased interval to {OVERFLOW_MODE_MAX_INTERVAL_SECONDS} s
+              or less (before achievement bonuses) unlocks <strong>Overflow mode</strong>: production keeps running past 1 Googol Bytes
               and Purge becomes optional.</>}
             </li>
             <li>
@@ -1237,7 +1230,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>}
             <li>
               Your first Purge Point buys the Purge speed bonus ({PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP on Firmware → Prestige):
-              each completed Purge adds 10% of base Factory production: ×1.1 after one Purge, ×2 after ten, and ×11 after 100.
+              each completed Purge adds 10% of base Factory production, before any earned Speed bonus rewards. Certain achievements add an extra +0.1 each to the purchased multiplier.
             </li>
             <li>
               <strong>Factory Tuning</strong> (Firmware → Prestige) strengthens Scale Up and Overclock with Purge Points.
@@ -1282,12 +1275,12 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
                 <> at first. Each Sleep mode upgrade (Firmware →
                 ✦ Prestige; {SLEEP_MODE_CAP_UPGRADE_COSTS.map(cost => formatAmount(cost)).join(' / ')} PP) adds{' '}
                 {formatOfflineDuration(SLEEP_MODE_CAP_STEP_SECONDS)}, up to {formatOfflineDuration(MAX_OFFLINE_SECONDS)}</>
-              ) : null}. Absences of {formatOfflineDuration(OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS)}{' '}
+              ) : null}. Absences of {formatOfflineDuration(offlinePolicy.fullSpeedThresholdSeconds)}{' '}
               or less run at full speed; longer ones run at{' '}
-              {OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed and show a “Resumed from sleep” summary.
+              {offlinePolicy.speedMultiplier * 100}% speed and show a “Resumed from sleep” summary.
             </li>
             {normalSave && adsAvailable && <li>If the summary offers a rewarded video, finishing it gives you full-speed progress for that return. You still get normal progress without it.</li>}
-            <li>Nap (4 h), Siesta (8 h), Sweet Dreams (16 h), and Hibernate (24 h) count one real absence, regardless of your Sleep mode cap.</li>
+            <li>Nap (4 h), Siesta (8 h), Sweet Dreams (16 h), and Hibernate (24 h) count one real absence, regardless of your Sleep mode cap. They raise the full-speed window to 20, 30, 40 and 60 minutes respectively; only the longest earned window applies.</li>
           </ul>
         </ManualSection>
           <ManualSection {...section('reboot section', 'Reboot', '⏻', 'reboot reset kernels')}>

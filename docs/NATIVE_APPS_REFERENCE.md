@@ -12,21 +12,37 @@ Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-sign
   and AdMob / RevenueCat only when `VITE_TENS_ADS_ENABLED` / `VITE_TENS_IAP_ENABLED` are `true` in
   the shell env, so flags-off binaries carry no ad/billing SDK or permission. `android/` (Gradle) and `ios/` (Xcode project,
   Swift Package Manager — no CocoaPods) are committed; regenerate only via `npx cap add`, never by hand.
-- Minimum OS = oldest still receiving security updates (maintainer policy; no older OS support):
-  Android 14 (`minSdkVersion = 34`, `android/variables.gradle`) and iOS 18
-  (`IPHONEOS_DEPLOYMENT_TARGET`, which `cap sync` also writes into `CapApp-SPM/Package.swift`; `.v18`
-  needs `experimental.ios.spm.swiftToolsVersion: "6.0"` in `capacitor.config.js`). Raise both as
-  vendors drop security support.
+- Minimum OS: Android 14 (`minSdkVersion = 34`, `android/variables.gradle`) and iOS/iPadOS 26
+  (maintainer policy for subsequent native builds; existing binaries are unchanged).
+  Set every iOS project/target deployment setting to `IPHONEOS_DEPLOYMENT_TARGET = 26.0`;
+  `cap sync` generates the app-local `CapApp-SPM/Package.swift` with `.iOS(.v26)`, which requires
+  `experimental.ios.spm.swiftToolsVersion: "6.2"` in `capacitor.config.js`.
+  The Watch app retains its independent watchOS 11 deployment target, and the reusable engine is not
+  given an Apple-platform requirement. Native build toolchain remains Xcode 27; the deployment floor
+  is separate from the SDK used to build the app.
 - `yarn build:capacitor` sets `CAPACITOR=1` so Vite uses `base: './'` and omits `VitePWA` — a
   Workbox SW under Capacitor's origin is redundant/harmful; `yarn build` for Pages is unchanged.
   Then `cap sync` (or `yarn cap:android`/`yarn cap:ios`) copies `dist/` into both projects.
-- The compact iOS app hosts Apple's `UITabBarController` over the Capacitor WebView. Its five or
-  fewer unlocked groups use system Liquid Glass on iOS 26+ and the regular system bar on older
-  supported iOS. UIKit owns selection and reports reselects; React owns the pages and subtabs.
+- Compact iOS game groups automatically use Apple's `UITabBarController` over the Capacitor
+  WebView: real Liquid Glass on every supported iOS/iPadOS version (26+).
+  There is no navigation style selector; the old device preference is ignored, not migrated into
+  gameplay or cloud slots. UIKit owns selection and reports reselects; React owns pages and
+  subtabs. Web, Android, wide adaptive rails, utility routes with no selected game group, and
+  missing/failed bridges retain accessible HTML controls. A native wide/sidebar and utility
+  host is separate work, not a claim of native rendering in these layouts.
+  Native takeover requires a finite measured tab bar and any present accessory within the actual
+  WebView/overlay host, bound to the current render request. Missing, clipped or invalid geometry keeps
+  or restores the HTML controls. A current revocation fences any delayed success; obsolete requests
+  cannot hide or take over a newer bar.
   The bridge sends each group’s fixed name and ID, without a screen ID override for its symbol.
-  The compact iOS order is Systems, Firmware, Arena, Progress, Tools, limited to revealed groups.
-  Systems contains Foundry, Factory and later Compute. Firmware contains Automation, Prestige and
-  Kernels as swipeable screens; Power belongs to each Foundry tier, not a separate tab.
+  The compact order is Systems, Firmware, Challenges, Progress, Arena, limited to revealed groups.
+  Systems contains Foundry, Power, Factory, Compute, Hyperscale. Native Power retains the tier-card
+  meters and controls without duplicating them in Foundry. Firmware contains its swipeable upgrade
+  screens; Challenges contains Factory Challenges and solo Sprints, and Arena contains Min It.
+  Settings and Manual are direct utility controls; Dev Mode stays internal-only.
+  Only the Arena group uses the real iOS 27 prominent identifier through identified UITab objects;
+  iOS 26 uses ordinary native tab selection and web/rails emphasize Arena within the existing layout.
+  No fake native search tab. Native signed layout and hit-target proof is separate from Linux tests.
   Only the selected tab uses the active light/dark theme’s accent; the Dark Web remains violet.
   The native bridge reports UIKit’s actual tab-bar edge in the WebView, including the safe area
   and a four-point touch clearance. The Factory Purge meter sits just above that edge, not above
@@ -34,8 +50,8 @@ Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-sign
   Web dialogs take precedence over the native overlays. Tab attention marks retain the UIKit
   bar and use a size-capped green/orange dot next to the symbol, rather than a numbered system badge.
   The page-position indicator is separate: a hit-test-transparent UIKit overlay shown on entering
-  or swiping a multi-page section, with a genuine `UIGlassEffect` on iOS 26+ and plain native dots
-  on older iOS. It does not reserve layout space or replace the system's tab interactions. Android
+  or swiping a multi-page section, with a genuine `UIGlassEffect` on supported iOS. It does not
+  reserve layout space or replace the system's tab interactions. Android
   uses the shared five-group bar with Material 3 styling for the selection indicator.
 - Native icons/splash come from `yarn gen-pwa-icons` (see `docs/PWA_REFERENCE.md`). Splash hides on
   React mount (`services/nativeShell.js`); edge-to-edge via `SystemBars.insetsHandling: 'native'` +
@@ -108,19 +124,18 @@ Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-sign
   (`errorReporting/index.js` `getOrCreatePlayerId`: 128 random bits in `localStorage` key `tens_error_reporting_player_id`,
   created only in builds that report errors, never part of a save; clearing site data, or reinstalling
   without restoring a device backup, makes a new one), so Sentry counts the players an error hits. Builds with a DSN **and** the
-  `SENTRY_AUTH_TOKEN` secret (deploy.yml, store-release.yml's Android and iOS TestFlight builds) also run
+  `SENTRY_AUTH_TOKEN` secret (store-release.yml's eligible Android and iOS TestFlight builds) also run
   `@sentry/bundler-plugins` (`sentrySourceMapOptions` in `viteConfigFactory.js`, org `mohan-pednekar`,
   project `tens`, overridable with `SENTRY_ORG`/`SENTRY_PROJECT`): hidden source maps with debug IDs,
   uploaded to release `tens@<version>` and left out of `dist/` (`delete: true`; Workbox
   `sourcemap: false` keeps service worker maps out too). Without the token the plugin is not added; a
   failed upload only warns, and `SENTRY_CLI_NO_TELEMETRY` keeps the uploading CLI from sending telemetry.
   The token is a Sentry organization auth token (`org:ci` scope) stored as a **repository** secret
-  (`docs/STORE_RELEASE.md` secrets table), since `deploy.yml` can't read `store-release` environment
-  secrets; the production iOS Release Candidate never receives it. If `VITE_SENTRY_DSN_IOS_TESTFLIGHT`
+  (`docs/STORE_RELEASE.md` secrets table); the retired GitHub Pages deployment no longer uses it,
+  and the production iOS Release Candidate never receives it. If `VITE_SENTRY_DSN_IOS_TESTFLIGHT`
   points at a separate Sentry project, set repo variable `SENTRY_PROJECT_IOS_TESTFLIGHT` to its slug so
   the iOS maps upload there (debug IDs are looked up per project). With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
-  and the root keeps React's default handlers. Public web deploys retain their independent repository opt-in,
-  `VITE_SENTRY_DSN`. For signed iOS TestFlight, configure `VITE_SENTRY_DSN_IOS_TESTFLIGHT` in the
+  and the root keeps React's default handlers. The canonical Cloudflare web profile controls whether error reporting is compiled; no GitHub Pages deployment credentials are used. For signed iOS TestFlight, configure `VITE_SENTRY_DSN_IOS_TESTFLIGHT` in the
   protected GitHub Actions `store-release` environment. A separate Sentry project is optional; this
   build does not fall back to the web configuration. Only the
   internal and external iOS TestFlight app build step reads it. The production Release Candidate
@@ -148,7 +163,7 @@ Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-sign
   ads; the CI step passing live iOS ids is flagged in the PR as a workflow follow-up.
 
 
-**Hackathon time sync (native).** Before every Hackathon start, `services/timeSync` calls `CapacitorHttp.request` (from `@capacitor/core`, imported only in native builds) for a HEAD of `SITE_URL`. It reads the GitHub Pages `Date` header, which a cross-origin WebView fetch can't see. The CapacitorHttp `fetch` patch is not enabled (`capacitor.config.js` is unchanged), so no other request changes.
+**Hackathon time sync (native).** Before every Hackathon start, `services/timeSync` calls `CapacitorHttp.request` (from `@capacitor/core`, imported only in native builds) for a HEAD of `SITE_URL`. It reads the TENS website’s `Date` header, which a cross-origin WebView fetch can't see. The CapacitorHttp `fetch` patch is not enabled (`capacitor.config.js` is unchanged), so no other request changes.
 
 ### Apple Watch — Min It
 
@@ -255,3 +270,7 @@ The owner-reviewed **TENS private Game Center queues** manual workflow can use t
 No classic matchmaking bundle is linked. The Apple references are
 [private party codes](https://developer.apple.com/documentation/gamekit/letting-players-join-matches-using-party-codes)
 and [ruleset and queue setup](https://developer.apple.com/documentation/gamekit/finding-players-using-matchmaking-rules).
+
+### Contextual navigation accessory (internal Alpha)
+
+The same read-only navigation snapshot carries at most one accessory. On iOS 26+ Liquid Glass, UIKit owns its `UITabAccessory(contentView:)` placement and touch area. The bridge reports the topmost actual tab/accessory frame to the WebView, keeping gameplay controls reachable. Wide, utility and unavailable-native HTML fallback surfaces use the compact game-owned button. The overlay refuses navigation while a dialog is open, and React rejects stale cue IDs before navigating directly. Public Beta/production do not include the accessory feature. Native device rendering and touch behavior are verified separately from Linux source/browser tests.

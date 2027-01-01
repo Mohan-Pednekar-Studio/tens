@@ -23,12 +23,12 @@ export const MECHANIC_VISUALS = {
     guide(path(node('01', `${INTRO_BYTE_COMBINE_COST} bits`), node('🔥', 'Compile'), node('▤', 'Data Stream', 'Fills on its own', 0.85))),
     guide(
       path(node('▤', 'Data Stream', 'Bits drawn as it runs', 0.65), node('⚙', 'Upgrade', 'No up-front cost', 1)),
-      choices(node('▣', 'Capacity', 'Stores more'), node('⚡', 'Bitrate', 'Fills faster')),
+      choices(node('▣', 'Capacity', 'Stores more'), node('📶', 'Bitrate', 'Fills faster')),
     ),
   ],
   storage: [
     guide(
-      path(node('▤', 'Staging', 'Pool data', 0.65), node('⚙', 'Provision Disk', 'Builds over time', 1), node('💾', 'First disk', 'Fills on its own', 1)),
+      path(node('▤', 'Staging', 'Pool data', 0.65), node('⚙', 'Build Disk', 'Uses pool data', 1), node('💾', 'First disk', 'Fills on its own', 1)),
     ),
     guide(choices(node('👆', 'Ping pool', 'Faster transfers', 0.85), node('💾', 'Tap empty disk', 'Fill this one first', 1))),
   ],
@@ -133,7 +133,7 @@ export const MECHANIC_VISUALS = {
     guide(path(node('✦', `${COMPUTE_FLOPS_REVEAL_PP} PP opens Compute`), node('▤', 'Compute tiers', 'Make Flops', 0.8), node('📈', 'Factory boost'))),
   ],
   sleep: [
-    guide(path(node('💤', 'Away'), node('◷', 'Catch up on return', `${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% for longer absences`, OFFLINE_PROGRESS_SPEED_MULTIPLIER), node('🔧', 'Sleep mode cap', 'Firmware → More time'))),
+    guide(path(node('💤', 'Away'), node('◷', 'Catch up on return', `Initially ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% for longer absences`, OFFLINE_PROGRESS_SPEED_MULTIPLIER), node('🔧', 'Sleep mode cap', 'Firmware → More time'))),
   ],
   achievements: [
     guide(path(node('◎', 'Reach a goal', undefined, 0.85), node('⭐', 'Earn stars'), node('🎁', 'Some give bonuses', 'More groups unlock'))),
@@ -145,7 +145,7 @@ export const MECHANIC_VISUALS = {
     guide(choices(
       node('▶', 'Watch if offered', '100% Sleep progress', 1),
       node('☑', 'Ad-free: tap', '100% Sleep progress', 1),
-      node('→', 'Leave as-is', `${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% Sleep progress`, OFFLINE_PROGRESS_SPEED_MULTIPLIER),
+      node('→', 'Leave as-is', `Normal Sleep progress`, OFFLINE_PROGRESS_SPEED_MULTIPLIER),
     )),
   ],
   store: [

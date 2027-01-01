@@ -166,19 +166,22 @@ describe('error reporting build wiring', () => {
   it('enables error reporting only with a valid DSN', () => {
     expect(resolveFeatureFlags({ env: {} }).ERROR_REPORTING_ENABLED).toBe(false)
     expect(resolveFeatureFlags({ env: { VITE_SENTRY_DSN: 'nope' } }).ERROR_REPORTING_ENABLED).toBe(false)
-    expect(resolveFeatureFlags({ env: { VITE_SENTRY_DSN: DSN } }).ERROR_REPORTING_ENABLED).toBe(true)
+    expect(resolveFeatureFlags({ env: { VITE_SENTRY_DSN: DSN } }).ERROR_REPORTING_ENABLED).toBe(false)
+    expect(resolveFeatureFlags({ env: { TENS_RELEASE_PROFILE: 'beta', VITE_SENTRY_DSN: DSN } }).ERROR_REPORTING_ENABLED).toBe(false)
+    expect(resolveFeatureFlags({ env: { TENS_RELEASE_PROFILE: 'alpha', VITE_SENTRY_DSN: DSN } }).ERROR_REPORTING_ENABLED).toBe(true)
   })
 
   it('bundles the Sentry adapter only when error reporting is on', () => {
     expect(buildFeaturesModule(resolveFeatureFlags({ env: {} }), '/src')).toContain('export const loadErrorReportingModule = null')
-    const on = buildFeaturesModule(resolveFeatureFlags({ env: { VITE_SENTRY_DSN: DSN } }), '/src')
+    const on = buildFeaturesModule(resolveFeatureFlags({ env: { TENS_RELEASE_PROFILE: 'alpha', VITE_SENTRY_DSN: DSN } }), '/src')
     expect(on).toMatch(/loadErrorReportingModule = \(\) => import\(.*errorReporting.*sentryAdapter\.js/)
   })
 
   it('adds the Sentry CSP plugin only when error reporting is on', () => {
     const names = env => createViteConfig({ capacitor: false, devBuild: false, srcPath: '/src', env }).plugins.flat(Infinity).map(p => p && p.name)
     expect(names({})).not.toContain('tens-sentry-csp')
-    expect(names({ VITE_SENTRY_DSN: DSN })).toContain('tens-sentry-csp')
+    expect(names({ VITE_SENTRY_DSN: DSN })).not.toContain('tens-sentry-csp')
+    expect(names({ TENS_RELEASE_PROFILE: 'alpha', VITE_SENTRY_DSN: DSN })).toContain('tens-sentry-csp')
   })
 
   it('appends the ingest origin to connect-src in the real index.html and nothing else', () => {
@@ -191,7 +194,7 @@ describe('error reporting build wiring', () => {
   })
 
   it('uploads source maps only from builds that report errors and have a Sentry auth token', () => {
-    const on = resolveFeatureFlags({ env: { VITE_SENTRY_DSN: DSN } })
+    const on = resolveFeatureFlags({ env: { TENS_RELEASE_PROFILE: 'alpha', VITE_SENTRY_DSN: DSN } })
     const off = resolveFeatureFlags({ env: {} })
     expect(sentrySourceMapOptions({ features: on, env: {} })).toBeNull()
     expect(sentrySourceMapOptions({ features: on, env: { SENTRY_AUTH_TOKEN: '  ' } })).toBeNull()
@@ -226,7 +229,8 @@ describe('error reporting build wiring', () => {
     expect(names({ VITE_SENTRY_DSN: DSN }).some(isSentryUpload)).toBe(false)
     expect(names({ SENTRY_AUTH_TOKEN: 'token' }).some(isSentryUpload)).toBe(false)
     expect(process.env.SENTRY_CLI_NO_TELEMETRY).toBe('')
-    expect(names({ VITE_SENTRY_DSN: DSN, SENTRY_AUTH_TOKEN: 'token' }).some(isSentryUpload)).toBe(true)
+    expect(names({ VITE_SENTRY_DSN: DSN, SENTRY_AUTH_TOKEN: 'token' }).some(isSentryUpload)).toBe(false)
+    expect(names({ TENS_RELEASE_PROFILE: 'alpha', VITE_SENTRY_DSN: DSN, SENTRY_AUTH_TOKEN: 'token' }).some(isSentryUpload)).toBe(true)
     expect(process.env.SENTRY_CLI_NO_TELEMETRY).toBe('1')
     const capacitor = createViteConfig({ capacitor: true, srcPath: '/src', env: { VITE_SENTRY_DSN: DSN, SENTRY_AUTH_TOKEN: 'token' } })
     expect(capacitor.plugins.flat(Infinity).filter(Boolean).some(p => isSentryUpload(p.name))).toBe(true)

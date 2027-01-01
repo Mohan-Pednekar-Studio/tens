@@ -9,6 +9,12 @@ Rules shared by every repo (task ownership, PR habits, model delegation) come fr
 repo's agents and skills over the plugin's `basics:*` ones. The plugin may be absent (Claude Code Remote
 cloud sessions don't install it), so this file states every rule Tens needs; never assume plugin text is loaded.
 
+## Game Constitution
+
+The owner's universal [Game Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_CONSTITUTION.md) governs all game design, implementation, testing, review and release. Identify applicable articles and evidence, including the Article IV payment checklist. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
+
+Public web deployments remain automatic and use the Production feature profile (`release-features.json`), with native-only capabilities unavailable on web. New internal-only features must be gated before merging to main. Preserve the separate App Store release approval.
+
 ## Task ownership
 
 Carry authorized work through to the requested outcome. Take the next in-scope step yourself,
@@ -19,6 +25,16 @@ Pause only when the user must choose between materially different directions, a 
 or missing input prevents progress, or a concrete blocker remains after reasonable recovery attempts.
 Finish independent work first. Ask for the specific decision or input, explain its consequences,
 and report exactly what remains blocked. Respect the requested scope and existing approval gates.
+
+Internal-test-only changes (landing solely in Internal TestFlight or another private dev build): if a
+discussion with the owner settled the direction with no open disagreement or material decision, one hour
+after the owner's last message on it counts as go-ahead to implement and, when appropriate, merge after ordinary review
+and checks; a new message resets the hour, an explicit go-ahead permits immediate work. Never for production,
+public beta, the public site (a merge to `main` deploys it), store submission, external communications or purchase, and never over an
+explicit merge hold, required owner review, security/permission gate or an open real decision. Record the
+discussion and checkpoint in the issue/PR so either agent can resume without duplication; finish
+current work first and don't leave settled discussions hanging
+([BASICS.md](https://github.com/mohanpednekar/.github/blob/main/plugins/basics/BASICS.md)).
 
 ## Shared handoff (Claude Code and Codex)
 
@@ -51,19 +67,22 @@ and a local checkout are not assumed to be visible to another agent.
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
-The compact bar has five stable groups (Data, Systems, Arena, Progress, Tools); reselecting cycles unlocked views, and swiping moves to an adjacent view within eligible sections. In a single pane, the title bar also previews those unlocked neighbors with tappable icons and directional chevrons. The same slide carries one icon from the outgoing edge to the destination title when motion is enabled. Every screen opens with the shared
+The compact bar has five stable groups (Systems, Firmware, Challenges, Progress, Arena); Systems covers Foundry, Power, Factory, Compute and Hyperscale; Challenges covers Factory Challenges and solo Sprints, Arena covers competitive Min It; Settings and Manual are persistent direct utility controls (compact layouts: in every title row; wide: rail footer); reselecting cycles unlocked views, and swiping moves to an adjacent view within eligible sections. In a single pane, the title bar also previews those unlocked neighbors with tappable icons and directional chevrons. The same slide carries one icon from the outgoing edge to the destination title when motion is enabled. Every screen opens with the shared
 `components/PageHeader` (centered title, optional subtitle), then `PageTabs` (icon + label; scrolls sideways with the selected tab centred when tabs don't fit) if it has subtabs. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware or Progress cycles
 through visible subtabs with wraparound.
+In enabled builds, Arena (Min It) is reachable after the universal free opening Ping, independent of campaign progression or purchases. Solo Sprints retain their campaign gate; platform and Sandbox/Dev competition restrictions remain independent.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
 (wide rail destinations in progression order; Upgrades opens the "Firmware Upgrades" page) — not a router (see "Architecture"):
-`ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
-until the first Storage Pool disk is built — never again after that, permanently revisitable),
+`ByteFoundryPage` (tap-to-earn bootstrap; a mandatory gate only on a save's very first cycle, until the first
+Storage Pool disk is built; permanently revisitable),
 `MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ⏫ Upgrades / ✦ Prestige / ⏻ Kernels
 tabs — owned pause controls and current intervals in Automation; unlock milestones and speed purchases in Upgrades; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Power Automation: shared Default Boost (Eco unless changed); Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
 disk arrays live under Foundry as continuous Data Stream + Storage sections on the same screen (no
 second-level tabs). Progress (Achievements, the default subtab, then Milestones, then Dark web once a secret is earned), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
 The **Dev Mode** destination (`DevModePage`) appears in dev builds (`import.meta.env.DEV`) outside Sandbox — see "Dev Mode".
+
+Internal navigation includes one context-dependent, read-only action accessory; see `docs/COMPONENTS_REFERENCE.md` for priority, route and release gates. No change to gameplay state or competitive eligibility.
 
 ## Tech stack
 
@@ -85,7 +104,8 @@ Use Yarn for all dependency work, not npm. `package-lock.json` is gitignored so 
 ```sh
 yarn install --frozen-lockfile   # CI does this; use plain `yarn install` locally after lockfile changes
 yarn dev          # dev server → http://127.0.0.1:<port>/tens/
-yarn build        # production build → dist/ (GitHub Pages base `/tens/` + PWA service worker)
+yarn build        # local compatibility build → dist/ (legacy `/tens/` fixture + PWA service worker)
+CF_PAGES=1 yarn build # canonical public Cloudflare layout → dist/ (`/play/` game + landing pages)
 yarn build:capacitor # CAPACITOR=1 vite build → dist/ with relative base, no PWA plugin (for native wrap)
 yarn cap:sync     # cap sync (copies dist/ into the android/ + ios/ native projects — #70)
 yarn cap:android  # build:capacitor + cap sync android + open Android Studio (`yarn cap:ios` → Xcode)
@@ -127,8 +147,8 @@ runs (independent of the workflow's deny list — `docs/DESIGN_HISTORY.md`), so 
 
 No general code lint (`yarn lint` doesn't exist). CI's required `test` job runs `yarn lint:workflows`
 (`scripts/lint-workflow-shell.mjs` — `bash -n` over every workflow/action `run:` block, #738 — then
-`scripts/lint-conflict-markers.mjs`, #945) and `yarn test`. `.github/workflows/deploy.yml` runs `yarn build`
-and publishes `dist/` to GitHub Pages on push to `main`. Copilot PR review is configured in repo settings,
+`scripts/lint-conflict-markers.mjs`, #945) and `yarn test`. Cloudflare Pages builds `CF_PAGES=1 yarn build`
+and publishes the canonical game at `https://tens.mohanpednekar.com/play/`. The old GitHub Pages game publisher is retired. Copilot PR review is configured in repo settings,
 not a workflow file.
 
 ## Guide authoring
@@ -141,24 +161,27 @@ one to four short steps. Automatic versioning replaces the placeholders at relea
 
 ## Pull requests
 
-Always create a PR after pushing a branch, without asking. Open it as a draft, keep it draft only while
-real known work is pending (queued commit, fix in progress, unrun tests), and **always** mark it ready the
-moment it is genuinely finished (local checks pass, nothing further planned — maintainer standing rule): a
-draft is never reviewed or merged. Autonomous and interactive alike.
-Where GraphQL/`gh pr` porcelain is refused (Claude Code Remote), PR-state operations use REST under
-`repos/{owner}/{repo}/pulls/N/ccr/` (`ready_for_review`, `review_threads`, `comments/{comment_id}/resolve`).
+Always create a PR after pushing a branch, without asking (autonomous and interactive alike). Open it as a
+draft; keep it draft only while real known work is pending (queued commit, fix in progress, unrun tests), and
+**always** mark it ready the moment it is genuinely finished (local checks pass, nothing further planned —
+maintainer standing rule): a draft is never reviewed or merged. Where GraphQL/`gh pr` porcelain is refused
+(Claude Code Remote), PR-state operations use REST under `repos/{owner}/{repo}/pulls/N/ccr/`
+(`ready_for_review`, `review_threads`, `comments/{comment_id}/resolve`).
 
 **Verification effort scales with how public the PR is**: one `yarn test` per coherent batch (not per
 edit) before opening; one full local check at draft creation; once ready, repeated adversarial review
-rounds (Claude plus any bots/humans) until nothing new turns up. No GitHub workflow fixes PRs, and only
-`auto-merge.yml` (below) arms merges — the rest is the daily **PR babysitter** scheduled routine (Claude Code
+rounds (Claude plus any bots/humans) until nothing new turns up. No GitHub workflow fixes PRs and only
+`auto-merge.yml` (below) arms merges; the rest is the daily **PR babysitter** scheduled routine (Claude Code
 Remote; don't add a workflow). The one reviewing workflow is `cross-review.yml` (Codex reviews Claude's PRs
-and vice versa; commit statuses `cross-review/codex` and `cross-review/claude`). Detail: `docs/AUTOMATION.md` "PR babysitter" / "Cross review" /
-"PR review & testing cadence".
+and vice versa; commit statuses `cross-review/codex`, `cross-review/claude`). Detail: `docs/AUTOMATION.md`
+"PR babysitter" / "Cross review" / "PR review & testing cadence".
 
 **After the final commit** on a finished PR (nothing further planned; local checks green), always run the
-adversarial `code-reviewer` subagent (`.claude/agents/code-reviewer.md`) against that head SHA before
-considering the session done, and post its marker as a PR issue comment:
+adversarial `code-reviewer` subagent (`.claude/agents/code-reviewer.md`, spawned via the Agent tool; read-only, evidence-based:
+findings verified against checked-out code, file:line-cited CONFIRMED/PLAUSIBLE findings, explicit verdict, checked-clean list, coverage gaps; on economy
+diffs it folds in `economy-change-review` as a required step, not a replacement) against that head SHA before
+considering the session done, and post its marker as a PR issue comment (also spawn it before merging any
+non-trivial change, or when asked to review a branch/PR):
 
 ```
 <!-- adversarial-review sha=<headOid> verdict=APPROVE|NEEDS_CHANGES|BLOCK -->
@@ -170,25 +193,25 @@ your own PR.
 
 **Auto-merge — `auto-merge.yml` arms it once CI passes** (maintainer decision 2026-12-21, replacing the
 babysitter-only rule; shared workflow in `mohanpednekar/.github`; merge method `merge`; "Allow auto-merge"
-must stay on). It arms on the maintainer's PRs when `CI` has succeeded on the head commit, with no
-adversarial `APPROVE` needed, and disarms on a new push, a CI failure or a hold label. Never for drafts,
-forks, `hold`/`do-not-merge`/`wip`, branches that workflows or agents open (`claude/auto-*`, `claude/team-*`,
-`claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`, `chore/graphify-upgrade-*`,
-`cursor/*`, `devin/*`), `revert-deploy/*`, `release/next`, or any PR touching a workflow-control file
-(the CODEOWNERS list). No other workflow, autonomous run or agent
-enables it. Detail and trade-offs: `docs/AUTOMATION.md` "Auto-merge".
+must stay on): on the maintainer's PRs when `CI` succeeded on the head commit, no adversarial `APPROVE`
+needed; disarms on a new push, a CI failure or a hold label. Never for drafts, forks, `hold`/`do-not-merge`/
+`wip`, branches workflows or agents open (`claude/auto-*`, `claude/team-*`, `claude/heal-main-*`,
+`claude/self-heal-*`, `claude/babysitter-heal-*`, `chore/graphify-upgrade-*`, `cursor/*`, `devin/*`),
+`revert-deploy/*`, `release/next`, or any PR touching a workflow-control file (the CODEOWNERS list). No other
+workflow, autonomous run or agent enables it. Detail: `docs/AUTOMATION.md` "Auto-merge".
 
 **Direct merge (maintainer standing rule):** maintainer-driven interactive sessions and the PR babysitter
-merge any PR here directly (`gh pr merge --merge`; REST `gh api -X PUT repos/{owner}/{repo}/pulls/N/merge -f merge_method=merge` where `gh` porcelain/GraphQL is refused, e.g. Claude Code Remote / `merge_pull_request`) once it is green: mergeable (no
-conflicts; bring a "behind" branch up to date first, then re-run the reviewer for the new head), every
-required check complete and passing, nothing still running, no unresolved review threads, and an
-adversarial `APPROVE` marker for the **current head SHA**. Never for workflow-control diffs
+merge any PR here directly (`gh pr merge --merge`; where porcelain/GraphQL is refused, e.g. Claude Code
+Remote: `gh api -X PUT repos/{owner}/{repo}/pulls/N/merge -f merge_method=merge` / `merge_pull_request`) once
+green: mergeable (no conflicts; bring a "behind" branch up to date first, then re-run the reviewer for the new
+head), every required check complete and passing, nothing still running, no unresolved review threads, and
+an adversarial `APPROVE` marker for the **current head SHA**. Never for workflow-control diffs
 (`.github/workflows/**`, `.github/actions/**`, `.github/CODEOWNERS`, scripts workflows run with the automation
 token, `.claude/agents/code-reviewer.md`) — no workflow may update workflows, directly or indirectly, without
-human approval; the babysitter may merge one only when it is positively attributable to a human or
-interactive session (fails closed; `docs/AUTOMATION.md` "PR babysitter"). Never for `revert-deploy/*` PRs,
-never over a failing/pending check. Autonomous workflow runs (`autonomous-maintenance.yml`, Devin, dev-team
-roles) keep their never-self-merge rule. The babysitter processes PRs in ascending PR-number order.
+human approval; the babysitter may merge one only when positively attributable to a human or interactive
+session (fails closed; `docs/AUTOMATION.md` "PR babysitter"). Never for `revert-deploy/*` PRs, never over a
+failing/pending check. Autonomous workflow runs (`autonomous-maintenance.yml`, Devin, dev-team roles) keep
+their never-self-merge rule. The babysitter processes PRs in ascending PR-number order.
 
 **Merge-when-met rule (maintainer standing rule):** once the requested behavior is delivered and the
 green-and-`APPROVE` conditions hold, merge rather than hold for polish — leftovers become a follow-up PR.
@@ -198,22 +221,23 @@ Copilot, Codex, etc.); fix small, confident items directly, ask first if ambiguo
 significant. Repeat check → address → push until status quo (no new actionable comments and CI green, or
 only pre-existing/out-of-scope failures), not just one round.
 
-**Reply to and resolve every review thread once handled** (a mandatory pair) — say what you did (fixed, or
+**Reply to and resolve every review thread once handled** (a mandatory pair): say what you did (fixed, or
 why no action is needed), then resolve it (`resolve_review_thread`, GraphQL-based
-`scripts/resolve-pr-threads.sh`, or REST `ccr/` above where GraphQL is refused). Bots' informational
-comments too: branch protection requires all conversations resolved, so one open thread blocks the merge
-indefinitely. Sweep the PR's full thread list, not just freshly notified ones, before calling it finished.
+`scripts/resolve-pr-threads.sh`, or REST `ccr/` above). Bots' informational comments too: branch protection
+requires all conversations resolved, so one open thread blocks the merge indefinitely. Sweep the PR's full
+thread list, not just freshly notified ones, before calling it finished.
 
 Keep PRs green through genuine fixes only — never `--no-verify`, never disable or delete a failing test,
-never weaken a check to get past it. If a check itself is wrong, flaky, or needs updating, fix its definition instead.
+never weaken a check to get past it; if a check itself is wrong, flaky or outdated, fix its definition.
 
 GitHub won't merge a PR out of sync with its base, however green. Check `mergeable_state` whenever there's
 reason to (a conflict notice, a push to base, a routine check-in); if conflicted, resolve immediately: merge
 (or rebase, matching repo convention) the base in, resolve for real, rerun `yarn test`, push. Prefer merge
-over rebase when review comments/approvals are tied to specific commits (rebasing orphans them). Trivial
-conflicts (unrelated doc/changelog bullets; `graphify-out/` generated files — take incoming, then
-regenerate; on a `chore/graphify-upgrade-*` PR, install that PR's graphifyy version before regenerating) and substantive ones alike; overlapping logic needs a real read of both sides — never blindly
-take one side wholesale (`git checkout --theirs`) on a file with actual logic.
+when review comments/approvals are tied to specific commits (rebasing orphans them). Resolve trivial
+conflicts (unrelated doc/changelog bullets; `graphify-out/` generated files — take incoming, then regenerate;
+on a `chore/graphify-upgrade-*` PR, first install that PR's graphifyy version) and substantive ones alike;
+overlapping logic needs a real read of both sides — never blindly take one side wholesale
+(`git checkout --theirs`) on a file with actual logic.
 
 Before merging any PR touching `TIER_DEFINITIONS` or other economy constants/formulas in
 `src/game/layers.js` (autonomous or interactive), run the `economy-change-review` skill (`.claude/skills/economy-change-review/SKILL.md`): a mechanical
@@ -223,16 +247,14 @@ migration missing an old tier id, an unauthorized economy change). It supplement
 
 **Aesthetic review on every UI change.** Any change to what a player sees (layout, spacing, font size,
 alignment, colors, new/removed elements) needs a visual check before the PR is marked ready: render the real
-screen (Playwright at ~430px wide, both themes; seed `localStorage` as in `docs/TESTING_REFERENCE.md`'s
-"End-to-end testing"; throwaway scripts, not committed; hide achievement toasts — `[aria-label="achievement notifications"]{display:none}` — or wait them out first), look at the screenshot, and fix anything misaligned,
-cramped, off-center, inconsistent with neighbouring components (same font sizes/bar styles for the same kind
-of value), or that changes a component's size unintentionally. Share the screenshots with the user. Passing
-tests don't cover this.
-
-The `code-reviewer` subagent does an adversarial, evidence-based, read-only review (findings verified
-against checked-out code, file:line-cited, CONFIRMED/PLAUSIBLE, explicit verdict, checked-clean list, stated
-coverage gaps). Spawn it via the Agent tool before merging any non-trivial change or when asked to review a
-branch/PR; on economy diffs it folds in `economy-change-review` as a required step rather than replacing it.
+screen (Playwright at ~430px wide, both themes; seed `localStorage` as in `docs/TESTING_REFERENCE.md`
+"End-to-end testing"; throwaway scripts, not committed; hide achievement toasts —
+`[aria-label="achievement notifications"]{display:none}` — or wait them out), look at the screenshot, and fix
+anything misaligned, cramped, off-center, inconsistent with neighbouring components (same font sizes/bar
+styles for the same kind of value), or that changes a component's size unintentionally. Share the
+screenshots with the user; passing tests don't cover this. For UX design work use the Product Design
+audit/design workflow when available, with captured before/after evidence rather than subjective guesses.
+Optional Dev controls must not reposition unrelated game or navigation controls.
 
 To file a `claude-task` backlog issue, split a large feature into a sequence of them, or tighten a spec, use
 the `file-task-issue` skill (`.claude/skills/file-task-issue/SKILL.md`): template, size/priority labels, the `Blocked by #N` conflict-avoidance
@@ -269,8 +291,9 @@ Milestones group player-facing work toward a feature target, complementing (not 
 progress). **Named by feature, never by version** — versions are computed at release time (below), so a
 future number can't be promised. Interactive sessions and Planning (#53) assign player-facing
 feature/economy issues to the matching milestone; process/infrastructure `claude-task` issues typically
-stay off one. Shipped and closed: `UI revamp`, `Era ascension / Reboot`; open: `Guide screens` (#1228),
-`Guide screens — spotlights & What's new`. `scripts/sync-release-milestones.sh` keeps milestones and
+stay off one. Don't rely on a remembered list: read the current ones with
+`gh api 'repos/Mohan-Pednekar-Studio/tens/milestones?state=all'` (Claude Code Remote sessions are bound to the
+pre-transfer name: use `repos/mohanpednekar/tens/...` there; the org name is refused). `scripts/sync-release-milestones.sh` keeps milestones and
 assignments idempotent on every `autonomous-maintenance.yml` run.
 
 ## Automation workflows
@@ -278,8 +301,11 @@ assignments idempotent on every `autonomous-maintenance.yml` run.
 Workflows under `.github/workflows/` run unattended and open PRs, but none follows up on, refreshes or
 merges PRs (the PR babysitter routine does; "Pull requests"), and only `auto-merge.yml` enables auto-merge. Git/GitHub writes use
 the `GH_AUTOMATION_PAT` secret, not `GITHUB_TOKEN` (whose pushes/merges can't trigger other workflows;
-read-only guard steps, the deploy-failure alert, `devin-workflow-health.yml` and `deploy.yml` use
-`GITHUB_TOKEN`). The PAT has `Workflows: write`, so autonomous runs may push `.github/workflows/**` changes
+read-only guard steps, the Cloudflare public health alert and `devin-workflow-health.yml` use
+`GITHUB_TOKEN`). Legacy: since 2026-12-30 the org refuses this PAT (fine-grained tokens over 366 days), so
+every PAT call fails (#1922). The owner's direction is no PATs: the fix is migrating to a scoped GitHub App
+installation token (existing approved Apps; any extra permission reviewed separately), never creating or
+rotating a personal token. The PAT has `Workflows: write`, so autonomous runs may push `.github/workflows/**` changes
 when a task authorizes it; `.github/CODEOWNERS` review still applies once branch protection requires it (#62).
 
 **Orchestration model.** The maintainer orchestrates; `autonomous-maintenance.yml` develops. `claude-task`
@@ -462,8 +488,9 @@ Strict three-layer separation:
    dismissIncompatibleSaveNotice, achievementBaseline, tierBalanceFeedback, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
    exportSaveJson, prepareManualBackup, prepareCloudRestore, prepareCloudUpload, prepareICloudRestore, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, skipDevTime, applyDevStateJson, resetDevState,
-   changeSandbox, restoringSandbox, restoreSandboxBackup, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
-   Mode and Dev Mode below). The Dev Mode helpers are always returned (not gated
+   changeSandbox, restoringSandbox, restoreSandboxBackup, sandboxActive, onlineAuthoritative, onlineSandboxAvailable, inspectOnlineSandbox, sandboxSaveError, onlineTimeMs }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
+   Mode and Dev Mode below). The internal-only dormant online path delegates state to the acknowledged canonical
+   session, not the legacy local persistence effect (docs/ONLINE_SAVE_PROTOCOL.md). The Dev Mode helpers are always returned (not gated
    by `import.meta.env.DEV`) but consumed only by the dev-build-gated `DevModePage`, so unreachable from
    shipped UI. By default manual Buy and autobuyer ticks alike batch up to the current level's cost-block
    boundary via `BUY_QUANTITY` (`game/gameSession.js`; `Number.MAX_SAFE_INTEGER`, a "buy as many as fit"
@@ -493,7 +520,7 @@ control): `docs/COMPONENTS_REFERENCE.md` "Foundry buffer summaries" — read it 
 
 ## Sandbox Mode
 
-Settings → Tens Labs keeps one private, resumable fork per unlocked player slot; Lab Access (native Sandbox entitlement or web Supporter unlock) adds file/paste backup restore inside the active Sandbox only. `useIncrementalGame`
+Where the release profile enables Sandbox, Settings → Tens Labs keeps one private, resumable fork per unlocked player slot; Lab Access (native Sandbox entitlement or web Supporter unlock) adds file/paste backup restore inside the active Sandbox only. `useIncrementalGame`
 keeps the inactive mode running in the background and blocks transfer of Sandbox progress.
 Free on web, non-consumable IAP on native. Save locations and store setup: `docs/NATIVE_APPS_REFERENCE.md`.
 
@@ -550,7 +577,7 @@ Full style list and per-file breakdown: `docs/THEMING_REFERENCE.md` — read it 
 ## Paid theme styles
 
 Tens, Classic and High Contrast are free (`FREE_THEME_STYLES`); the rest are sold only in native IAP builds
-(`services/themeShop.js` `THEMES_FOR_SALE`) — web keeps every style free. A new style needs its store product
+(`services/themeShop.js` `THEMES_FOR_SALE`) — Production web and external Beta/Production native builds display the three free styles while IAP is off; private Alpha retains its preview styles. A new style needs its store product
 created. Products (`tens_theme_<style>`, `tens_theme_all` + ad-free), ownership and live preview:
 `docs/NATIVE_APPS_REFERENCE.md` "Paid theme styles".
 
@@ -565,12 +592,10 @@ leaves `localStorage` saves alone: `docs/PWA_REFERENCE.md` — read it before to
 
 ### Native apps (Capacitor — #70)
 
-All Mac work uses the shared account-wide queue, not per-repository concurrency. Dev uploads verify the exact Linux-green admitted SHA and signed Watch companion, then confirm distribution. Daily validation compiles the exact uploaded source and promotes that version/build only if it passes. Weekly Swift/occasional screenshots are separate. Production candidates retain native and Swift checks. Do not add PR Mac jobs, auto-cancel a chain when main moves, or directly rerun old Mac jobs.
-
 Android/iOS apps wrap the web build via Capacitor 9 (app id `com.mohanpednekar.tens`, `webDir: dist`;
 `capacitor.config.js`). Key commands: `yarn build:capacitor` (`CAPACITOR=1`: relative base, no PWA plugin),
 `yarn cap:sync`, `yarn cap:android`/`cap:ios`. `android/` and `ios/` are committed — regenerate only via
-`npx cap add`, never by hand. Min OS is Android 14 / iOS 18 (maintainer policy). Ads/IAP/cloud-save/game services are
+`npx cap add`, never by hand. Min OS is Android 14 / iOS and iPadOS 26 (maintainer policy); the independent watchOS 11 target is unchanged. Ads/IAP/cloud-save/game services are
 off by default and never bundled in web builds (`virtual:tens-features`); Sentry error reporting (`services/errorReporting`) is off and
 unbundled until `VITE_SENTRY_DSN` is set at build time (web builds too). Saves are per-WebView
 `localStorage`, separate from the browser/PWA. **Read `docs/NATIVE_APPS_REFERENCE.md`** (release signing,
@@ -583,6 +608,8 @@ parked: its job runs only while repo variable `STORE_ANDROID_ENABLED` is `true` 
 `asc-iap-products.yml` (`scripts/asc-iap-products.mjs`, review screenshot `fastlane/iap-review/`; docs/AUTOMATION.md).
 The iOS app embeds an Apple Watch app (`ios/App/TensWatch/`, Min It only) that runs `src/watch/` bundled by
 `scripts/build-watch-engine.mjs` in embedded QuickJS; read `docs/NATIVE_APPS_REFERENCE.md` "Apple Watch — Min It" before touching either.
+
+**Mac (Apple-build) CI:** All Mac work uses the shared account-wide queue, not per-repository concurrency. Dev uploads verify the exact Linux-green admitted SHA and signed Watch companion, then confirm distribution. Daily validation compiles the exact uploaded source and promotes that version/build only if it passes. Weekly Swift/occasional screenshots are separate. Production candidates retain native and Swift checks. Do not add PR Mac jobs, auto-cancel a chain when main moves, or directly rerun old Mac jobs.
 
 ## Funding & License
 

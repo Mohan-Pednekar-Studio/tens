@@ -1,7 +1,7 @@
 import { normalizeFactoryTuning } from './factoryTuning.js'
 import { floorPurgeDividendPayout, sanitizePurgeDividend } from './purgeDividend.js'
 import { prepareICloudForLocalReplacement } from 'game/iCloudDeviceBackupState'
-import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizeOverclockFastCap, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
+import { snapBitrateBasisBits, getMaxUpgradeSpeedBasisBits, snapCapacityBits, applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizeOverclockFastCap, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
 import { GUIDE_CATALOG, mergeGuides } from './guides.js'
 import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
@@ -9,7 +9,7 @@ import { DAILY_FORMATS } from './dailyChallenges.js'
 import { normalizeHackathonState } from './hackathon.js'
 import { normalizeResetTrends } from './resetTrends.js'
 import { adaptSaveForCurrentSchema, migrateToV3, SAVE_SCHEMA_VERSION } from 'save-migration'
-import { DEV_MODE_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { DEV_MODE_ENABLED, IS_NATIVE_BUILD, SUPPORTER_REDEMPTION_ENABLED } from 'services/config'
 
 
 
@@ -211,7 +211,11 @@ export const setDevModeActive = active => {
 // while it's on, and switching it off resumes exactly where the real save left off.
 export const getActiveSlotId = () => (isDevModeActive() ? DEV_SLOT_ID : loadSavesMeta().activeSlotId)
 
-export const isSupporterUnlocked = () => Boolean(loadSavesMeta().supporterUnlocked)
+// The legacy metadata only records placeholder code/dummy grants, not real store receipts.
+export const hasSupporterAccess = meta => SUPPORTER_REDEMPTION_ENABLED && Boolean(meta.supporterUnlocked)
+export const isSupporterUnlocked = () => hasSupporterAccess(loadSavesMeta())
+const isSlotAccessible = (meta, id) => meta.activeSlotId === id ||
+  (SUPPORTER_REDEMPTION_ENABLED && /^[0-2]$/.test(id) && Number(id) < meta.unlockedSlotCount)
 
 /** Permanently unlocks the Supporter pack (slots + System log + Task Manager). Idempotent. */
 const grantSupporterUnlock = () => {
@@ -242,6 +246,12 @@ const hasStoredStateForSlot = slotId => {
  */
 export const listSaveSlots = () => {
   const meta = loadSavesMeta()
+  // Keep all saved names and records in storage, but show only the current game
+  // when the placeholder pack is disabled. Never repoint a returning player's save.
+  if (!SUPPORTER_REDEMPTION_ENABLED) {
+    const active = meta.slots.find(slot => slot.id === meta.activeSlotId)
+    return [{ ...active, unlocked: true, isActive: true, isEmpty: !hasStoredStateForSlot(meta.activeSlotId) }]
+  }
   const rows = []
   const slotsById = new Map()
   for (const slot of meta.slots) {
@@ -275,10 +285,7 @@ export const setActiveSaveSlot = slotId => {
   if (isDevModeActive()) return { ok: false, reason: 'dev_mode_active' }
   const id = String(slotId)
   const meta = loadSavesMeta()
-  const index = Number(id)
-  if (!Number.isInteger(index) || index < 0 || index >= meta.unlockedSlotCount) {
-    return { ok: false, reason: 'locked' }
-  }
+  if (!isSlotAccessible(meta, id)) return { ok: false, reason: 'locked' }
   if (meta.activeSlotId === id) return { ok: true, already: true, meta }
   const next = { ...meta, activeSlotId: id }
   writeMeta(next)
@@ -288,6 +295,7 @@ export const setActiveSaveSlot = slotId => {
 export const renameSaveSlot = (slotId, name) => {
   const id = String(slotId)
   const meta = loadSavesMeta()
+  if (!SUPPORTER_REDEMPTION_ENABLED && !isSlotAccessible(meta, id)) return { ok: false, reason: 'locked' }
   const trimmed = String(name ?? '').trim()
   if (!trimmed) return { ok: false, reason: 'empty' }
   const index = meta.slots.findIndex(s => s.id === id)
@@ -303,7 +311,7 @@ export const renameSaveSlot = (slotId, name) => {
  * (extra save slots, System log, Task Manager). Real payment replaces this later.
  */
 export const redeemSupporterUnlockCode = code => {
-  if (IS_NATIVE_BUILD || (import.meta.env.DEV && isDevModeActive())) {
+  if (!SUPPORTER_REDEMPTION_ENABLED || IS_NATIVE_BUILD || (import.meta.env.DEV && isDevModeActive())) {
     return { ok: false, reason: 'unavailable' }
   }
   if (normalizeUnlockCode(code) !== SUPPORTER_UNLOCK_CODE) {
@@ -313,7 +321,7 @@ export const redeemSupporterUnlockCode = code => {
 }
 
 export const isDevSupporterUnlocked = () => {
-  if (!import.meta.env.DEV || !isDevModeActive()) return false
+  if (!SUPPORTER_REDEMPTION_ENABLED || !import.meta.env.DEV || !isDevModeActive()) return false
   try {
     return localStorage.getItem(DEV_SUPPORTER_KEY) === '1'
   } catch {
@@ -323,7 +331,7 @@ export const isDevSupporterUnlocked = () => {
 
 /** Unlocks Supporter tools for the isolated dev save without editing numbered slot metadata. */
 export const completeDummySupporterPurchase = () => {
-  if (!import.meta.env.DEV || !isDevModeActive()) return { ok: false, reason: 'unavailable' }
+  if (!SUPPORTER_REDEMPTION_ENABLED || !import.meta.env.DEV || !isDevModeActive()) return { ok: false, reason: 'unavailable' }
   try {
     const already = isDevSupporterUnlocked()
     if (!already) localStorage.setItem(DEV_SUPPORTER_KEY, '1')
@@ -364,7 +372,7 @@ export const buildResetByteFoundryConfirmMessage = (sandbox = false) => {
     `Reformat Byte Foundry on "${name}"?\n\n` +
     `Use this to rebuild the Foundry.\n\n` +
     `Erased: Data Stream Buffer, Data Stream Capacity (and pool staging), Data Stream upgrade progress, Disks/Storage, and Data Lake contents.\n\n` +
-    `Convenience: Compile, Upgrade Data Stream, and Provision Disk all auto-press again up to your pre-reset highs as soon as each is affordable — you do not need to click them. Capacity remains on its doubling ladder up to the active pool ceiling.\n\n` +
+    `Convenience: Compile, Upgrade Data Stream, and Provision Disk all auto-press again up to your pre-reset highs as soon as each is affordable — you do not need to click them. Capacity still grows ×10 per upgrade, up to the last pool’s limit.\n\n` +
     `Also kept: Byte Factory, Purge Points, Purge count and upgrades, and unlocked Chargers. Power tiers without Auto-charge keep their units and next Cell price. Tiers with Auto-charge reset and rebuild.\n\n` +
     (sandbox ? '' : `Other game slots and your Supporter unlock (if any) stay.\n\n`) +
     `This cannot be undone.`
@@ -421,10 +429,7 @@ export const clearSaveSlot = slotId => {
   if (isDevModeActive()) return { ok: false, reason: 'dev_mode_active' }
   const id = String(slotId)
   const meta = loadSavesMeta()
-  const index = Number(id)
-  if (!Number.isInteger(index) || index < 0 || index >= meta.unlockedSlotCount) {
-    return { ok: false, reason: 'locked' }
-  }
+  if (!isSlotAccessible(meta, id)) return { ok: false, reason: 'locked' }
   if (!prepareICloudForLocalReplacement(id)) return { ok: false, reason: 'storage_error' }
   removeSlotStorage(id)
   return { ok: true, clearedActive: meta.activeSlotId === id, meta }
@@ -439,6 +444,9 @@ export const clearAllSaveProgress = () => {
   // bypassing getActiveSlotId's dev-mode redirect entirely, so it must refuse to run at all while
   // Dev Mode is active rather than silently destroying real save data behind the dev save's back.
   if (isDevModeActive()) return { ok: false, reason: 'dev_mode_active' }
+  // Hidden legacy slots may contain progress. Never allow a public build to
+  // destroy them via the bulk wipe when the player cannot view them.
+  if (!SUPPORTER_REDEMPTION_ENABLED) return { ok: false, reason: 'unavailable' }
   // Retire every slot's legacy shared-sync checkpoint before erasing any of
   // them. Always-on device backups then follow the fresh local progress.
   const ids = Array.from({ length: SUPPORTER_SLOT_COUNT }, (_, i) => String(i))
@@ -590,6 +598,27 @@ const normalizeTrialAutoPause = saved => Object.fromEntries(DAILY_FORMATS
   .filter(({ id }) => saved === true || (saved && typeof saved === 'object' && saved[id] === true))
   .map(({ id }) => [id, true]))
 
+// Moves a saved Data Stream Capacity (and its Reformat high) onto the power-of-ten ladder. A save with no Bitrate
+// basis of its own keeps the one its old Capacity gave it. Bitrate bases move up onto the ×4 ladder.
+const snapSavedCapacity = intro => {
+  const { capacity, foundryResetCaps } = intro
+  const snapped = {}
+  if (Number.isFinite(capacity) && snapCapacityBits(capacity) !== capacity) {
+    snapped.capacity = snapCapacityBits(capacity)
+    if (intro.speedCapacity === undefined) snapped.speedCapacity = snapBitrateBasisBits(capacity)
+  }
+  if (Number.isFinite(intro.speedCapacity)) snapped.speedCapacity = snapBitrateBasisBits(intro.speedCapacity)
+  if (Number.isFinite(foundryResetCaps?.capacity)) {
+    const target = snapCapacityBits(foundryResetCaps.capacity)
+    snapped.foundryResetCaps = { ...foundryResetCaps, capacity: target }
+    // The replay target stays reachable under its Capacity. A record from before Bitrate was split keeps its old
+    // Capacity as the Bitrate it replays to.
+    const basis = foundryResetCaps.speedCapacity ?? (target !== foundryResetCaps.capacity ? foundryResetCaps.capacity : undefined)
+    if (Number.isFinite(basis)) snapped.foundryResetCaps.speedCapacity = Math.min(snapBitrateBasisBits(basis), getMaxUpgradeSpeedBasisBits(target))
+  }
+  return snapped
+}
+
 const mergeState = rawSaved => {
   const saved = rawSaved
   const validCarry = (value, quantum) => Number.isFinite(value) && value >= 0 && value < quantum ? value : 0
@@ -721,7 +750,7 @@ const mergeState = rawSaved => {
       completed: { ...(saved.challenges?.completed ?? {}) },
       run: { ...fresh.challenges.run, ...(saved.challenges?.run ?? {}) },
       bestSeconds: { ...(saved.challenges?.bestSeconds ?? {}) },
-      pausedFactory: normalizePausedFactory(saved.challenges?.pausedFactory, saved.challenges?.active),
+      pausedFactory: normalizePausedFactory(saved.challenges?.pausedFactory, saved.challenges?.active, { achievements: { earned: earnedAchievements } }),
     },
     achievements: {
       earned: earnedAchievements,
@@ -781,6 +810,7 @@ const mergeState = rawSaved => {
     intro: applyPendingComputeGrants({
       ...fresh.intro,
       ...savedIntroClean,
+      ...snapSavedCapacity(savedIntroClean),
       // Old saves prefilled Balanced even without a selection, so only the
       // distinguishable legacy choices (Turbo and Eco) transfer.
       computeDefaultBoostType: Object.hasOwn(savedIntroClean, 'computeDefaultBoostType')
@@ -788,9 +818,9 @@ const mergeState = rawSaved => {
         : (['burst', 'sustain'].includes(legacyBoostType) ? legacyBoostType : null),
       // Old saves only carried bits, even above 1 KiB. Do not use that balance
       // to fund a Byte; only a carry from the currently active mode survives.
-      bitsRemainder: (savedIntroClean.capacity ?? fresh.intro.capacity) < INTRO_DISK_UNLOCK_CAPACITY
+      bitsRemainder: snapCapacityBits(savedIntroClean.capacity ?? fresh.intro.capacity) < INTRO_DISK_UNLOCK_CAPACITY
         ? validCarry(savedIntroClean.bitsRemainder, 1) : 0,
-      byteCreditRemainder: (savedIntroClean.capacity ?? fresh.intro.capacity) >= INTRO_DISK_UNLOCK_CAPACITY
+      byteCreditRemainder: snapCapacityBits(savedIntroClean.capacity ?? fresh.intro.capacity) >= INTRO_DISK_UNLOCK_CAPACITY
         ? validCarry(savedIntroClean.byteCreditRemainder, BITS_PER_BYTE) : 0,
       // Only brand-new saves start at the slow Bitrate gain; any save written before the field existed keeps full pace.
       bitrateGainLevel: savedIntroClean.bitrateGainLevel ?? BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.length,
@@ -841,6 +871,28 @@ export const readStoredICloudProgress = slotId => {
   } catch {
     return null
   }
+}
+
+// Canonical migration must distinguish unavailable/malformed storage from a
+// genuinely empty regular slot. Never route through the Dev flag or a Sandbox
+// session: those experiments stay intact and cannot become player progress.
+export const readOnlineLegacyMeta = () => {
+  const raw = localStorage.getItem(SAVES_META_KEY)
+  if (raw === null) return buildDefaultMeta()
+  const parsed = safeJsonParse(raw)
+  if (!isPlainObject(parsed)) throw new Error('invalid_legacy_meta')
+  const meta = coerceMeta(parsed)
+  if (parsed.activeSlotId != null && String(parsed.activeSlotId) !== meta.activeSlotId) throw new Error('invalid_legacy_slot')
+  return meta
+}
+
+export const readOnlineLegacyProgress = (slotId, { allowInactiveFreeSlot = false } = {}) => {
+  const meta = readOnlineLegacyMeta()
+  if (!/^[0-2]$/.test(slotId) || (meta.activeSlotId !== slotId &&
+      !(allowInactiveFreeSlot && slotId === '0'))) throw new Error('save_changed')
+  // An explicit canonical free-slot migration may inspect numbered Game 1
+  // even while legacy metadata points elsewhere. Never change that pointer.
+  return localStorage.getItem(slotStateKey(slotId))
 }
 
 export const loadGameState = storage => {
@@ -963,8 +1015,7 @@ const mergeStateForDevWrite = (base, parsed) =>
  * same way an old/partial player save would be. Only ever touches the dev slot: refuses to run
  * unless Dev Mode is currently active, so a stray call can never overwrite a real player's save.
  */
-export const applyDevGameStateJson = (jsonText, currentState) => {
-  if (!isDevModeActive()) return { ok: false, reason: 'dev_mode_inactive' }
+export const parseDevGameStateJson = (jsonText, currentState) => {
   let parsed
   try {
     parsed = safeJsonParse(jsonText)
@@ -980,9 +1031,16 @@ export const applyDevGameStateJson = (jsonText, currentState) => {
   // adaptSaveForCurrentSchema treats an unstamped-but-current-shaped payload as pass-through
   // rather than legacy, but stamping here keeps every dev-slot write consistent with every other
   // save write rather than relying on that fallback).
-  const toWrite = { saveSchemaVersion: SAVE_SCHEMA_VERSION, ...merged }
+  const toWrite = { ...merged, saveSchemaVersion: SAVE_SCHEMA_VERSION }
+  return { ok: true, state: toWrite }
+}
+
+export const applyDevGameStateJson = (jsonText, currentState) => {
+  if (!isDevModeActive()) return { ok: false, reason: 'dev_mode_inactive' }
+  const parsed = parseDevGameStateJson(jsonText, currentState)
+  if (!parsed.ok) return parsed
   try {
-    localStorage.setItem(DEV_STATE_KEY, JSON.stringify(toWrite))
+    localStorage.setItem(DEV_STATE_KEY, JSON.stringify(parsed.state))
   } catch {
     return { ok: false, reason: 'storage_error' }
   }
@@ -1010,7 +1068,7 @@ const looksLikeSave = payload => {
 }
 
 // Shared validation only. Callers choose which storage destination, if any, to write.
-export const parseImportedGame = jsonText => {
+export const parseImportedGame = (jsonText, { devBuild = isBackwardCompatExempt() } = {}) => {
   let parsed
   try {
     parsed = safeJsonParse(jsonText)
@@ -1018,9 +1076,9 @@ export const parseImportedGame = jsonText => {
     return { ok: false, reason: 'invalid_json' }
   }
   if (!isPlainObject(parsed) || Object.hasOwn(parsed, 'sandboxId')) return { ok: false, reason: 'invalid_json' }
-  const adapted = adaptSaveForLoad(parsed)
+  const adapted = adaptSaveForLoad(parsed, devBuild)
   if (!adapted.ok) return { ok: false, reason: 'incompatible_save' }
-  if (!isBackwardCompatExempt() && !looksLikeSave(adapted.payload)) return { ok: false, reason: 'invalid_state' }
+  if (!devBuild && !looksLikeSave(adapted.payload)) return { ok: false, reason: 'invalid_state' }
   return { ok: true, state: mergeState(adapted.payload) }
 }
 

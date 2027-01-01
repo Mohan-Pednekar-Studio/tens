@@ -50,7 +50,7 @@ export const getLifetimePurgeCount = state => getLifetimePurges(state)
 // Product of the global bonus factors tickGameCore folds into `multiplier` (Purge × playtime × stars) — not
 // total production (Accelerate, levels, Scale Up and Flops multiply on top).
 export const getProductionBonusFactors = state => {
-  const purge = getPrestigeProductionMultiplier(num(state.purge?.count), Boolean(state.prestigeSpeedBonusUnlocked))
+  const purge = getPrestigeProductionMultiplier(num(state.purge?.count), Boolean(state.prestigeSpeedBonusUnlocked), state)
   const playtime = getPlaytimeProductionMultiplier(state)
   const stars = getAchievementProductionMultiplier(state)
   const streak = getDailyStreakMultiplier(state)
@@ -86,7 +86,7 @@ export const getStatsOverview = state => [
   { id: 'bonus', icon: '🚀', label: 'Bonus', value: times(getProductionBonusFactors(state).total) },
 ]
 
-export const getStatsSections = state => {
+export const getStatsSections = (state, { sprintsEnabled = true } = {}) => {
   const purges = getLifetimePurgeCount(state)
   const reboots = num(state.era?.count)
   const counters = state.achievements?.counters ?? {}
@@ -193,15 +193,17 @@ export const getStatsSections = state => {
 
   if (purges > 0) {
     const completed = [...LIVE_CHALLENGE_IDS].filter(id => state.challenges?.completed?.[id]).length
-    const daily = getDailyStats(state)
+    const daily = sprintsEnabled ? getDailyStats(state) : null
     sections.push({
       id: 'challenges', name: 'Challenges', icon: '🏁', tone: 'info',
       stats: [
         { id: 'completed', label: 'Completed', value: `${completed}/${LIVE_CHALLENGE_IDS.size}`, progress: ratio(completed, LIVE_CHALLENGE_IDS.size) },
         { id: 'entered', label: 'Runs started', value: count(state.challenges?.enteredCount) },
-        { id: 'dailyWins', label: 'Sprint wins', value: count(daily.wins) },
-        { id: 'dailyStreak', label: 'Sprint streak', value: count(state.daily?.streak) },
-        { id: 'dailyAttempts', label: 'Sprint attempts', value: count(daily.attempts) },
+        ...(daily ? [
+          { id: 'dailyWins', label: 'Sprint wins', value: count(daily.wins) },
+          { id: 'dailyStreak', label: 'Sprint streak', value: count(state.daily?.streak) },
+          { id: 'dailyAttempts', label: 'Sprint attempts', value: count(daily.attempts) },
+        ] : []),
       ],
     })
   }
@@ -216,7 +218,7 @@ export const getStatsSections = state => {
       { id: 'stars', label: 'Star bonus', value: percent(factors.stars) },
       ...(state.prestigeSpeedBonusUnlocked ? [{ id: 'purgeBonus', label: 'Purge bonus', value: times(factors.purge) }] : []),
       ...(state.playtimeBonusUnlocked ? [{ id: 'playtimeBonus', label: 'Playtime bonus', value: percent(factors.playtime) }] : []),
-      ...(factors.streak > 1 ? [{ id: 'trialStreak', label: 'Sprint bonus', value: percent(factors.streak) }] : []),
+      ...(factors.streak > 1 ? [{ id: 'trialStreak', label: sprintsEnabled ? 'Sprint bonus' : 'Previously earned Sprint bonus', value: percent(factors.streak) }] : []),
       { id: 'total', label: 'Bonus multiplier', value: times(factors.total), wide: true },
     ],
   })

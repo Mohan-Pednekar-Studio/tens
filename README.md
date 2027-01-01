@@ -1,18 +1,19 @@
 # Tens
 
-[![CI](https://github.com/mohanpednekar/tens/actions/workflows/ci.yml/badge.svg)](https://github.com/mohanpednekar/tens/actions/workflows/ci.yml)
-<!-- Latest-release badge: add [![Release](https://img.shields.io/github/v/release/mohanpednekar/tens)](https://github.com/mohanpednekar/tens/releases/latest) once #52 lands and the first tagged Release exists. -->
+[![CI](https://github.com/Mohan-Pednekar-Studio/tens/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohan-Pednekar-Studio/tens/actions/workflows/ci.yml)
+<!-- Latest-release badge: add [![Release](https://img.shields.io/github/v/release/Mohan-Pednekar-Studio/tens)](https://github.com/Mohan-Pednekar-Studio/tens/releases/latest) once #52 lands and the first tagged Release exists. -->
 
-Setup status: see the pinned [maintainer checklist](https://github.com/mohanpednekar/tens/issues/62).
+Setup status: see the pinned [maintainer checklist](https://github.com/Mohan-Pednekar-Studio/tens/issues/62).
 
 Tens is a React incremental game built entirely around the theme of 10. Every mechanic — costs, production, prestige bonuses — uses powers of ten, multiples of ten, or 10% increments.
 
-Play free [on the web](https://tens.mohanpednekar.com/web/), or visit the [iOS beta](https://tens.mohanpednekar.com/ios/) and [Android](https://tens.mohanpednekar.com/android/) pages. The web game is single-player, including solo Challenges and Sprints. Multiplayer is planned for the native apps, with separate Game Center and Google Play Games rankings. It is not available yet.
+Play free [on the web](https://tens.mohanpednekar.com/play/), or visit the [iOS beta](https://tens.mohanpednekar.com/ios/) and [Android](https://tens.mohanpednekar.com/android/) pages. The production web game contains the core single-player game and solo Factory Challenges, with progress saved in your browser. It does not include ads, purchases, online accounts, Sprints or multiplayer.
 
 ## Scripts
 
 - `yarn start` / `yarn dev` — start the Vite development server on `127.0.0.1` (app at `/tens/`).
-- `yarn build` — create a production build.
+- `yarn build` — create the core-only Production web build. Automatic web deployments use Production; local development and private preview builds remain separate.
+- `node scripts/test-public-beta-web.mjs` — verify both built web layouts in Chromium.
 - `yarn test` — run the Vitest test suite once.
 - `yarn test:watch` — run Vitest in watch mode on `127.0.0.1`.
 - `yarn test:e2e` — run the Playwright end-to-end suite (Chromium, against `yarn dev`).
@@ -20,6 +21,8 @@ Play free [on the web](https://tens.mohanpednekar.com/web/), or visit the [iOS b
 - `yarn gen-pwa-icons` — regenerate web/PWA and native icons and splashes from `scripts/generate-pwa-icons.mjs`.
 
 ## Game design
+
+All design, reviews and releases follow the shared [Game Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_CONSTITUTION.md).
 
 ### Core economy
 

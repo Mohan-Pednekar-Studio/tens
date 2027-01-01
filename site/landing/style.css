@@ -13,7 +13,7 @@
 }}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:5rem}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
   background-size:2.5rem 2.5rem;background-attachment:fixed;-webkit-font-smoothing:antialiased}
@@ -50,6 +50,7 @@ h2{font-size:clamp(1.9rem,4.5vw,3rem);font-weight:780}
 h3{font-size:1.3rem;letter-spacing:-.02em}
 .lead{font-size:clamp(1.125rem,2.4vw,1.4rem);max-width:38rem;margin:1.25rem 0 0;color:var(--muted);text-wrap:pretty}
 .accent-text{background:linear-gradient(100deg,var(--accent),var(--signal));-webkit-background-clip:text;background-clip:text;color:transparent}
+@media(forced-colors:active){.accent-text{background:none;color:CanvasText}}
 
 /* Hero */
 .hero{padding:clamp(3.5rem,11vw,8rem) 0 clamp(2.5rem,6vw,4.5rem)}
@@ -66,6 +67,8 @@ h3{font-size:1.3rem;letter-spacing:-.02em}
 .primary:hover,.button:hover{transform:translateY(-1px);text-decoration:none}
 .button:hover{border-color:var(--accent)}
 .icon{width:1.1rem;height:1.1rem;flex:none;fill:currentColor}
+.service-icon{display:inline-block;width:1rem;height:1rem;vertical-align:-.16em;flex:none}
+.icon-sprite{position:absolute;width:0;height:0;overflow:hidden}
 
 /* Sections */
 .section{margin:clamp(3.5rem,8vw,6rem) 0}
@@ -88,7 +91,7 @@ h3{font-size:1.3rem;letter-spacing:-.02em}
   background:var(--paper);border:1px solid var(--line);border-radius:calc(var(--radius) * 1.4);padding:clamp(1.5rem,4vw,2.75rem);
   box-shadow:var(--shadow);transition:border-color .2s,transform .2s}
 .project:hover{border-color:var(--accent);transform:translateY(-2px)}
-.project h3{font-size:clamp(1.5rem,3vw,2rem)}
+.project h2,.project h3{font-size:clamp(1.5rem,3vw,2rem);font-weight:700;letter-spacing:-.02em}
 .project p{color:var(--muted);margin:.75rem 0 0}
 .project .more{display:inline-block;margin-top:1.2rem;font-weight:650;color:var(--accent)}
 .project:hover .more{text-decoration:underline}
@@ -127,3 +130,17 @@ h3{font-size:1.3rem;letter-spacing:-.02em}
 .not-found{min-height:60vh;display:grid;align-content:center}
 
 @media(max-width:44rem){.project{grid-template-columns:1fr}.powers{display:none}}
+
+/* Keep related project cards separate as the catalogue grows. */
+.project + .project{margin-top:1rem}
+
+/* SuTark uses the approved outline art, with the site's existing theme. */
+.project-hero .sutark-hero-title{max-width:min(560px,100%)}
+.sutark-hero-title picture,.sutark-hero-title img{display:block;width:100%;height:auto}
+.sutark-card-art{display:block;width:min(200px,100%);justify-self:center}
+.sutark-card-art img{display:block;width:100%;height:auto}
+@media(max-width:44rem){
+  .sutark-project{position:relative}
+  .sutark-card-heading{min-height:3.5rem;padding-right:4.25rem}
+  .sutark-card-art{position:absolute;top:1.5rem;right:1.5rem;width:3.5rem}
+}

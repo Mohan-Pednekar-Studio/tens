@@ -9,14 +9,37 @@ privacy/rating answers in `docs/STORE_LISTING.md`.
 `release-features.json` is the reviewable table: one row per optional capability,
 one column each for Alpha, Beta, and Production. A named profile can restrict a
 feature; it does not grant Apple entitlements or enable an unconfigured service.
-An unset profile preserves the existing Alpha and public Beta pipelines. The
-initial Production column holds back Sprints, Min It, Dark Web, iCloud, and
-monetization. Factory Challenges remain part of the core upgrade progression, so
-speed-upgrade rewards aren't orphaned. Saved progress and past unlocks are not erased.
-When the native Production store is off, paid extras are withheld, not given
-away. Display lists only the three standard styles. A saved paid style uses
-the default appearance in this build without erasing the saved preference.
-The existing web and TestFlight style policies are unchanged.
+An unset native profile preserves the existing Internal Only development pipeline.
+Future noninternal iOS TestFlight builds use Beta explicitly; the separate signed
+Production candidate continues using Production. The sole public web deployment on Cloudflare uses Production: the core single-player game, local browser
+saves, no accounts, cloud save, competitive services, ads, purchases, Sprints or
+telemetry. Ordinary built web games default to Production; Cloudflare forces it
+even if a stale hosting variable requests Alpha or Beta. Local development and
+explicit private non-hosted Alpha builds remain available. Beta retains a separate
+review/distribution path but now uses the same reviewed feature values as Production.
+Only Internal Dev (unset native profile) or an explicit private Alpha build offers
+the full set of capabilities, subject to the existing individual prerequisites.
+
+Beta and Production disable Sprints, error reporting, Dev Mode, Ads, IAP, native
+game services, cloud/iCloud sync, Min It, Dark Web, Sandbox and new free Supporter
+redemption. The single versioned table is the shared public release contract; enable
+a feature there only after the corresponding independent review and approval. Dark Web stays off until real adult-only safeguarding is
+verified. Paid themes are withheld when purchases are unavailable: Display lists
+Tens, Classic and High Contrast. A saved paid style falls back without erasing
+its preference; previously granted Supporter metadata/slots and detached Sandbox
+data are not wiped. Hidden saved Sprint runs and pending rewards remain unchanged while
+Sprints are disabled; already-earned Sprint bonuses stay in the player’s progression. With the new paid-extra gates off, previously revealed locked placeholder tool rows and bulk erasure of hidden slots are suppressed in both Beta and future core-only Production builds. Existing core mechanics, including Factory Challenges, are
+not optional public gates; any future internal-only feature must receive a release-table
+switch before merging. This web Production delivery does not select or change
+a native binary. The currently installed public TestFlight build remains the
+exact Apple-submitted build. The frozen premiere binary and Production release
+rules are unchanged.
+
+Every built web game emits `release-features.json` with the effective profile,
+hosting commit SHA when provided, and compiled boolean flags (no secrets).
+Verify it at `https://tens.mohanpednekar.com/play/release-features.json` after Cloudflare deployment.
+The retired GitHub Pages game publisher is not a second public release path.
+Do not infer App Store/TestFlight distribution from a web deployment.
 
 Only describe features available in the submitted build. Native Production
 uses the reviewed [public changelog](store-drafts/premiere/player-release-notes.txt), not Alpha and
@@ -40,8 +63,7 @@ build resource ID, version, number, source commit, and feature-table revision.
 On a failed or inconclusive Apple readback, check the existing upload before
 retrying. This uploads
 one regular build without uploading the listing, submitting review, or assigning
-Alpha or Beta groups. In TestFlight, add that exact build only to **Release
-Candidate**, with automatic distribution disabled. After signed device checks,
+Alpha, Nightly, RC or Public groups. Only with separate external-testing authorization, add that exact build to the private external **Tens RC** group, with public link and automatic distribution off, and obtain Beta App Review clearance when required. After signed device checks,
 select the same version and build in App Store Connect and use manual release.
 Do not use the legacy submit workflow to pick whichever build is latest.
 
@@ -230,8 +252,8 @@ store secrets into that environment. App Review submission only considers App St
 ## iOS testing groups and release timing
 
 - **Tens Dev (Alpha):** Experimental features and developer tools stay here. Successful CI on main can publish Internal Only builds automatically.
-- **Tens Nightly (internal invite only):** once daily, the shared queue pins the latest confirmed Internal Only Dev receipt, validates the exact source with the iPhone and Watch simulator builds, then assigns that exact valid build to Nightly only when the checks pass. No rebuild or public link; an exact already-validated and promoted receipt skips repeat Mac work. Keep Apple's all-build automatic distribution off and invite only named internal testers.
-- **Release Candidate (private):** Test the exact production binary before submission. An upload or assignment to this group does not qualify it for Tens Public.
+- **Tens Nightly (internal invite only):** once daily, the shared queue pins the latest confirmed Internal Only Dev receipt, validates the exact source with the real iPhone navigation XCUITest and Watch simulator build, then assigns that exact valid build to Nightly only when the checks pass. No rebuild or public link; an exact already-validated and promoted receipt skips repeat Mac work. A historical receipt predating the navigation test leaves the last verified Nightly unchanged rather than newly promoting compile-only proof. Keep Apple's all-build automatic distribution off and invite only named internal testers.
+- **Tens RC (external, private):** Test the exact Production candidate binary before submission. No public link, no automatic distribution, and no external testing without explicit approval and any required Beta App Review. Upload or RC assignment does not qualify it for Tens Public. The legacy internal Release Candidate group is historical and must not receive new deliveries or be deleted while testers retain builds.
 - **Tens Public (Beta):** After App Store Connect confirms an App Review submission, take the exact build ID from that version's Build section and add that same binary to Tens Public. Match the marketing version and build number as a cross-check. Do not use a main snapshot, a rebuild, a draft submission, or a candidate that was rejected or withdrawn. Remove superseded beta-only builds from Tens Public without expiring or deleting them globally. Beta App Review is separate; use the build only after Apple clears it for external testing and enable testing for the group if needed.
 - **Production:** For updates after the premiere, select automatic release **no earlier than seven days after actual submission**, using the release owner's local time (Asia/Kolkata). If review takes longer, release follows approval. Confirm the saved date and submission receipt; do not change the premiere's existing release setting.
 
@@ -318,7 +340,7 @@ not unlocks. These identifiers do not create or publish native store products.
 | `IOS_DISTRIBUTION_P12_PASSWORD` | Password used to encrypt that PKCS#12 |
 | `IOS_APP_STORE_PROFILE_BASE64` | Single-line Base64 of the matching App Store Connect profile |
 | `IOS_WATCH_APP_STORE_PROFILE_BASE64` | Optional. Single-line Base64 of the App Store profile for `com.mohanpednekar.tens.watchkitapp`, made with the same distribution certificate. When it's set, internal-only TestFlight archives embed the Apple Watch app; external TestFlight and production archives always leave it out (docs/NATIVE_APPS_REFERENCE.md "Apple Watch — Min It"). |
-| `SENTRY_AUTH_TOKEN` | Optional. Sentry organization auth token for source map upload (Sentry → Settings → Organization → Auth Tokens → Create New Token, org `mohan-pednekar`; it has the `org:ci` scope). Add it as a **repository** secret, unlike the others: `deploy.yml` runs outside the `store-release` environment and can't read environment secrets. |
+| `SENTRY_AUTH_TOKEN` | Optional. Sentry organization auth token for source map upload (Sentry → Settings → Organization → Auth Tokens → Create New Token, org `mohan-pednekar`; it has the `org:ci` scope). The existing repository secret remains available to entitled native release workflows; the retired GitHub Pages deployment no longer uses it. |
 
 Recommended: Settings → Environments → `store-release` (created on the first run) → Required
 reviewers = you, and keep these secrets (except `SENTRY_AUTH_TOKEN`) as environment secrets there.
@@ -366,8 +388,9 @@ Legal for Ad privacy options when UMP requires it. Demo builds don't offer the R
 ## iOS build toolchain
 
 Store archives and the iOS Simulator CI build use GitHub's standard `xcode-27` runner. CI logs the
-selected Xcode and SDK and rejects SDKs older than 27 before building. This changes the SDK used to
-build Tens, not its iOS 18 deployment target or which devices can install it.
+selected Xcode and SDK and rejects SDKs older than 27 before building. The SDK and the minimum
+deployment target are different: subsequent source builds now require iOS/iPadOS 26.0. Existing
+signed binaries, including the frozen premiere candidate, are unchanged.
 
 ## Running locally
 
@@ -448,10 +471,12 @@ from Apple's groups; Android is not part of the first public release.
 
 ### Release Candidate is a test group, not a fourth track
 
-The private **Release Candidate** group exists in App Store Connect with
-automatic distribution off. Give it an ordinary, App Store-eligible upload
-built with the Production feature switches. Never mark that upload
-**Internal Only**. Select the exact version and build on an iPhone and iPad.
+The private external **Tens RC** group exists in App Store Connect with
+automatic distribution and public link off. Give it an ordinary, App Store-eligible upload
+built with the Production feature switches only after explicit external-test approval
+and any required Beta App Review. Never mark that upload **Internal Only**.
+The old internal **Release Candidate** group retains historical builds and membership;
+do not revoke it or move the frozen premiere build. Select the exact version and build on an iPhone and iPad.
 On devices that also receive Alpha, turn off TestFlight auto-updates for TENS
 during RC testing so a newer Alpha build cannot replace it.
 
@@ -496,9 +521,9 @@ Record the final approval and release against that same identity. Example:
 Git `v1.0.0` → App Store `26.12.16` → build `NNN`, pinned to the source
 commit and Production switches. The date example is not a reservation.
 
-**Implementation status:** [the production workflow PR](https://github.com/mohanpednekar/tens/pull/1685)
+**Implementation status:** [the production workflow PR](https://github.com/Mohan-Pednekar-Studio/tens/pull/1685)
 (merged) added the separate iOS marketing-version input and the receipt written
-after Apple processes the build; see the Release Candidate steps near the top of
+after Apple processes the build; see the Tens RC steps near the top of
 this file. The lane only accepts a shipping version of 1.0.0 or newer, so it
 cannot produce a candidate until the package is at 1.0.0. Do not rename an
 existing App Store draft or push a release tag as a side effect of this policy.
@@ -511,7 +536,7 @@ existing App Store draft or push a release tag as a side effect of this policy.
 2. Fix and test the isolated patch. Bump Git SemVer (for example,
    `v1.0.0` → `v1.0.1`) and allocate the next eligible App Store date
    version and build number.
-3. Verify the exact signed hotfix in Release Candidate, submit that build
+3. Verify the exact signed hotfix in Tens RC, submit that build
    for App Review, and release it manually once approved.
 4. Apply the same bug fix forward to `main` and any active Beta release
    branch that needs it. Do not merge feature work back into the hotfix.

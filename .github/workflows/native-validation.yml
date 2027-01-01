@@ -23,7 +23,7 @@ jobs:
       attempt: ${{ steps.admit.outputs.attempt }}
     steps:
       - id: admit
-        uses: mohanpednekar/.github/actions/mac-admission@main
+        uses: mohanpednekar/.github/actions/mac-admission@9587ffd2899832e44c7748935378b3fcc6372eb5
         with:
           queue-id: ${{ inputs.queue_id }}
           expected-sha: ${{ inputs.expected_sha }}
@@ -32,17 +32,37 @@ jobs:
     if: needs.admission.outputs.attempt == format('{0}', github.run_attempt)
     runs-on: ubuntu-latest
     outputs:
-      sha: ${{ steps.pin.outputs.sha || steps.capture.outputs.sha }}
+      sha: ${{ steps.scope.outputs.sha || steps.capture.outputs.sha }}
       version: ${{ steps.pin.outputs.version }}
       build: ${{ steps.pin.outputs.build }}
       run_id: ${{ steps.pin.outputs.run-id }}
     steps:
       - id: pin
         if: ${{ !inputs.capture_watch }}
-        uses: mohanpednekar/.github/actions/pin-dev-receipt@main
+        uses: mohanpednekar/.github/actions/pin-dev-receipt@e0c4fc35ceed086b4f6c1cb5ae137204a407df78
         with:
           workflow: store-release.yml
           validation-workflow: native-validation.yml
+      # A pre-regression signed receipt has no runtime test target. Retain
+      # the last verified Nightly instead of promoting a compile-only build.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !inputs.capture_watch && steps.pin.outputs.sha != '' }}
+        with:
+          ref: ${{ steps.pin.outputs.sha }}
+          persist-credentials: false
+      - id: scope
+        if: ${{ !inputs.capture_watch && steps.pin.outputs.sha != '' }}
+        env:
+          SHA: ${{ steps.pin.outputs.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$SHA"
+          if [[ ! -f ios/App/App.xcodeproj/xcshareddata/xcschemes/TensNavigationUITests.xcscheme ]]; then
+            echo "::notice::Pinned Dev predates the navigation runtime test; leaving verified Nightly unchanged."
+            exit 0
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
       - id: capture
         if: inputs.capture_watch
         env:
@@ -63,7 +83,7 @@ jobs:
     environment: store-release
     steps:
       - name: Promote the exact tested Internal Only build
-        uses: mohanpednekar/.github/actions/testflight-groups@main
+        uses: mohanpednekar/.github/actions/testflight-groups@e0c4fc35ceed086b4f6c1cb5ae137204a407df78
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -83,7 +103,7 @@ jobs:
           DEV_RUN_ID: ${{ needs.pin.outputs.run_id }}
         run: |
           jq -n --arg repo "$GITHUB_REPOSITORY" --arg sha "$SOURCE_SHA" --arg version "$VERSION" --arg build "$BUILD" --arg run_id "$DEV_RUN_ID" --arg validation_run_id "$GITHUB_RUN_ID" '{repo:$repo,sha:$sha,version:$version,build:$build,run_id:$run_id,validation_run_id:$validation_run_id}' > validated-dev-receipt.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: validated-dev-receipt
           path: validated-dev-receipt.json

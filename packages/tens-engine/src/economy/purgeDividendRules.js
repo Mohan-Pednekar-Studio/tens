@@ -1,0 +1,2 @@
+export const PURGE_DIVIDEND_COST_BASE = 100
+export const PURGE_DIVIDEND_MAX_LEVEL = 10

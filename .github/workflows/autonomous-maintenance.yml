@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           # PAT, not the job's GITHUB_TOKEN. actions/checkout@v7 persists this
@@ -345,28 +345,9 @@ jobs:
           fi
           echo "main_ci_run_url=$main_ci_url" >> "$GITHUB_OUTPUT"
 
-          # Deploy-failure detection (see #256): is the latest push to main's deploy.yml (GitHub
-          # Pages) run currently red? Independent of ci.yml — deploy.yml triggers on every push to
-          # main without gating on ci.yml passing first, so a broken live-site deploy could
-          # otherwise sit red indefinitely with nothing in the automation ever noticing. Handled by
-          # the deterministic "Surface a broken deploy.yml run" step below, not by the Claude
-          # prompt — deploy.yml itself is on the protected/denied file list (this workflow can never
-          # fix it directly), so no judgment call is actually needed here, only a plain
-          # comment/issue post; per this repo's determinism-first automation-design principle (see
-          # AGENTS.md), that means a plain script, not an LLM invocation. This also means the check
-          # runs and gets surfaced every time regardless of the 5-PR skip ceiling or a tolerated
-          # Claude-side failure — unlike a check embedded in the prompt, which would silently never
-          # fire whenever skip=true or the Claude step fails.
-          main_deploy=$(gh run list --workflow=deploy.yml --branch=main --status=completed --limit=1 \
-            --json conclusion,url)
-          main_deploy_conclusion=$(jq -r '.[0].conclusion // "unknown"' <<<"$main_deploy")
-          main_deploy_url=$(jq -r '.[0].url // ""' <<<"$main_deploy")
-          if [ "$main_deploy_conclusion" = "failure" ]; then
-            echo "main_deploy_broken=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "main_deploy_broken=false" >> "$GITHUB_OUTPUT"
-          fi
-          echo "main_deploy_run_url=$main_deploy_url" >> "$GITHUB_OUTPUT"
+          # Public game deployment is exclusively Cloudflare Pages. Its
+          # independent live endpoint health probe runs below; the retired
+          # GitHub Pages deploy workflow is never queried.
 
           # Standing feed rule (#81): every list-type feed is number + title only and
           # capped. cap_lines <cap> <text> keeps the first <cap> lines and appends a
@@ -667,48 +648,38 @@ jobs:
             echo "IDEAS_EOF"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Surface a broken deploy.yml run
-        # Deterministic (no Claude invocation) and unconditional — runs even when the guard step
-        # sets skip=true (5-PR ceiling) or the "Run autonomous maintenance task" step below is
-        # tolerated-skipped for a transient error, so a broken deploy is never silently missed on a
-        # run that otherwise did nothing. deploy.yml itself is never touched — only an informational
-        # comment/issue, deduped against a prior run's post for this exact failed run.
-        if: steps.guard.outputs.main_deploy_broken == 'true'
+      - name: Probe Cloudflare public game health
+        id: cloudflare_health
+        # Read the live public manifest, without credentials. A stale build
+        # can be healthy; this is not an exact source deployment receipt.
+        # Never let an unavailable public host stop independent maintenance.
+        run: |
+          if node scripts/check-cloudflare-web-health.mjs; then
+            echo "broken=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "broken=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Surface an unhealthy Cloudflare public game
+        if: steps.cloudflare_health.outputs.broken == 'true'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN_URL: ${{ steps.guard.outputs.main_deploy_run_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          # Ordered by mergedAt (not gh pr list's default, which is unrelated to merge time) so
-          # this is genuinely the most recently merged PR, not just one recently updated.
-          merged_pr=$(gh pr list --state merged --limit 5 --json number,mergedAt \
-            --jq 'sort_by(.mergedAt) | reverse | .[0].number // empty')
-          if [ -n "$merged_pr" ]; then
-            # `gh`'s own --jq flag only accepts the filter expression itself — it does not
-            # support additional jq flags like --arg, so this must pipe into a real `jq`
-            # invocation instead of passing --arg through `gh ... --jq`. See the failed run
-            # this fixes: "accepts at most 1 arg(s), received 4".
-            already_commented=$(gh pr view "$merged_pr" --json comments \
-              | jq --arg url "$RUN_URL" '[.comments[].body | select(contains($url))] | length > 0')
-            if [ "$already_commented" = "true" ]; then
-              echo "Already commented on #$merged_pr for this failed run ($RUN_URL); skipping."
-            else
-              printf -v comment_body 'The latest `deploy.yml` (GitHub Pages) run on `main` failed: %s\n\n`deploy.yml` is on this workflow'"'"'s protected/denied file list, so `autonomous-maintenance.yml` can'"'"'t fix it directly — flagging for a human to look at.' "$RUN_URL"
-              gh pr comment "$merged_pr" --body "$comment_body"
-            fi
+          title='Cloudflare public game health check failed'
+          open_issue=$(gh issue list --state open --search 'in:title "Cloudflare public game health check failed"' --limit 100 \
+            --json number,title --jq '[.[] | select(.title == "Cloudflare public game health check failed")][0].number // empty')
+          if [ -n "$open_issue" ]; then
+            echo "Already tracked in #$open_issue; not creating a duplicate."
           else
-            open_issue=$(gh issue list --state open --search "in:body \"$RUN_URL\"" --limit 1 \
-              --json number --jq '.[0].number // empty')
-            if [ -n "$open_issue" ]; then
-              echo "Already filed #$open_issue for this failed run ($RUN_URL); skipping."
-            else
-              printf -v issue_body 'The latest `deploy.yml` run on `main` failed: %s\n\nNo recently merged PR was found to comment on instead. `deploy.yml` is on `autonomous-maintenance.yml`'"'"'s protected/denied file list, so this can'"'"'t be fixed directly by that workflow — needs a human.' "$RUN_URL"
-              gh issue create --title "deploy.yml (GitHub Pages) failed on main" --body "$issue_body"
-            fi
+            printf -v body 'The public Cloudflare game manifest did not pass its availability/feature-boundary check after a retry. See the deterministic probe in run %s. This is not an exact deployment or native release assertion. Verify the live site and Cloudflare deployment before taking action.' "$RUN_URL"
+            gh issue create --title "$title" --body "$body"
           fi
 
       - name: Backlog issue hygiene
         # Deterministic (no Claude invocation) and unconditional — runs every scheduled invocation
-        # regardless of the 5-PR ceiling, same posture as "Surface a broken deploy.yml run" above.
+        # regardless of the 5-PR ceiling, same posture as the Cloudflare public game health probe above.
         # Idempotent, so running it every twice-daily pass rather than gating it behind a separate
         # housekeeping mode is a deliberate simplification, not a schedule change.
         env:
@@ -1166,7 +1137,7 @@ jobs:
           6. Gap analysis — survey the repo for a gap not already covered by an open issue or PR:
              a missing test, stale or missing documentation, a CI/CD failure mode nothing
              currently watches (Phase 0 above already covers a red main and stale/failing PRs —
-             this is for other gaps, e.g. deploy.yml or CodeQL failures going unwatched), an
+             this is for other gaps, e.g. Cloudflare hosting or CodeQL failures going unwatched), an
              unaddressed dependency/security finding, or a thin Phase A backlog. Skip any gap
              already covered by one of the currently-open gap-analysis
              proposals listed above. File exactly 1 well-specified gap-analysis claude-task
@@ -1365,7 +1336,7 @@ jobs:
         # warning — the run did no work and the next scheduled run simply retries, so a
         # red X adds alert noise without any actionable signal.
         continue-on-error: true
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           GH_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}
         with:

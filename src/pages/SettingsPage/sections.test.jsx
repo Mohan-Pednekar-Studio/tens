@@ -84,6 +84,18 @@ describe('LegalSection', () => {
   })
 })
 
+describe('About links', () => {
+  it('offers a voluntary player community link alongside private support, even without purchases', () => {
+    const service = { iapAvailable: false }
+    renderInTheme(<AboutSection service={service} />)
+    const community = screen.getByRole('link', { name: 'Player community' })
+    expect(community).toHaveAttribute('href', 'https://www.mohanpednekar.com/community/')
+    expect(community).toHaveAttribute('target', '_blank')
+    expect(community).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByRole('link', { name: 'Get help' })).toBeInTheDocument()
+  })
+})
+
 describe('PurchaseAction', () => {
   it('renders nothing with the default no-op monetization service', () => {
     const { container } = renderInTheme(<PurchaseAction kind="fund" />)
@@ -185,7 +197,7 @@ describe('Theme shop', () => {
     const onBought = vi.fn()
     const onStop = vi.fn()
     const service = shopService({ purchase: vi.fn(async () => ({ ok: false, cancelled: true })) })
-    renderInTheme(<ThemeShopPanel style="forge" onBought={onBought} onStop={onStop} service={service} />)
+    renderInTheme(<ThemeShopPanel style="forge" prices={{ 'theme:forge': '$0.99', themeBundle: '$9.99' }} onBought={onBought} onStop={onStop} service={service} />)
     await userEvent.click(screen.getByRole('button', { name: 'buy Forge style' }))
     expect(screen.queryByText(/could not complete/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'restore purchases' }))
@@ -196,6 +208,22 @@ describe('Theme shop', () => {
     await userEvent.click(screen.getByRole('button', { name: 'stop preview' }))
     expect(onStop).toHaveBeenCalled()
     expect(onBought).not.toHaveBeenCalled()
+  })
+
+  it('does not open a theme checkout until the localized total is known', async () => {
+    const service = shopService()
+    const { unmount } = renderInTheme(<ThemeShopPanel style="forge" service={service} />)
+    const single = screen.getByRole('button', { name: 'buy Forge style' })
+    const bundle = screen.getByRole('button', { name: 'buy all themes' })
+    expect(single).toBeDisabled()
+    expect(bundle).toBeDisabled()
+    expect(single).toHaveTextContent('price unavailable')
+    await userEvent.click(single)
+    await userEvent.click(bundle)
+    expect(service.purchase).not.toHaveBeenCalled()
+    unmount()
+    renderInTheme(<AllThemesOffer service={service} />)
+    expect(screen.getByRole('button', { name: 'buy all themes' })).toBeDisabled()
   })
 
   it('sells All themes on its own under the picker', async () => {

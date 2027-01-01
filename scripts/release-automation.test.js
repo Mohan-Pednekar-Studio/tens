@@ -103,3 +103,39 @@ describe('release-automation', () => {
     });
   });
 });
+
+
+describe('Studio release credential fence', () => {
+  const workflow = fs.readFileSync(path.resolve(process.cwd(), '.github/workflows/release.yml'), 'utf8');
+  it('uses only keyless immutable TENS release App tokens for enabled trusted main jobs', () => {
+    const release = workflow.split('  release-pr:')[1].split('  tag-and-release:')[0];
+    const tag = workflow.split('  tag-and-release:')[1].split('  backfill:')[0];
+    const backfill = workflow.split('  backfill:')[1];
+    for (const job of [release, tag, backfill]) {
+      expect(job).toContain("github.repository == 'Mohan-Pednekar-Studio/tens'");
+      expect(job).toContain("github.ref == 'refs/heads/main'");
+      expect(job).toContain("vars.TENS_RELEASE_APP_ENABLED == 'true'");
+      expect(job).toContain('id-token: write');
+      expect(job).toContain('actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e');
+      expect(job).toContain('client-id: ${{ vars.TENS_RELEASE_APP_CLIENT_ID }}');
+      expect(job).toContain('repositories: tens');
+      expect(job).toContain('owner: Mohan-Pednekar-Studio');
+      expect(job).toContain('permission-contents: write');
+      expect(job).toContain('permission-workflows: write');
+      expect(job).toContain('skip-token-revoke: false');
+      expect(job).toContain('Require successful App token mint');
+      expect(job.indexOf('Require successful App token mint')).toBeLessThan(job.indexOf('actions/checkout@'));
+      expect(job).toContain('token: ${{ steps.release-app.outputs.token }}');
+      expect(job).not.toContain('private-key:');
+      expect(job).not.toContain('GH_AUTOMATION_PAT');
+    }
+    expect(release).toContain('permission-pull-requests: write');
+    expect(tag).not.toContain('permission-pull-requests:');
+    expect(backfill).not.toContain('permission-pull-requests:');
+    expect(release).toContain('GH_TOKEN: ${{ steps.release-app.outputs.token }}');
+    expect(tag).toContain('GH_TOKEN: ${{ steps.release-app.outputs.token }}');
+    expect(backfill).toContain('GH_TOKEN: ${{ github.token }}');
+    expect(backfill).toContain('contents: write');
+    expect(workflow).not.toContain('secrets.GH_AUTOMATION_PAT');
+  });
+});

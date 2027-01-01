@@ -65,7 +65,7 @@ on:
         options: [testflight, submit, none]
         default: testflight
       ios_release_profile:
-        description: "production = signed Release Candidate, upload only; assign manually to Release Candidate"
+        description: "production = signed RC, upload only; external Tens RC assignment separately approved"
         type: choice
         options: [default, production]
         default: default
@@ -120,7 +120,7 @@ jobs:
       VITE_ADMOB_REWARDED_ID_ANDROID: ${{ vars.VITE_ADMOB_REWARDED_ID_ANDROID }}
       VITE_REVENUECAT_API_KEY_ANDROID: ${{ vars.VITE_REVENUECAT_API_KEY_ANDROID }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check required secrets
         env:
@@ -153,14 +153,14 @@ jobs:
 
       - name: Set up JDK 21
         if: env.PLAY_PROMOTE_FROM == 'none'
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle
 
       - name: Set up Ruby + fastlane
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: '3.3'
           bundler-cache: true
@@ -200,7 +200,7 @@ jobs:
           npx playwright install --with-deps chromium
           yarn store:assets
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: env.PLAY_PROMOTE_FROM == 'none'
         with:
           name: tens-android-store-release
@@ -239,7 +239,7 @@ jobs:
       attempt: ${{ steps.admit.outputs.attempt }}
     steps:
       - id: admit
-        uses: mohanpednekar/.github/actions/mac-admission@main
+        uses: mohanpednekar/.github/actions/mac-admission@9587ffd2899832e44c7748935378b3fcc6372eb5
         with:
           queue-id: ${{ inputs.queue_id }}
           expected-sha: ${{ inputs.expected_sha }}
@@ -261,7 +261,7 @@ jobs:
       actions: read
     steps:
       - name: Reuse exact successful Linux CI
-        uses: mohanpednekar/.github/actions/wait-for-workflows@main
+        uses: mohanpednekar/.github/actions/wait-for-workflows@e0c4fc35ceed086b4f6c1cb5ae137204a407df78
         with:
           workflows: ci.yml
           sha: ${{ inputs.expected_sha }}
@@ -272,7 +272,7 @@ jobs:
       # GitHub's active default setup uses a dynamic event and a custom run name.
       # Resolve its workflow name (CodeQL), never an earlier or skipped scan.
       - name: Reuse exact successful default CodeQL scan
-        uses: mohanpednekar/.github/actions/wait-for-workflows@main
+        uses: mohanpednekar/.github/actions/wait-for-workflows@e0c4fc35ceed086b4f6c1cb5ae137204a407df78
         with:
           workflows: CodeQL
           event: dynamic
@@ -321,10 +321,10 @@ jobs:
       number: ${{ steps.plan.outputs.number }}
       group: ${{ steps.plan.outputs.group }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Check cadence, exact main CI, and TestFlight group
@@ -340,11 +340,40 @@ jobs:
           TENS_TESTFLIGHT_EXTERNAL_GROUP: ${{ vars.TENS_TESTFLIGHT_EXTERNAL_GROUP }}
         run: node scripts/testflight-cadence.mjs preflight
 
+  dev-current:
+    needs: [admission, testflight-preflight]
+    if: >-
+      needs.admission.outputs.attempt == format('{0}', github.run_attempt) &&
+      inputs.internal_dev && needs.testflight-preflight.outputs.mode == 'upload'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      ship: ${{ steps.latest.outputs.ship }}
+    steps:
+      - name: Recheck automatic Dev grant before requesting the Mac
+        id: latest
+        uses: mohanpednekar/.github/actions/mac-dev-preflight@9587ffd2899832e44c7748935378b3fcc6372eb5
+        with:
+          queue-id: ${{ inputs.queue_id }}
+          expected-sha: ${{ inputs.expected_sha }}
+
+  dev-deferred:
+    needs: dev-current
+    if: needs.dev-current.outputs.ship == 'false'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: echo 'Automatic Dev deferred before Mac; no archive or receipt.'
+
   ios:
-    needs: [admission, exact-linux, testflight-preflight, candidate-native, candidate-swift]
+    needs: [admission, exact-linux, testflight-preflight, dev-current, candidate-native, candidate-swift]
     if: >-
       !cancelled() && needs.admission.outputs.attempt == format('{0}', github.run_attempt) && needs.admission.result == 'success' && (
-      (inputs.internal_dev && needs.testflight-preflight.outputs.lane == 'internal' && needs.testflight-preflight.outputs.mode == 'upload') ||
+      (inputs.internal_dev && needs.testflight-preflight.outputs.lane == 'internal' && needs.testflight-preflight.outputs.mode == 'upload' &&
+       needs.dev-current.result == 'success' && needs.dev-current.outputs.ship == 'true') ||
       (!inputs.internal_dev && inputs.ios_action == 'submit' && inputs.ios_release_profile != 'production') ||
       (!inputs.internal_dev && inputs.ios_action == 'testflight' && needs.candidate-native.result == 'success' && needs.candidate-swift.result == 'success'))
     permissions:
@@ -352,6 +381,7 @@ jobs:
     outputs:
       version: ${{ steps.testflight_upload.outputs.version }}
       number: ${{ steps.testflight_upload.outputs.build_number }}
+      source-sha: ${{ steps.testflight_upload.outputs.source_sha }}
     # Pin the Xcode major instead of inheriting the default macOS image's older SDK.
     runs-on: xcode-27
     environment: store-release
@@ -359,7 +389,7 @@ jobs:
     # default when no build exists (deliver's build watcher has no timeout of its own).
     timeout-minutes: 90
     env:
-      TENS_RELEASE_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_release_profile == 'production' && 'production' || '' }}
+      TENS_RELEASE_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_release_profile == 'production' && 'production' || (needs.testflight-preflight.outputs.lane != 'internal' && 'beta' || '') }}
       TENS_RC_APP_STORE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_release_profile == 'production' && inputs.ios_app_store_version || '' }}
       IOS_ACTION: ${{ inputs.ios_action == 'submit' && 'submit' || 'testflight' }}
       TESTFLIGHT_INTERNAL_ONLY: ${{ needs.testflight-preflight.outputs.lane == 'internal' }}
@@ -374,10 +404,20 @@ jobs:
       VITE_ADMOB_REWARDED_ID_IOS: ${{ vars.VITE_ADMOB_REWARDED_ID_IOS }}
       VITE_REVENUECAT_API_KEY_IOS: ${{ vars.VITE_REVENUECAT_API_KEY_IOS }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.testflight-preflight.outputs.sha || github.sha }}
           persist-credentials: false
+
+      - name: Verify exact admitted archive source
+        env:
+          EXPECTED_ARCHIVE_SHA: ${{ needs.testflight-preflight.outputs.sha || github.sha }}
+          ADMITTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_ARCHIVE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$EXPECTED_ARCHIVE_SHA" = "$ADMITTED_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_ARCHIVE_SHA"
 
       - name: Guard the private Release Candidate upload
         if: env.TENS_RELEASE_PROFILE == 'production'
@@ -398,7 +438,7 @@ jobs:
           fi
           node scripts/bump-version.mjs --validate-app-store-date-version="$TENS_RC_APP_STORE_VERSION"
           node scripts/store-release-notes.mjs --testflight "$version" production >/dev/null
-          echo "Release Candidate: assign the uploaded build only to the private Release Candidate group." >> "$GITHUB_STEP_SUMMARY"
+          echo "Release Candidate: upload only. With separate external-testing approval, assign this exact build to private external Tens RC; obtain any required Beta App Review. Never assign Tens Public or the legacy internal group." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check required secrets
         env:
@@ -435,7 +475,7 @@ jobs:
         run: node scripts/testflight-cadence.mjs check-window
 
       - name: Set up Ruby + fastlane
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: '3.3'
           bundler-cache: true
@@ -533,6 +573,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TESTFLIGHT_NUMBER_FLOOR: ${{ steps.number_floor.outputs.number }}
+          EXPECTED_ARCHIVE_SHA: ${{ needs.testflight-preflight.outputs.sha || github.sha }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -543,7 +584,11 @@ jobs:
           # External and production builds never embed it, so they never receive (or check) the watch profile.
           IOS_WATCH_APP_STORE_PROFILE_BASE64: ${{ env.TENS_RELEASE_PROFILE != 'production' && env.TESTFLIGHT_INTERNAL_ONLY == 'true' && secrets.IOS_WATCH_APP_STORE_PROFILE_BASE64 || '' }}
         run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_ARCHIVE_SHA"
           bash scripts/with-ios-store-signing.sh bundle exec fastlane ios beta internal_only:"$TESTFLIGHT_INTERNAL_ONLY"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_ARCHIVE_SHA"
+          echo "source_sha=$EXPECTED_ARCHIVE_SHA" >> "$GITHUB_OUTPUT"
           if [ "$TENS_RELEASE_PROFILE" = production ]; then
             mkdir -p build/ios
             node scripts/production-candidate-receipt.mjs
@@ -567,7 +612,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: bundle exec fastlane ios submit metadata:"$UPLOAD_LISTING"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: tens-ios-store-release
@@ -593,17 +638,29 @@ jobs:
       TESTFLIGHT_CADENCE_SHA: ${{ needs.testflight-preflight.outputs.sha }}
       TESTFLIGHT_VERSION: ${{ needs.testflight-preflight.outputs.version || needs.ios.outputs.version }}
       TESTFLIGHT_BUILD: ${{ needs.testflight-preflight.outputs.number || needs.ios.outputs.number }}
+      ARCHIVE_SOURCE_SHA: ${{ needs.ios.outputs.source-sha }}
+      CADENCE_MODE: ${{ needs.testflight-preflight.outputs.mode }}
       TENS_TESTFLIGHT_EXTERNAL_GROUP: ${{ needs.testflight-preflight.outputs.group }}
       TENS_TESTFLIGHT_NOTIFY_EXTERNAL: ${{ vars.TENS_TESTFLIGHT_NOTIFY_EXTERNAL }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.testflight-preflight.outputs.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - name: Verify exact uploaded or recovered source before distribution
+        run: |
+          set -euo pipefail
+          [[ "$TESTFLIGHT_CADENCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$TESTFLIGHT_CADENCE_SHA"
+          if [ "$CADENCE_MODE" = upload ]; then
+            test "$ARCHIVE_SOURCE_SHA" = "$TESTFLIGHT_CADENCE_SHA"
+          else
+            test "$CADENCE_MODE" = distribute
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: '3.3'
           bundler-cache: true
@@ -627,7 +684,7 @@ jobs:
         run: |
           jq -n --arg repo "$GITHUB_REPOSITORY" --arg sha "$TESTFLIGHT_CADENCE_SHA" --arg version "$TESTFLIGHT_VERSION" --arg build "$TESTFLIGHT_BUILD" --arg run_id "$GITHUB_RUN_ID" '{repo:$repo,sha:$sha,version:$version,build:$build,run_id:$run_id}' > dev-receipt.json
       - name: Publish immutable Dev build receipt
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dev-receipt
           path: dev-receipt.json

@@ -58,7 +58,7 @@ export const getGuidePresentation = (state, guide) => {
   }
   if (guide?.id === 'byteFoundry' && isGuideSeen(state, OPENING_GUIDE_ID)) {
     // In the prologue the player already saw Compile's effect. Keep only the new upgrade help.
-    const upgrades = step('Upgrade the Data Stream', 'Upgrade Capacity stores more bits. Upgrade Bitrate makes them arrive faster. Either upgrade draws bits from the Data Stream until its bar fills; there’s no up-front payment.', '⚡')
+    const upgrades = step('Upgrade the Data Stream', 'Upgrade Capacity stores more bits. Upgrade Bitrate makes them arrive faster. Either upgrade takes your stored bits at once, then new ones until its bar fills.', '📶')
     return { ...guide, steps: [openingFinale, upgrades] }
   }
   return guide
@@ -78,19 +78,21 @@ export const GUIDE_DEFINITIONS = [
   opening,
   openingPrelude,
   {
-    id: 'byteFoundry', milestone: 'First Compile', previewOnly: true, presentation: 'full', introducedIn: '0.9.0', updatedIn: '0.47.0',
+    id: 'byteFoundry', milestone: 'First Compile', previewOnly: true, presentation: 'full', introducedIn: '0.9.0', updatedIn: '0.72.0',
+    whatsNew: { '0.72.0': 'Every Capacity upgrade is now ×10 and costs the Capacity you had, and sizes read in KB and MB. In your first Factory run, Kilobytes make ×10 and Capacity waits for Bitrate.' },
     page: 'foundry', manualSection: 'byte foundry section', priority: 100,
     trigger: byteCreated,
     steps: [
       step('Byte Foundry', `Compile turns your first ${INTRO_BYTE_COMBINE_COST} Bits into a generator. It fills the Data Stream on its own.`, '🔥'),
-      step('Upgrade the Data Stream', 'Tap Upgrade Capacity to store more, or Upgrade Bitrate to fill faster. You don’t pay up front: the upgrade draws bits from the Data Stream until the bar fills. After Compile, the generator fills the stream automatically.', '⚡'),
+      step('Upgrade the Data Stream', 'Tap Upgrade Capacity to hold more bits, or Upgrade Bitrate to get them faster. The upgrade takes your stored bits at once, then new ones until its bar fills. After Compile, the generator fills the stream automatically.', '📶'),
     ],
   },
   {
-    id: 'storage', introducedIn: '0.11.0', updatedIn: '0.45.0',
+    id: 'storage', introducedIn: '0.11.0', updatedIn: '0.72.0',
+    whatsNew: { '0.72.0': 'Your first disk now installs free with one tap.' },
     page: 'foundry', manualSection: 'storage section', priority: 90,
     steps: [
-      step('Storage & Disks', 'Your Data Stream can now feed a Storage Pool. Tap Provision Disk to build your first 1 KB disk.', '💾'),
+      step('Storage & Disks', 'Your Data Stream can now feed a Storage Pool, which builds disks. Tap Install 1 KB disk: the first one is free.', '💾'),
       step('Move data sooner', 'Ping a pool to boost its transfers. Tap an empty disk to prioritize filling it with available data.', '⚡'),
     ],
   },
@@ -234,7 +236,7 @@ export const GUIDE_DEFINITIONS = [
     id: 'sleep', introducedIn: '0.9.1', updatedIn: '0.68.0',
     page: 'perks', manualSection: 'sleep mode section', priority: 65,
     trigger: firstPurge,
-    steps: [step('Sleep mode', `While you’re away, the game catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Upgrade the cap in Firmware to catch up for longer. Sleep achievements count real time away, regardless of the cap.`, '💤')],
+    steps: [step('Sleep mode', `While you’re away, the game initially catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Achievements can improve this. Upgrade the cap in Firmware to catch up for longer. Sleep achievements count real time away, regardless of the cap.`, '💤')],
   },
   {
     id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.59.0', whatsNew: { '0.59.0': 'Kilo-what? now raises every tier’s per-level multiplier from ×1 to ×1.1, and all ten Level power achievements take it to ×1.6.', '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements now reward you: longer-lasting, stronger Pings. A few joke achievements moved to the secret Dark web.' },
@@ -252,7 +254,7 @@ export const GUIDE_DEFINITIONS = [
     whatsNew: { '0.56.0': 'Ad-free players can claim full-speed Sleep mode with one tap and no video. If you don’t tap, you keep 50%.' },
     page: 'settings', manualSection: 'sleep mode section', priority: 40,
     trigger: byteCreated, legacyDeviceScoped: true, availability: 'rewardedAds',
-    steps: [step('Rewarded video', 'When offered on the Sleep mode notice, a video (or one tap, if you’re ad-free) raises that return’s offline progress to full speed. Leave it and you keep 50%.', '▶')],
+    steps: [step('Rewarded video', 'When offered on the Sleep mode notice, a video (or one tap, if you’re ad-free) raises that return’s offline progress to full speed. Leave it and you keep your normal Sleep mode progress.', '▶')],
   },
   {
     id: 'store', introducedIn: '0.29.0', updatedIn: '0.46.0',

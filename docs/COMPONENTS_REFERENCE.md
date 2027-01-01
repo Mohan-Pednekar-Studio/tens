@@ -7,19 +7,9 @@ state each is currently in.
 
 ## `AppNav/index.jsx`
 
-Compact layout uses a fixed five-group navigation bar. Tapping the same tab again cycles its available screens. Android styles the shared bar for its platform; iOS uses a UIKit tab bar backed by the same groups and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
+Compact layout uses five fixed gameplay groups: **Systems** (Foundry → Power → Factory → Compute → Hyperscale), **Firmware**, **Challenges** (Factory Challenges and solo Sprints), **Progress**, and **Arena** (competitive Min It). Tapping the same group cycles its unlocked screens; reopening a group remembers the last eligible screen. Android and web use their accessible shared bar; compact iOS game groups automatically use the native UIKit bar with the same registry. Arena uses a separate pill in HTML and wide navigation. On iOS 27+ Liquid Glass uses genuine UIKit UITab identifiers and prominentTabIdentifier for competitive Arena only; iOS 26 uses ordinary native tab selection. Locked Arena is never installed, and solo Sprints remains within Challenges.
 
-Expanded rail destinations in progression order: **Foundry** (`open byte foundry`) →
-**Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →
-**Compute** (`open compute`, page id `'compute'`, once `isComputeFlopsPageRevealed`) →
-**Factory** (`open byte factory`, page id `'game'`, only once `mainGameUnlocked`) → **Firmware**
-(`open upgrades`, once revealed) → **Challenges** (`open challenges`, after the first Purge) →
-**Arena** (`open arena`, page id `'arena'`, once `isDailyChallengesAvailable`) →
-**Progress** (`open progress`) → **Stats** (`open stats`) → **Manual** (`open manual`) →
-**Settings** (`open settings`). These four destinations are always available. **Dev Mode** is appended
-in dev builds and hidden in Sandbox. Storage is
-**not** a top-level item — it lives under Foundry as continuous Data Stream + Disk sections on the
-same screen.
+The expanded rail opens direct destinations: Foundry (`open byte foundry`), Power (`open power`), Factory (`open byte factory`), Compute (`open compute`), Hyperscale, Firmware (`open upgrades`), Factory Challenges (`open challenges`), Sprints (`open sprints`, stable page ID `'arena'`), Progress, Stats, Arena (`open Min It`, stable page ID `'minute'`). Competitive Arena is available in enabled builds after the universal free first Ping, independent of campaign progression; all other progression gates remain unchanged. Settings and Manual have direct utility controls in each compact title row (`PageHeader` via `PageUtilityContext`) and in the fixed rail footer (`UtilityNav`); Dev Mode is internal-only and unavailable inside Sandbox (compact: beside the gear on Settings and Dev Mode only). Storage remains within Foundry, not a separate page.
 Active item uses `aria-current="page"` plus accent/surface styling from theme tokens. Exports
 `APP_NAV_BOTTOM_PAD` so `App.jsx`'s `PageShell` can reserve the same clearance the fixed bar
 occupies (including `env(safe-area-inset-bottom)`). Takes `{ currentPage, onNavigate,
@@ -28,6 +18,8 @@ showTiers, showBoosters, showComputeFlops, showPerks, showChallenges, showDev, a
 ## iPad pane controls
 
 Gameplay on iPad omits the in-pane Pin, Unpin, Swap, Close and resize controls, and the rail does not pin pages via gestures. Split panes keep saved pairings and a non-interactive visual seam. Older per-page Close choices are ignored on iPad, not overwritten; use Settings to choose Single instead. Settings layout modes are unchanged; on iPad, Settings opens as its own single screen instead of the utility sheet (see `SidePanel` below). iPad detection controls presentation only; responsive breakpoints remain size-based.
+
+Internal Alpha only: one contextual action accessory from `game/navAccessory.js`, above the compact HTML fallback bar or at the bottom of the wide rail. It prefers active Factory challenge/Sprint (directly resumes the existing run), active Power Boost, near manual Purge, ready manual Scale Up and meaningful Overclock, active disk build/funding or Data Stream upgrade, then a ready pool flush. It omits visible/locked destinations, blocked overlays, and competitive rounds. Existing automatic Sprint rewards are not manually claimable. No gameplay mutation, purchases, or save fields; route and save epoch revalidate taps. The ordinary layout measures the full bar; Supported iOS Liquid Glass uses the native `UITabAccessory` and measured native content frame; wide, utility and unavailable-bridge HTML navigation retain their compact game-owned button. No access on public Beta or production until explicitly promoted.
 
 ## `SidePanel/index.jsx`
 
@@ -63,7 +55,7 @@ component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual), 
 
 ## `PageHeader/index.jsx`
 
-The one page-header structure (Challenges' layout). `PageHeader({ title, icon, hidden, children })`: centered
+The one page-header structure (Challenges' layout). `PageHeader({ title, icon, hidden, children, iconAction, help })`. Under `PageUtilityContext` (`{ currentPage, onNavigate, showDev }`, compact layouts) the title row holds the gear at its start and one "?" at its end — the screen's help, whose popover has Open Manual, else the Manual button — and `hidden` is ignored. (`help`: `[term, explanation]` pairs; renders a "?" button named "How it works" in the header's top-right corner, also when the title is hidden, opening the list in `SpeedDetailsPopover`; the Byte Foundry and Byte Factory use it. The pairs come from `getPageHelp(page, state)` in `game/missions.js`; under a shared group header `App` passes them to `NavGroupTabs`, whose header draws the "?" in place of the nested page): centered
 `font.display` 1.5rem h1 (`PageTitle`), children below (use `PageSubtitle` for a muted line); `hidden` keeps
 the h1 screen-reader-only when a bar owns the top in an ungrouped layout. A standalone compact view keeps its heading visible so a status bar cannot hide the current screen name. Inside `NestedPageContext` (Progress) the
 title renders as an SR-only h2 so it never repeats the parent's. `PageTabs({ label, tabs, value, onChange,
@@ -97,7 +89,7 @@ wraparound, and arrow keys move over the visible tabs only. When
 Achievements is disabled, Progress opens Milestones without a tablist. The Dark web pane is violet
 edge to edge; when it is primary, the shared navigation also takes its palette. The dotted frame
 continues to surround the achievements, earned fictional reward lines wrap in place, and companion panes retain the normal theme. On iPhone
-the tab bar stays native Liquid Glass and switches its selection tint to violet only in Dark web.
+compact native game navigation is automatic on supported iOS, switching its selected tint to violet only in Dark web; wide, utility and unavailable-bridge surfaces keep their accessible HTML controls.
 
 ## `ManualGameFeedback`
 
@@ -206,9 +198,9 @@ and reveal, when opened, their three `DiskArrayRow`s followed by that pool's own
 block (`bare`, `tierIndex={poolIndex}`) — each pool's Lake lives inside that pool's own card,
 directly below its disks, not in a separate panel after all the pool cards.
 
-**`LeadIcon`** (`components/LeadIcon/index.js`) — styled `span`, always `aria-hidden`, wrapping a line's leading emoji in a fixed 1rem box (0.75rem glyph, 0.25rem right margin). Every leading icon on a Foundry tile (Data Stream / pool / Data Lake / Upgrading title, the 📦/⚡ second line, the lake's 🏷️ cost) uses it so the text after the icon starts at the same x on both lines. Put it inside the first text span of a flex title so the container's `gap` doesn't add to its spacing.
+**`LeadIcon`** (`components/LeadIcon/index.js`) — styled `span`, always `aria-hidden`, wrapping a line's leading emoji in a fixed 1rem box (0.75rem glyph, 0.25rem right margin). Every leading icon on a Foundry tile (Data Stream / pool / Data Lake / Upgrading title, the 🌊/📶 second line, the lake's 🏷️ cost) uses it so the text after the icon starts at the same x on both lines. Put it inside the first text span of a flex title so the container's `gap` doesn't add to its spacing.
 
-**`SpeedDetailsPopover`** (`components/SpeedDetailsPopover/index.jsx`) — `{ anchorRef, id, onClose, title, rows: [{ label, value }], note? }`. Rendered by the caller only while open; portals a `role="dialog"` panel to `<body>`, fixed just below the anchor and right-aligned to it (right edge clamped 8px from the viewport; flips above the anchor when it would overflow the bottom, else clamps to the viewport; re-measured every render). Opening moves focus to the panel (`preventScroll`); closing returns focus to the anchor if focus was inside. It calls `onClose` on a pointer press outside both the panel and the anchor (the anchor's own click toggles), any wheel, touch-move or scroll whose target is outside the panel (including over the anchor), Escape, or a window resize. Clicks inside stop propagation so they never reach the anchor's React ancestors.
+**`SpeedDetailsPopover`** (`components/SpeedDetailsPopover/index.jsx`) — `{ anchorRef, id, onClose, title, rows: [{ label, value }], note?, children? }` (`children` replaces the rows). Rendered by the caller only while open; portals a `role="dialog"` panel to `<body>`, fixed just below the anchor and right-aligned to it (right edge clamped 8px from the viewport; flips above the anchor when it would overflow the bottom, else clamps to the viewport; re-measured every render). Opening moves focus to the panel (`preventScroll`); closing returns focus to the anchor if focus was inside. It calls `onClose` on a pointer press outside both the panel and the anchor (the anchor's own click toggles), any wheel, touch-move or scroll whose target is outside the panel (including over the anchor), Escape, or a window resize. Clicks inside stop propagation so they never reach the anchor's React ancestors.
 
 `DataLakePanel` (`bare tierIndex={poolIndex}`; optional `section="header"`/`"body"` splits the title+stats rows from the fill tile/squares, a collapsed pool card renders `header` — its big centered text is the next Booster's affordability — `getDataLakeBoosterProgressPercent`, e.g. "87%" — above a thin `ThinProgressBar` of that same percentage, reused by ByteFoundryPage's running-upgrade tile; the real lake balance shows only in the expanded header, whose header also keeps its thin bar (#1142) and whose body renders the filled 1-unit buffer pill, an in-flight transfer caption + thin bar, and ×1/×10/×100/×1000 disk squares in the pool's fixed unit) renders one lake as a single self-contained block —
 not a labelled table row: a header row pairing the lake's title ("`<symbol>` Lake", e.g. "KB Lake" —
@@ -361,20 +353,16 @@ mechanically regardless of which page renders it (`tickGame` runs `tickIntroProd
 generator's passive production and auto-transfers up while the game was away), but the notice itself
 used to only ever render inside `MainPage` — a player landing on (or still gated to)
 `ByteFoundryPage` after being away got no acknowledgment of it. Takes `{ offlineProgress,
-dismissOfflineProgress, claimOfflineAdReward, capRaisable = false, monetization = getMonetizationService() }` (`capRaisable` = `isSleepModeCapRaisable(state)`: only then does the capped hint add "Raise the cap in Upgrades → Prestige"; Escape or the backdrop declines, keeping 50%; the first
+dismissOfflineProgress, claimOfflineAdReward, capRaisable = false, monetization = getMonetizationService() }` (`capRaisable` = `isSleepModeCapRaisable(state)`: only then does the capped hint add "Raise the cap in Upgrades → Prestige"; Escape or the backdrop declines, keeping credited progress; the first
 three are `useIncrementalGame()` fields; when the summary isn't `rewardClaimed`,
 `getOfflineRewardBonusSeconds` > 0, and either `monetization.adsAvailable` (and `adsBlockedByConsent()` hasn't said UMP refuses ads, nor confirmed it after a `consent_unavailable` result — a failed lookup shows the retryable "No video" message instead) or the player is ad-free
-(`removeAds`/`adFree` entitlement, followed live via `subscribeEntitlements`), the 100% offer **replaces**
-the close button: one full-width primary button — "▶ Watch a video for 100% speed", or "⚡ Claim 100% speed"
-with no video for ad-free players — naming the extra progress ("+1h 0m more progress · or keep 50%") and
-carrying the countdown fill, so letting it run out keeps 50%; a ghost "Remove ads" purchase sits under it
-while `getRemoveAdsOffer()` is `'available'`; a `busy`/`load_failed`/`failed_to_show`/`ads_unavailable` result adds a one-line status, a skip stays silent; the countdown pauses while a video or purchase runs) as props and renders
+(`removeAds`/`adFree` entitlement, followed live via `subscribeEntitlements`), the 100% offer is optional alongside an explicit free Continue action at the credited speed:
+a primary video or ad-free claim shows the missing progress and countdown, with no purchase prompt.
+Failed videos give a one-line retryable status; skips stay silent; the countdown pauses during video playback) as props and renders
 `null` when `offlineProgress` is `null` — which includes a short absence at or below
 `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS` (10 minutes): progress still applies (at 100% speed),
 but `game/gameSession.js`'s `computeOfflineCatchUp` deliberately withholds the summary object so this
-notice never renders for it (see `docs/ECONOMY_REFERENCE.md`'s "Offline progress" section) — the "at
-50% speed" wording below is therefore always accurate whenever the notice does render, since that only
-happens once the reduced-speed path is the one that ran. `offlineProgress` is not a one-shot value — a mid-session
+notice never renders for it (see `docs/ECONOMY_REFERENCE.md`'s "Offline progress" section) — the displayed speed comes from the actual captured progress receipt. `offlineProgress` is not a one-shot value — a mid-session
 gap detection can produce a fresh object any number of times in one mount — so the countdown/fade/
 auto-dismiss state (`OFFLINE_NOTICE_AUTO_DISMISS_MS` = 10s, `OFFLINE_NOTICE_FADE_MS` = 400ms,
 `OFFLINE_NOTICE_PROGRESS_INTERVAL_MS` = 100ms) is (re)armed by an effect keyed on the

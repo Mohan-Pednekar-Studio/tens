@@ -1,7 +1,7 @@
 import { getAvailableFactoryChallengeIds } from './challengeUi.js'
-import { createInitialGameState, getMaxOfflineSeconds, getOfflineEffectiveSeconds, applyOfflineProgress, recordSleepAbsence, applyLoginAutoBoost, AUTOBUYER_UNIT_BATCH, latchComputeFlopsPageUnlocked } from './engine.js'
+import { createInitialGameState, getOfflineProgressPlan, applyOfflineProgress, recordSleepAbsence, applyLoginAutoBoost, AUTOBUYER_UNIT_BATCH, latchComputeFlopsPageUnlocked } from './engine.js'
 import { isAnyTrialAutoPauseOn, syncDailyViewing } from './dailyChallenges'
-import { OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS } from './layers'
+import { SPRINTS_ENABLED } from 'services/config'
 import { discardIncompatibleActiveSaveIfNeeded, loadBuyUnitPreference, loadGameState, loadLastSaveTimestamp, loadSavesMeta, takeSleepBegan } from './storage'
 
 // React-free session logic (initial load, offline catch-up, Sandbox catch-up) used by useIncrementalGame.
@@ -35,22 +35,28 @@ export const BACKGROUND_TICK_GAP_THRESHOLD_SECONDS = 2
 // back null for a gap at or below OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS — that short an
 // absence is simulated at full speed, "as if the screen was always on," so there's nothing to
 // notify the player about.
+// Public core-only builds preserve previously earned bonuses and all saved
+// Sprint records without ticking or reconciling hidden runs and pending rewards.
+export const syncEnabledSprintViewing = (...args) => SPRINTS_ENABLED ? syncDailyViewing(...args) : state => state
+
 export const catchUpTrials = (nowMs, viewedFormatId = null) => state => {
+  if (!SPRINTS_ENABLED) return state
   const away = syncDailyViewing(null, nowMs, { fromLastTick: true })(state)
   return viewedFormatId && isAnyTrialAutoPauseOn(state) ? syncDailyViewing(viewedFormatId, nowMs)(away) : away
 }
 
-export const prepareLoadedTrialClock = state => isAnyTrialAutoPauseOn(state) ? catchUpTrials(Date.now())(state) : state
+export const prepareLoadedTrialClock = state => SPRINTS_ENABLED && isAnyTrialAutoPauseOn(state) ? catchUpTrials(Date.now())(state) : state
 
 export const computeOfflineCatchUp = (elapsedRealSeconds, state, autobuyerBatch = BUY_QUANTITY) => {
-  const effectiveSeconds = elapsedRealSeconds > 0 ? getOfflineEffectiveSeconds(elapsedRealSeconds, getMaxOfflineSeconds(state)) : 0
-  if (effectiveSeconds <= 0) return null
+  if (!(elapsedRealSeconds > 0)) return null
+  const plan = getOfflineProgressPlan(elapsedRealSeconds, state)
+  if (plan.effectiveSeconds <= 0) return null
 
   return {
     // Refresh the Trial streak/Checkpoint snapshot first so the away time runs at the current speed bonus, not the saved one.
-    state: applyOfflineProgress(elapsedRealSeconds, autobuyerBatch)(catchUpTrials(Date.now())(state)),
-    offlineProgress: elapsedRealSeconds > OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS
-      ? { elapsedRealSeconds, effectiveSeconds, capSeconds: getMaxOfflineSeconds(state) }
+    state: applyOfflineProgress(elapsedRealSeconds, autobuyerBatch, plan)(catchUpTrials(Date.now())(state)),
+    offlineProgress: elapsedRealSeconds > plan.fullSpeedThresholdSeconds
+      ? plan
       : null,
   }
 }

@@ -10,11 +10,28 @@ private struct NavigationSnapshot: Decodable {
         let active: Bool
         let attention: String
         let attentionWeight: Int?
-        let viewID: String?
         let canCycle: Bool?
+        let prominent: Bool?
+        let glyph: String?
+
+        // Only the existing Classic icon for this destination may cross the
+        // bridge. Old bundles, unknown values and mismatches use the SF symbol.
+        var approvedGlyph: String? {
+            guard let glyph, glyph.utf8.count <= 8 else { return nil }
+            switch (id, glyph) {
+            case ("game", "🏭"), ("perks", "🔧"), ("challenges", "🏁"), ("progress", "🏅"),
+                 ("minute", "🏟️"),
+                 ("foundry", "🔥"), ("boosters", "⚡"), ("compute", "🖥"), ("compute", "🖥️"),
+                 ("hyperscale", "☁"), ("stats", "📊"):
+                return glyph
+            case ("arena", "🏟️"): return prominent == true ? glyph : nil
+            case ("arena", "🏆"): return prominent == true ? nil : glyph
+            default: return nil
+            }
+        }
 
         var symbol: String {
-            switch (active ? viewID : nil) ?? id {
+            switch id {
             case "foundry": return "flame"
             case "boosters": return "bolt"
             case "compute": return "desktopcomputer"
@@ -27,8 +44,9 @@ private struct NavigationSnapshot: Decodable {
             case "info": return "book"
             case "dev": return "testtube.2"
             case "game": return "building.2"
-            case "arena": return "trophy"
+            case "arena": return "sportscourt"
             case "progress": return "medal"
+            case "minute": return "sportscourt"
             case "settings": return "gearshape"
             default: return "square"
             }
@@ -37,6 +55,15 @@ private struct NavigationSnapshot: Decodable {
         var showsCycle: Bool { active && canCycle == true }
     }
 
+    struct Accessory: Decodable {
+        let id: String
+        let label: String
+        let detail: String
+        let symbol: String
+        let progress: Double
+    }
+
+    let accessory: Accessory?
     let dark: Bool
     let darkWeb: Bool?
     let items: [Item]
@@ -58,69 +85,198 @@ private struct NavigationSnapshot: Decodable {
 /// including the area behind the floating bar and the space around its edges.
 private final class TabBarOverlay: UIView {
     weak var bar: UITabBar?
+    weak var accessoryView: UIView?
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard let bar, !isHidden,
-              bar.bounds.insetBy(dx: -4, dy: -4).contains(convert(point, to: bar))
-        else { return nil }
+        guard !isHidden else { return nil }
+        if let accessoryView, !accessoryView.isHidden, accessoryView.window != nil,
+           accessoryView.bounds.contains(convert(point, to: accessoryView)) {
+            return accessoryView.hitTest(convert(point, to: accessoryView), with: event)
+        }
+        guard let bar, bar.bounds.insetBy(dx: -4, dy: -4).contains(convert(point, to: bar)) else { return nil }
         return super.hitTest(point, with: event)
     }
 }
 
-private final class GameTabBarController: UITabBarController, UITabBarControllerDelegate {
+/// UIKit owns the glass, its placement and the tab bar. Only the content of
+/// this measured native accessory is game-owned.
+private final class GameAccessoryButton: UIButton {
+    private let glyph = UIImageView()
+    private let nameLabel = UILabel()
+    private let detailLabel = UILabel()
+    private let progressBar = UIProgressView(progressViewStyle: .default)
+    private var currentID: String?
+    var onSelect: ((String) -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        glyph.contentMode = .scaleAspectFit
+        nameLabel.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15, weight: .semibold), maximumPointSize: 20)
+        nameLabel.adjustsFontForContentSizeCategory = true
+        nameLabel.lineBreakMode = .byTruncatingTail
+        detailLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        detailLabel.textColor = .secondaryLabel
+        detailLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let row = UIStackView(arrangedSubviews: [glyph, nameLabel, detailLabel])
+        row.alignment = .center
+        row.spacing = 8
+        let stack = UIStackView(arrangedSubviews: [row, progressBar])
+        stack.isUserInteractionEnabled = false
+        stack.axis = .vertical
+        stack.spacing = 3
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            glyph.widthAnchor.constraint(equalToConstant: 20),
+            glyph.heightAnchor.constraint(equalToConstant: 20),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+            progressBar.heightAnchor.constraint(equalToConstant: 3)
+        ])
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        addTarget(self, action: #selector(activate), for: .touchUpInside)
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: 44)
+    }
+
+    func apply(_ state: NavigationSnapshot.Accessory, tint: UIColor) {
+        currentID = state.id
+        accessibilityLabel = state.label
+        accessibilityValue = state.detail
+        accessibilityHint = "Open related gameplay"
+        glyph.image = UIImage(systemName: state.symbol) ?? UIImage(systemName: "circle")
+        glyph.tintColor = tint
+        nameLabel.text = state.label
+        nameLabel.textColor = .label
+        detailLabel.text = state.detail
+        progressBar.progressTintColor = tint
+        progressBar.setProgress(Float(min(1, max(0, state.progress))), animated: false)
+    }
+
+    @objc private func activate() {
+        guard let currentID else { return }
+        onSelect?("accessory:" + currentID)
+    }
+}
+
+private class GameTabBarController: UITabBarController, UITabBarControllerDelegate {
     var onSelect: ((String) -> Void)?
     var onLayout: (() -> Void)?
+    private var acceptedIconSnapshot: NavigationSnapshot?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        registerForTraitChanges([UITraitAccessibilityContrast.self]) { (self: Self, previousTraitCollection: UITraitCollection) in
+            guard previousTraitCollection.accessibilityContrast != self.traitCollection.accessibilityContrast else { return }
+            self.refreshContrastIcons()
+        }
+    }
+
+    // The bridge calls this only after accepting and measuring a real native
+    // bar. Recheck once on acceptance in case traits changed during rendering.
+    func acceptIconSnapshot(_ snapshot: NavigationSnapshot) {
+        acceptedIconSnapshot = snapshot
+        refreshContrastIcons()
+    }
+
+    func clearIconSnapshot() { acceptedIconSnapshot = nil }
+
+    private func refreshContrastIcons() {
+        guard !applyingSnapshot, let snapshot = acceptedIconSnapshot, isViewLoaded,
+              let overlay = view.superview as? TabBarOverlay, !overlay.isHidden, !view.isHidden,
+              let window = view.window, tabBar.window === window, !tabBar.isHidden,
+              tabIDs == snapshot.items.map(\.id) else { return }
+        applyingSnapshot = true
+        defer { applyingSnapshot = false }
+        // Only existing images are refreshed; never reapply navigation, emit
+        // selection, change the accessory, measure or show the native bar.
+        refreshInstalledIcons(snapshot, tintRGB: snapshot.selectedTintRGB)
+    }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         onLayout?()
     }
-    private var tabIDs: [String] = []
-    private struct IconState: Equatable {
+    private(set) var accessoryButton: GameAccessoryButton?
+    fileprivate var tabIDs: [String] = []
+    fileprivate var applyingSnapshot = false
+    fileprivate struct IconState: Equatable {
         let symbol: String
+        let glyph: String?
         let weight: Int
         let important: Bool
         let dark: Bool
         let tintRGB: UInt32?
-        // Part of the key so a change to Increase Contrast redraws dotted glyphs on the next snapshot.
+        // Contrast-dependent artwork also refreshes through the native trait observer.
         let highContrast: Bool
     }
 
-    private var appliedIcons: [String: IconState] = [:]
+    fileprivate var appliedIcons: [String: IconState] = [:]
 
-    // UIKit badges have a system-set size. Draw the bounded dot alongside an
-    // SF Symbol instead, without replacing the system tab bar or its controls.
-    private func icon(_ state: IconState, tint: UIColor) -> UIImage? {
-        let configuration = UIImage.SymbolConfiguration(pointSize: 20, weight: .regular)
-        guard let symbol = UIImage(systemName: state.symbol, withConfiguration: configuration) ??
-            UIImage(systemName: "square", withConfiguration: configuration) else { return nil }
-        let diameter = CGFloat(state.important ? min(12, 8 + 2 * state.weight) : 2 + 2 * state.weight)
-        let glyph = symbol.withTintColor(tint, renderingMode: .alwaysOriginal)
+    // UIKit owns selection and layout. Rasterize only the existing game
+    // icon, preserving the emoji's own colours rather than tinting a template.
+    private func emojiImage(_ glyph: String) -> UIImage? {
+        // Using the actual colour-emoji font is intentional; a missing font
+        // or invalid dimensions must leave the standard SF Symbol available.
+        guard let font = UIFont(name: "AppleColorEmoji", size: 19) else { return nil }
+        let text = glyph as NSString
+        let attributes: [NSAttributedString.Key: Any] = [.font: font]
+        let size = text.size(withAttributes: attributes)
+        guard size.width.isFinite, size.height.isFinite,
+              size.width > 0, size.width <= 24, size.height > 0, size.height <= 25 else { return nil }
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            text.draw(at: .zero, withAttributes: attributes)
+        }.withRenderingMode(.alwaysOriginal)
+    }
+
+    // Keep the existing bounded dot, size and knockout; never replace the
+    // system tab bar, its selection effects or its actual tap targets.
+    private func icon(_ state: IconState, glyph: UIImage) -> UIImage {
         let canvas = CGSize(width: 28, height: 25)
         let traits = UITraitCollection(userInterfaceStyle: state.dark ? .dark : .light)
-        let dot = (state.important ? UIColor.systemOrange : UIColor.systemGreen).resolvedColor(with: traits)
         let rendered = UIGraphicsImageRenderer(size: canvas).image { _ in
-            glyph.draw(at: CGPoint(x: 12.0 - glyph.size.width / 2, y: (canvas.height - glyph.size.height) / 2))
-            let rect = CGRect(x: 22.0 - diameter / 2, y: 6.0 - diameter / 2, width: diameter, height: diameter)
-            // Knock a small clear gap out of the glyph, so the dot stays
-            // distinct even next to a wide symbol on translucent glass.
-            UIColor.clear.setFill()
-            UIBezierPath(ovalIn: rect.insetBy(dx: -1, dy: -1)).fill(with: .clear, alpha: 1)
-            dot.setFill()
-            UIBezierPath(ovalIn: rect).fill()
+            let centerX: CGFloat = state.weight > 0 ? 12 : 14
+            glyph.draw(at: CGPoint(x: centerX - glyph.size.width / 2, y: (canvas.height - glyph.size.height) / 2))
+            if state.weight > 0 {
+                let diameter = CGFloat(state.important ? min(12, 8 + 2 * state.weight) : 2 + 2 * state.weight)
+                let dot = (state.important ? UIColor.systemOrange : UIColor.systemGreen).resolvedColor(with: traits)
+                let rect = CGRect(x: 22.0 - diameter / 2, y: 6.0 - diameter / 2, width: diameter, height: diameter)
+                // Knock a small clear gap out of the glyph so the existing
+                // attention mark stays distinct on translucent glass.
+                UIColor.clear.setFill()
+                UIBezierPath(ovalIn: rect.insetBy(dx: -1, dy: -1)).fill(with: .clear, alpha: 1)
+                dot.setFill()
+                UIBezierPath(ovalIn: rect).fill()
+            }
         }
         return rendered.withRenderingMode(.alwaysOriginal)
     }
 
-    // One colour for every unselected glyph. A dotted tab is a pre-rendered image, so it can't take
-    // the bar's own tint; pinning the bar to this colour and drawing dotted glyphs in it keeps a tab
-    // with a dot exactly as bright as its neighbours (secondaryLabel's 60% alpha made them look dull).
-    private var unselectedTint: UIColor {
-        if #available(iOS 26.0, *) { return .label }
-        return .systemGray
+    private func icon(_ state: IconState, tint: UIColor) -> UIImage? {
+        let configuration = UIImage.SymbolConfiguration(pointSize: 20, weight: .regular)
+        guard let symbol = UIImage(systemName: state.symbol, withConfiguration: configuration) ??
+            UIImage(systemName: "square", withConfiguration: configuration) else { return nil }
+        return icon(state, glyph: symbol.withTintColor(tint, renderingMode: .alwaysOriginal))
     }
 
-    func apply(_ snapshot: NavigationSnapshot) {
+    // The fallback SF symbols use the system label colour; original emoji
+    // never inherit this tint. Native selection still owns the glass highlight.
+    private var unselectedTint: UIColor { .label }
+
+    func apply(_ snapshot: NavigationSnapshot) -> Bool {
+        // UIKit must receive a real selected controller belonging to its array.
+        // In particular, Settings/Manual has no selected game group. Never
+        // try to clear a populated UITabBarController by assigning nil.
+        guard snapshot.items.filter(\.active).count == 1,
+              let activeIndex = snapshot.items.firstIndex(where: \.active) else { return false }
+        applyingSnapshot = true
+        defer { applyingSnapshot = false }
         overrideUserInterfaceStyle = snapshot.dark ? .dark : .light
         let tintRGB = snapshot.selectedTintRGB
         tabBar.tintColor = tintRGB.map { rgb in
@@ -129,6 +285,78 @@ private final class GameTabBarController: UITabBarController, UITabBarController
                     blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
         } ?? .systemBlue
         tabBar.unselectedItemTintColor = unselectedTint
+        guard applyTabSelection(snapshot, tintRGB: tintRGB, activeIndex: activeIndex) else { return false }
+        if let state = snapshot.accessory {
+            let button = accessoryButton ?? GameAccessoryButton(frame: .zero)
+            button.onSelect = { [weak self] id in self?.onSelect?(id) }
+            button.apply(state, tint: tabBar.tintColor)
+            button.overrideUserInterfaceStyle = snapshot.dark ? .dark : .light
+            if accessoryButton == nil {
+                accessoryButton = button
+                bottomAccessory = UITabAccessory(contentView: button)
+            }
+        } else if accessoryButton != nil {
+            bottomAccessory = nil
+            accessoryButton = nil
+        }
+        return true
+    }
+
+    fileprivate func iconState(for item: NavigationSnapshot.Item, snapshot: NavigationSnapshot, tintRGB: UInt32?) -> IconState {
+        let weight = item.attention.isEmpty ? 0 : min(4, max(1, item.attentionWeight ?? 1))
+        return IconState(symbol: item.symbol, glyph: item.approvedGlyph, weight: weight,
+                         important: item.attention == "high",
+                         dark: snapshot.dark, tintRGB: tintRGB,
+                         highContrast: traitCollection.accessibilityContrast == .high)
+    }
+
+    fileprivate func tabImages(for state: IconState, snapshot: NavigationSnapshot) -> (normal: UIImage?, selected: UIImage?) {
+        // Increase Contrast uses the existing tintable symbols instead of
+        // multicolour artwork. Both native states keep the same original icon.
+        if !state.highContrast, let glyph = state.glyph, let artwork = emojiImage(glyph) {
+            let image = icon(state, glyph: artwork)
+            return (image, image)
+        }
+        guard state.weight > 0 else {
+            return (UIImage(systemName: state.symbol) ?? UIImage(systemName: "square"), nil)
+        }
+        let traits = traitCollection.modifyingTraits { $0.userInterfaceStyle = snapshot.dark ? .dark : .light }
+        let normal = unselectedTint.resolvedColor(with: traits)
+        let selected = tabBar.tintColor.resolvedColor(with: traits)
+        return (icon(state, tint: normal), icon(state, tint: selected))
+    }
+
+    @discardableResult
+    fileprivate func updateIcon(for item: NavigationSnapshot.Item, snapshot: NavigationSnapshot, tintRGB: UInt32?,
+                                install: (UIImage?, UIImage?) -> Void) -> IconState {
+        let state = iconState(for: item, snapshot: snapshot, tintRGB: tintRGB)
+        if appliedIcons[item.id] != state {
+            let images = tabImages(for: state, snapshot: snapshot)
+            install(images.normal, images.selected)
+            appliedIcons[item.id] = state
+        }
+        return state
+    }
+
+    fileprivate func refreshInstalledIcons(_ snapshot: NavigationSnapshot, tintRGB: UInt32?) {
+        guard let controllers = viewControllers, controllers.count == snapshot.items.count else { return }
+        for (controller, item) in zip(controllers, snapshot.items) {
+            updateIcon(for: item, snapshot: snapshot, tintRGB: tintRGB) { normal, selected in
+                controller.tabBarItem?.image = normal
+                controller.tabBarItem?.selectedImage = selected
+            }
+        }
+    }
+
+    fileprivate func tabAccessibilityLabel(for item: NavigationSnapshot.Item, state: IconState) -> String {
+        let hint: String
+        if state.weight == 0 { hint = "" }
+        else if state.weight == 1 { hint = state.important ? "Important action available" : "Action available" }
+        else { hint = state.important ? "Multiple actions, including an important action" : "Multiple actions available" }
+        return hint.isEmpty ? item.accessibilityLabel : "\(item.accessibilityLabel), \(hint)"
+    }
+
+    fileprivate func applyTabSelection(_ snapshot: NavigationSnapshot, tintRGB: UInt32?, activeIndex: Int) -> Bool {
         let ids = snapshot.items.map(\.id)
         if tabIDs != ids {
             // Keep surviving tab controllers when an unlocked section appears.
@@ -151,48 +379,129 @@ private final class GameTabBarController: UITabBarController, UITabBarController
         }
         for (controller, item) in zip(viewControllers ?? [], snapshot.items) {
             let tab = controller.tabBarItem
-            let weight = item.attention.isEmpty ? 0 : min(4, max(1, item.attentionWeight ?? 1))
-            let iconState = IconState(symbol: item.symbol, weight: weight,
-                                      important: item.attention == "high",
-                                      dark: snapshot.dark, tintRGB: tintRGB,
-                                      highContrast: traitCollection.accessibilityContrast == .high)
-            if appliedIcons[item.id] != iconState {
-                if weight > 0 {
-                    // Keep the device's other traits (Increase Contrast) so the glyph matches plain tabs.
-                    let traits = traitCollection.modifyingTraits { $0.userInterfaceStyle = snapshot.dark ? .dark : .light }
-                    let normal = unselectedTint.resolvedColor(with: traits)
-                    let selected = tabBar.tintColor.resolvedColor(with: traits)
-                    tab?.image = icon(iconState, tint: normal)
-                    tab?.selectedImage = icon(iconState, tint: selected)
-                } else {
-                    tab?.image = UIImage(systemName: item.symbol) ?? UIImage(systemName: "square")
-                    tab?.selectedImage = nil
-                }
-                appliedIcons[item.id] = iconState
+            let state = updateIcon(for: item, snapshot: snapshot, tintRGB: tintRGB) { normal, selected in
+                tab?.image = normal
+                tab?.selectedImage = selected
             }
-            if tab?.title != item.label {
-                tab?.title = item.label
-            }
+            if tab?.title != item.label { tab?.title = item.label }
             tab?.accessibilityHint = item.showsCycle ? "Activate again to switch views" : nil
-            let hint: String
-            if weight == 0 { hint = "" }
-            else if weight == 1 { hint = iconState.important ? "Important action available" : "Action available" }
-            else { hint = iconState.important ? "Multiple actions, including an important action" : "Multiple actions available" }
-            let label = hint.isEmpty ? item.accessibilityLabel : "\(item.accessibilityLabel), \(hint)"
+            let label = tabAccessibilityLabel(for: item, state: state)
             if tab?.accessibilityLabel != label { tab?.accessibilityLabel = label }
         }
-        if let index = snapshot.items.firstIndex(where: \.active), index != selectedIndex {
-            selectedIndex = index
-        }
+        // Select only a real member after the current controller array is installed.
+        guard let controllers = viewControllers, controllers.indices.contains(activeIndex) else { return false }
+        let selection = controllers[activeIndex]
+        if selectedViewController !== selection { selectedViewController = selection }
+        return true
     }
 
     func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
-        guard let index = viewControllers?.firstIndex(of: viewController),
+        guard !applyingSnapshot, let index = viewControllers?.firstIndex(of: viewController),
               tabIDs.indices.contains(index) else { return }
         // UIKit reports a re-tap of the current item too; React cycles its subtabs.
         onSelect?(tabIDs[index])
     }
 }
+
+// On iOS 27 the system's prominent-tab API works with stable UITab
+// identifiers, not the old positional UITabBarItem controller array.
+// Keep the same game-owned IDs and existing selection event bridge.
+#if compiler(>=6.4)
+@available(iOS 27.0, *)
+private final class IdentifiedGameTabBarController: GameTabBarController {
+    override fileprivate func refreshInstalledIcons(_ snapshot: NavigationSnapshot, tintRGB: UInt32?) {
+        guard tabs.count == snapshot.items.count,
+              Set(tabs.map(\.identifier)) == Set(snapshot.items.map(\.id)) else { return }
+        for item in snapshot.items {
+            guard let tab = tab(forIdentifier: item.id) else { return }
+            updateIcon(for: item, snapshot: snapshot, tintRGB: tintRGB) { normal, selected in
+                tab.image = normal
+                tab.selectedImage = selected
+            }
+        }
+    }
+
+    override fileprivate func applyTabSelection(_ snapshot: NavigationSnapshot, tintRGB: UInt32?, activeIndex: Int) -> Bool {
+        let ids = snapshot.items.map(\.id)
+        // Only competitive Arena is prominent, not solo Sprints' historical page ID.
+        let prominentID = snapshot.items.first(where: { $0.id == "arena" && $0.prominent == true })?.id
+        if tabIDs != ids {
+            if let oldProminent = prominentTabIdentifier, !ids.contains(oldProminent) {
+                setProminentTabIdentifier(nil, animated: false)
+            }
+            let existing = Dictionary(uniqueKeysWithValues: tabs.map { ($0.identifier, $0) })
+            tabIDs = ids
+            tabs = snapshot.items.map { item in
+                if let previous = existing[item.id] { return previous }
+                let tab = UITab(title: item.label, image: UIImage(systemName: item.symbol), identifier: item.id) { _ in
+                    let controller = UIViewController()
+                    controller.view.backgroundColor = .clear
+                    return controller
+                }
+                tab.allowsHiding = false
+                tab.accessibilityIdentifier = item.id
+                return tab
+            }
+            appliedIcons = appliedIcons.filter { ids.contains($0.key) }
+        }
+        for item in snapshot.items {
+            guard let tab = tab(forIdentifier: item.id) else { return false }
+            let state = updateIcon(for: item, snapshot: snapshot, tintRGB: tintRGB) { normal, selected in
+                tab.image = normal
+                tab.selectedImage = selected
+            }
+            if tab.title != item.label { tab.title = item.label }
+            let label = tabAccessibilityLabel(for: item, state: state)
+            tab.accessibilityLabel = label
+            tab.accessibilityHint = item.showsCycle ? "Activate again to switch views" : nil
+            // Preserve labels for any backing UITabBarItem exposed by UIKit.
+            tab.viewController?.tabBarItem?.accessibilityLabel = label
+            tab.viewController?.tabBarItem?.accessibilityHint = tab.accessibilityHint
+        }
+        if prominentTabIdentifier != prominentID {
+            setProminentTabIdentifier(prominentID, animated: false)
+        }
+        guard let selection = tab(forIdentifier: snapshot.items[activeIndex].id) else { return false }
+        if selectedTab !== selection { selectedTab = selection }
+        // UITab labels are also copied to the actual public tab-bar items.
+        // Match by unique game title rather than position because the system
+        // owns prominent placement (and can rearrange the visible controls).
+        for item in snapshot.items {
+            guard let barItem = tabBar.items?.first(where: { $0.title == item.label }) else { continue }
+            let state = iconState(for: item, snapshot: snapshot, tintRGB: tintRGB)
+            barItem.accessibilityLabel = tabAccessibilityLabel(for: item, state: state)
+            barItem.accessibilityHint = item.showsCycle ? "Activate again to switch views" : nil
+            barItem.accessibilityIdentifier = item.id
+        }
+        return true
+    }
+
+    @objc(tabBarController:shouldSelectTab:)
+    func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab candidate: UITab) -> Bool {
+        if applyingSnapshot { return true }
+        guard tabIDs.contains(candidate.identifier),
+              tab(forIdentifier: candidate.identifier) === candidate else { return false }
+        if selectedTab === candidate {
+            // React owns the page cycle within this group. A repeat tap
+            // doesn't change the native selection; don't emit a second
+            // event from UIKit's didSelect callback for this repeat.
+            onSelect?(candidate.identifier)
+            return false
+        }
+        return true
+    }
+
+    @objc(tabBarController:didSelectTab:previousTab:)
+    func tabBarController(_ tabBarController: UITabBarController, didSelectTab selectedTab: UITab, previousTab: UITab?) {
+        guard !applyingSnapshot, tabIDs.contains(selectedTab.identifier),
+              tab(forIdentifier: selectedTab.identifier) === selectedTab else { return }
+        onSelect?(selectedTab.identifier)
+    }
+    // The legacy positional callback can coexist with the modern delegate;
+    // only the identified delegate forwards native user selection on this OS.
+    override func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {}
+}
+#endif
 
 /// The native glass and dots are decorative. They never claim input, reserve
 /// space in the web layout, or become an extra VoiceOver navigation control.
@@ -214,7 +523,7 @@ private final class NativePageIndicator: UIView {
         dots.translatesAutoresizingMaskIntoConstraints = false
         dots.backgroundStyle = .minimal
         dots.isUserInteractionEnabled = false
-        if #available(iOS 26.0, *) { glass.cornerConfiguration = .capsule() }
+        glass.cornerConfiguration = .capsule()
         addSubview(glass)
         glass.contentView.addSubview(dots)
         parent.addSubview(self)
@@ -235,7 +544,7 @@ private final class NativePageIndicator: UIView {
         ])
     }
 
-    required init?(coder: NSCoder) { nil }
+    required init?(coder: NSCoder) { return nil }
 
     func display(pages: Int, page: Int, tracking: Bool, dark: Bool?, centerX: Double?, bottomInset: Double?, defaultBottom: CGFloat) {
         guard let parent = superview else { return }
@@ -256,12 +565,10 @@ private final class NativePageIndicator: UIView {
         dots.currentPageIndicatorTintColor = foreground.withAlphaComponent(0.92)
         dots.pageIndicatorTintColor = foreground.withAlphaComponent(0.38)
         isHidden = false
-        if #available(iOS 26.0, *) {
-            if glass.effect == nil {
-                let effect = UIGlassEffect(style: .regular)
-                effect.isInteractive = false
-                glass.effect = effect
-            }
+        if glass.effect == nil {
+            let effect = UIGlassEffect(style: .regular)
+            effect.isInteractive = false
+            glass.effect = effect
         }
         dots.layer.removeAllAnimations()
         UIView.performWithoutAnimation { dots.alpha = 1 }
@@ -300,6 +607,7 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "NativeAppNavPlugin"
     let jsName = "NativeAppNav"
     let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "getCapabilities", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "render", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hide", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "showPageIndicator", returnType: CAPPluginReturnPromise),
@@ -311,35 +619,76 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
     private var overlay: TabBarOverlay?
     private var pageIndicator: NativePageIndicator?
     private var lastReportedClearance: Int?
+    private var currentRequestID: String?
+    private var renderingSnapshot = false
+    private var overlayTop: NSLayoutConstraint?
+
+    @objc func getCapabilities(_ call: CAPPluginCall) {
+        call.resolve(["nativeTabs": true, "liquidGlass": true])
+    }
 
     @objc func render(_ call: CAPPluginCall) {
-        guard let data = call.getString("snapshot")?.data(using: .utf8),
+        guard let requestID = call.getString("requestId"),
+              !requestID.isEmpty, requestID.utf8.count <= 128,
+              let data = call.getString("snapshot")?.data(using: .utf8),
               let snapshot = try? JSONDecoder().decode(NavigationSnapshot.self, from: data),
               (1...5).contains(snapshot.items.count),
-              Set(snapshot.items.map(\.id)).count == snapshot.items.count else {
-            call.reject("Invalid navigation snapshot")
+              Set(snapshot.items.map(\.id)).count == snapshot.items.count,
+              snapshot.items.filter(\.active).count == 1 else {
+            // Zero active items is a utility route, not a native tab selection.
+            // Refuse it before show() can allocate or configure UIKit.
+            rejectAndHide(call, message: "Navigation requires one active game group")
             return
         }
         DispatchQueue.main.async {
+            self.renderingSnapshot = true
+            self.currentRequestID = requestID
+            self.tabs?.clearIconSnapshot()
+            defer { self.renderingSnapshot = false }
             guard self.show(snapshot) else {
+                self.hideNavigation()
                 call.reject("Navigation container unavailable")
                 return
             }
             self.overlay?.superview?.layoutIfNeeded()
             self.tabs?.view.layoutIfNeeded()
-            if let bottomClearance = self.tabBarClearance() {
-                call.resolve(["bottomClearance": bottomClearance])
-            } else {
-                call.resolve()
+            guard let bottomClearance = self.tabBarClearance() else {
+                // A successful bridge reply transfers the actual controls from
+                // HTML to UIKit. Never acknowledge a bar we could not measure.
+                self.hideNavigation()
+                call.reject("Native navigation geometry unavailable")
+                return
             }
+            self.lastReportedClearance = bottomClearance
+            self.tabs?.acceptIconSnapshot(snapshot)
+            call.resolve(["requestId": requestID, "bottomClearance": bottomClearance])
+        }
+    }
+
+    @MainActor
+    private func hideNavigation() {
+        overlay?.isHidden = true
+        tabs?.clearIconSnapshot()
+        currentRequestID = nil
+        lastReportedClearance = nil
+        pageIndicator?.dismiss()
+    }
+
+    private func rejectAndHide(_ call: CAPPluginCall, message: String) {
+        DispatchQueue.main.async {
+            self.hideNavigation()
+            call.reject(message)
         }
     }
 
     @objc func hide(_ call: CAPPluginCall) {
+        let requestID = call.getString("requestId")
         DispatchQueue.main.async {
-            self.overlay?.isHidden = true
-            self.lastReportedClearance = nil
-            self.pageIndicator?.dismiss()
+            // Unscoped hide is reserved for deliberate modal/route teardown.
+            // A request's failure/revocation cannot hide a newer native bar.
+            if requestID == nil || requestID == self.currentRequestID {
+                self.hideNavigation()
+            }
             call.resolve()
         }
     }
@@ -361,7 +710,7 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             let indicator = self.pageIndicator ?? NativePageIndicator(in: parent)
             self.pageIndicator = indicator
-            let navInset: CGFloat = self.overlay?.isHidden == false ? 74 : 0
+            let navInset: CGFloat = self.overlay?.isHidden == false ? CGFloat(self.tabBarClearance() ?? 74) - parent.safeAreaInsets.bottom : 0
             indicator.display(pages: pages, page: page, tracking: tracking, dark: dark,
                               centerX: center, bottomInset: bottom,
                               defaultBottom: parent.safeAreaInsets.bottom + navInset + 6)
@@ -383,39 +732,94 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
               !bar.bounds.isEmpty else { return nil }
         // The 74-point host is not the tab bar. Convert UIKit's actual frame
         // into the WebView so its bottom safe area is counted just once.
-        let frame = bar.convert(bar.bounds, to: webView)
-        let clearance = webView.bounds.maxY - frame.minY
-        guard clearance.isFinite, clearance > 0, clearance <= webView.bounds.height else { return nil }
+        let hostFrame = overlay.convert(overlay.bounds, to: webView)
+        let reachable = hostFrame.intersection(webView.bounds)
+        func measuredFrame(_ view: UIView) -> CGRect? {
+            guard view.window === window, !view.isHidden, view.alpha > 0,
+                  !view.bounds.isEmpty else { return nil }
+            let frame = view.convert(view.bounds, to: webView)
+            // The overlay can pass through touches outside its own frame.
+            // Measure intersecting, actual control geometry rather than the
+            // nominal 74/136-point host, which may not have laid out yet.
+            let visible = frame.intersection(reachable)
+            guard frame.minX.isFinite, frame.minY.isFinite,
+                  frame.width.isFinite, frame.height.isFinite,
+                  !visible.isNull, !visible.isEmpty,
+                  reachable.insetBy(dx: -1, dy: -1).contains(frame),
+                  visible.height >= 44, visible.width >= 44 else { return nil }
+            return frame
+        }
+        guard let frame = measuredFrame(bar) else { return nil }
+        var top = frame.minY
+        if let accessory = tabs?.accessoryButton {
+            guard let accessoryFrame = measuredFrame(accessory) else { return nil }
+            top = min(top, accessoryFrame.minY)
+        }
+        let clearance = ceil(webView.bounds.maxY - top + 4)
+        guard clearance.isFinite, clearance > 0, clearance < webView.bounds.height else { return nil }
         // Match TabBarOverlay's four-point touch inset.
-        return Int(ceil(min(clearance + 4, webView.bounds.height)))
+        return Int(clearance)
     }
 
     @MainActor
     private func reportTabBarLayout() {
-        guard let clearance = tabBarClearance(), clearance != lastReportedClearance else { return }
-        lastReportedClearance = clearance
-        bridge?.triggerWindowJSEvent(eventName: "tensNativeNavLayout",
-                                     data: "{\"bottomClearance\":\(clearance)}")
+        guard !renderingSnapshot, overlay?.isHidden == false,
+              let requestID = currentRequestID else { return }
+        let payload: [String: Any]
+        if let clearance = tabBarClearance() {
+            guard clearance != lastReportedClearance else { return }
+            lastReportedClearance = clearance
+            payload = ["requestId": requestID, "bottomClearance": clearance]
+        } else {
+            guard lastReportedClearance != nil else { return }
+            hideNavigation()
+            payload = ["requestId": requestID, "available": false]
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let json = String(data: data, encoding: .utf8) else { return }
+        bridge?.triggerWindowJSEvent(eventName: "tensNativeNavLayout", data: json)
+    }
+
+    /// The system owns its accessory hierarchy and layout. The overlay only
+    /// retains the actual content for hit testing and measured clearance.
+    @MainActor
+    private func syncAccessory(tabs: GameTabBarController, overlay: TabBarOverlay) {
+        overlay.accessoryView = tabs.accessoryButton
+        overlayTop?.constant = tabs.accessoryButton == nil ? -74 : -136
     }
 
     @MainActor
     private func show(_ snapshot: NavigationSnapshot) -> Bool {
+        // This private entry point also fails closed if an invalid snapshot
+        // reaches it. No allocation or setter for an unselected utility route.
+        guard snapshot.items.filter(\.active).count == 1 else { return false }
         if let tabs, let overlay {
-            tabs.apply(snapshot)
+            guard tabs.apply(snapshot) else { return false }
+            syncAccessory(tabs: tabs, overlay: overlay)
             overlay.isHidden = false
             return true
         }
         guard let container, let parent = container.view else { return false }
 
-        let tabs = GameTabBarController()
+        let tabs: GameTabBarController
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) {
+            tabs = IdentifiedGameTabBarController()
+        } else {
+            tabs = GameTabBarController()
+        }
+        #else
+        tabs = GameTabBarController()
+        #endif
         tabs.delegate = tabs
         tabs.onLayout = { [weak self] in self?.reportTabBarLayout() }
         tabs.onSelect = { [weak self] id in
-            guard let data = try? JSONEncoder().encode(["id": id]),
+            guard self?.overlay?.isHidden == false,
+                  let data = try? JSONEncoder().encode(["id": id]),
                   let json = String(data: data, encoding: .utf8) else { return }
             self?.bridge?.triggerWindowJSEvent(eventName: "tensNativeNavSelect", data: json)
         }
-        tabs.apply(snapshot)
+        guard tabs.apply(snapshot) else { return false }
 
         let overlay = TabBarOverlay()
         overlay.backgroundColor = .clear
@@ -426,12 +830,15 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         tabView.backgroundColor = .clear
         tabView.translatesAutoresizingMaskIntoConstraints = false
         overlay.bar = tabs.tabBar
+        overlay.accessoryView = tabs.accessoryButton
         parent.addSubview(overlay)
         overlay.addSubview(tabView)
+        let top = overlay.topAnchor.constraint(equalTo: parent.safeAreaLayoutGuide.bottomAnchor, constant: tabs.accessoryButton == nil ? -74 : -136)
+        overlayTop = top
         NSLayoutConstraint.activate([
             overlay.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
             overlay.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
-            overlay.topAnchor.constraint(equalTo: parent.safeAreaLayoutGuide.bottomAnchor, constant: -74),
+            top,
             overlay.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
             tabView.leadingAnchor.constraint(equalTo: overlay.leadingAnchor),
             tabView.trailingAnchor.constraint(equalTo: overlay.trailingAnchor),
@@ -439,6 +846,7 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
             tabView.bottomAnchor.constraint(equalTo: overlay.bottomAnchor)
         ])
         tabs.didMove(toParent: container)
+        syncAccessory(tabs: tabs, overlay: overlay)
         self.tabs = tabs
         self.overlay = overlay
         return true

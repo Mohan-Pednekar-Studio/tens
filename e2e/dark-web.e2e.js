@@ -1,4 +1,4 @@
-import { expect, test } from './player-test.js'
+import { expect, test, openManual as clickManual, openSystemsPage } from './player-test.js'
 import { detectAchievements } from '../src/game/engine.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
@@ -93,15 +93,14 @@ const openingCounters = page => page.evaluate(() => {
 })
 
 const openManual = async page => {
-  const tools = page.getByRole('button', { name: 'open tools', exact: true })
   const title = page.getByRole('heading', { name: 'Manual', exact: true, level: 1 })
-  for (let i = 0; i < 3 && !await title.isVisible(); i++) await tools.click()
+  for (let i = 0; i < 3 && !await title.isVisible(); i++) await clickManual(page)
   await expect(title).toBeVisible()
 }
 
 test('a Factory description qualifies through keyboard activation; its badge and ordinary Manual navigation do not reveal a secret', async ({ page }) => {
   await openDisclosureGame(page)
-  await page.getByRole('button', { name: 'open systems', exact: true }).click()
+  await openSystemsPage(page, 'Byte Factory', 'open byte factory')
   const scaleUpTitle = page.getByLabel('scale up panel').locator('summary')
   const scaleUpHeading = scaleUpTitle.getByRole('heading', { name: 'Scale Up', exact: true })
   const badge = scaleUpTitle.getByText(/×/)
@@ -132,7 +131,7 @@ test('a Factory description qualifies through keyboard activation; its badge and
 test('opening an achievement series title qualifies, but its group heading does not', async ({ page }) => {
   await openDisclosureGame(page)
   await page.getByRole('button', { name: 'open progress', exact: true }).click()
-  const group = page.getByRole('button', { name: /^First session.*group$/i })
+  const group = page.getByRole('button', { name: /^First session .*\d+\/\d+/i })
   if (await group.getAttribute('aria-expanded') === 'true') await group.click()
   await group.click()
   expect(await openingCounters(page)).toEqual([0, 0])
@@ -200,7 +199,7 @@ test('the filler stays buried inside Manual Troubleshooting and still unlocks Lo
 
 test('downloading a real local backup earns Write that down! once and saves the pre-action snapshot', async ({ page }) => {
   await openDisclosureGame(page, 'light')
-  const tools = page.getByRole('button', { name: 'open tools', exact: true })
+  const tools = page.getByRole('button', { name: 'open settings', exact: true })
   const settings = page.getByRole('button', { name: 'Back up progress settings', exact: true })
   for (let i = 0; i < 5 && !await settings.isVisible(); i++) { await tools.click(); await page.waitForTimeout(300) }
   await settings.click()

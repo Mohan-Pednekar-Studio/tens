@@ -78,7 +78,7 @@
   font-size: .875em;
 }
 
-.screenshot-open { display: block; border-radius: 1rem; }
+.screenshot-open { display: block; border-radius: 1rem; cursor: zoom-in; }
 .screenshot-open:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 
 .ipad-gallery { margin-top: 1.5rem; }
@@ -86,3 +86,85 @@
 .ipad-gallery > p { margin: .35rem 0 0; font-size: .875em; }
 .ipad-gallery .screenshot-track.ipad-screenshot-track { grid-auto-columns: min(92%, 42rem); }
 .ipad-gallery .screenshot-track.ipad-screenshot-track img { aspect-ratio: 2266 / 1488; }
+
+/* Screenshot lightbox modal */
+.screenshot-lightbox {
+  width: min(94vw, 72rem);
+  max-height: 94dvh;
+  margin: auto;
+  padding: clamp(.75rem, 2.5vw, 1.25rem);
+  border: 1px solid #ffffff2e;
+  border-radius: 1rem;
+  background: #0b0e17;
+  color: #eef1f7;
+  box-shadow: 0 24px 64px #000c;
+  overscroll-behavior: contain;
+}
+.screenshot-lightbox:modal { overscroll-behavior: contain; }
+.screenshot-lightbox[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: .75rem;
+}
+.screenshot-lightbox::backdrop {
+  background: rgba(6, 8, 14, .82);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.lightbox-count {
+  font: 600 .85rem/1 var(--mono);
+  color: #c6cee2;
+  font-variant-numeric: tabular-nums;
+}
+.lightbox-stage {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: auto;
+}
+.lightbox-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 70dvh;
+  width: auto;
+  height: auto;
+  border-radius: .65rem;
+  background: #0e1019;
+}
+.lightbox-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+}
+.lightbox-caption strong { display: block; font-size: .95rem; }
+.lightbox-caption span { display: block; font-size: .85rem; color: #c6cee2; }
+.lightbox-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.screenshot-lightbox button,
+.screenshot-lightbox .lightbox-raw {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: .4rem .85rem;
+  border: 1px solid #ffffff5e;
+  border-radius: 999px;
+  background: #141926;
+  color: #fff;
+  font: inherit;
+  font-size: .875rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.screenshot-lightbox button:disabled { opacity: .45; cursor: default; }
+.screenshot-lightbox button:focus-visible,
+.screenshot-lightbox .lightbox-raw:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

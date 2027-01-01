@@ -576,14 +576,22 @@ describe('centrally admitted TestFlight', () => {
     const wf=name=>readFileSync(new URL('../.github/workflows/'+name+'.yml',import.meta.url),'utf8');
     const release=wf('store-release'), daily=wf('native-validation'), swift=wf('swift-review');
     for(const [w,job] of [[release,'exact-linux'],[daily,'pin'],[swift,'swift']]){
-      expect(w).toMatch(/actions\/mac-admission@main/);
+      expect(w).toMatch(/actions\/mac-admission@[0-9a-f]{40}/);
       expect(w).toMatch(new RegExp(job+':\\n    needs: admission'));
       expect(w).toMatch(/needs\.admission\.outputs\.attempt == format\('\{0\}', github\.run_attempt\)/);
     expect(w).not.toMatch(/^  (pull_request|workflow_run|schedule):/m);
     }
     expect(release).toMatch(/!inputs\.internal_dev && inputs\.ios_action == 'testflight' && needs\.candidate-native\.result == 'success' && needs\.candidate-swift\.result == 'success'/);
     expect(release).toMatch(/on-superseded: continue-exact/);
+    expect(release).not.toMatch(/uses: mohanpednekar\/\.github\/actions\/[^@\n]+@main/);
+    expect(release).toMatch(/uses: mohanpednekar\/\.github\/actions\/mac-dev-preflight@[0-9a-f]{40}/);
+    expect(release).toMatch(/source-sha: \$\{\{ steps\.testflight_upload\.outputs\.source_sha \}\}/);
+    expect(release).toMatch(/test "\$EXPECTED_ARCHIVE_SHA" = "\$ADMITTED_SHA"/);
+    expect(release).toMatch(/test "\$ARCHIVE_SOURCE_SHA" = "\$TESTFLIGHT_CADENCE_SHA"/);
+    expect(release).toMatch(/ref: \$\{\{ needs\.testflight-preflight\.outputs\.sha \}\}/);
     expect(release).toMatch(/name: dev-receipt/);
+    expect(daily).not.toMatch(/uses: mohanpednekar\/\.github\/actions\/[^@\n]+@main/);
+    expect(daily).toMatch(/testflight-groups@[0-9a-f]{40}/);
     expect(daily).toMatch(/source_sha: \$\{\{ needs\.pin\.outputs\.sha \}\}/);
     expect(daily).toMatch(/command: promote-exact[\s\S]*version: \$\{\{ needs\.pin\.outputs\.version \}\}[\s\S]*build: \$\{\{ needs\.pin\.outputs\.build \}\}/);
     expect(wf('mobile-build')).not.toMatch(/runs-on:.*(?:macos|xcode)/);

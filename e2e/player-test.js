@@ -92,3 +92,59 @@ export async function openPrestigeTab(page) {
   if (await upgrades.isVisible()) await upgrades.click()
   await prestige.click()
 }
+
+// Navigate via visible controls; the compact group remembers its last screen, so
+// do not assume the first tap opens a particular page.
+export async function openSystemsPage(page, title, railLabel) {
+  const direct = page.getByRole('button', { name: railLabel, exact: true })
+  if (await direct.isVisible()) { await direct.click(); return }
+  const heading = page.getByRole('heading', { name: title, level: 1, exact: true })
+  const systems = page.getByRole('button', { name: 'open systems', exact: true })
+  for (let i = 0; i < 5 && !await heading.isVisible(); i++) {
+    await systems.click()
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  }
+  await expect(heading).toBeVisible()
+}
+
+export async function openSprints(page) {
+  const direct = page.getByRole('button', { name: 'open sprints', exact: true })
+  if (await direct.isVisible()) { await direct.click(); return }
+  const group = page.getByRole('button', { name: 'open challenges', exact: true })
+  const heading = page.getByRole('heading', { name: 'Sprints', level: 1, exact: true })
+  for (let i = 0; i < 2 && !await heading.isVisible(); i++) {
+    await group.click()
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  }
+  await expect(heading).toBeVisible()
+}
+
+// Legitimate startup notices can overlay top-page controls in a seeded save.
+// Dismiss only actual visible player controls; never hide the overlay or force
+// the covered click. A realistic progressed fixture should have few/no notices.
+export async function dismissStartupAchievementToasts(page, { quietMs = 0 } = {}) {
+  const dismiss = page.getByRole('status', { name: 'achievement notifications' })
+    .getByRole('button', { name: /^Dismiss / })
+  for (let i = 0; i < 30; i++) {
+    const next = dismiss.first()
+    if (quietMs > 0) {
+      // The visible stack can temporarily empty between its 250 ms arrivals.
+      try {
+        await next.waitFor({ state: 'visible', timeout: quietMs })
+      } catch (error) {
+        if (error.name !== 'TimeoutError') throw error
+        break
+      }
+    } else if (!await next.isVisible()) break
+    await next.click()
+  }
+}
+
+// Compact screens with their own "?" (How it works) link the Manual from inside it.
+export async function openManual(page) {
+  const direct = page.getByRole('button', { name: 'open manual', exact: true })
+  const help = page.getByRole('button', { name: 'How it works', exact: true })
+  await expect(direct.or(help).first()).toBeVisible()
+  if (!await direct.isVisible()) await help.click()
+  await direct.click()
+}

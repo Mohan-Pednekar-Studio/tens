@@ -7,7 +7,7 @@ import { PRODUCTION_SLOTS, sha256 } from './production-draft.mjs'
 
 const env = {
   GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REPOSITORY: 'mohanpednekar/tens', GITHUB_ACTOR: 'mohanpednekar',
-  GITHUB_TRIGGERING_ACTOR: 'mohanpednekar', GITHUB_REF: 'refs/heads/main',
+  GITHUB_REPOSITORY_ID: '342028987', GITHUB_TRIGGERING_ACTOR: 'mohanpednekar', GITHUB_REF: 'refs/heads/main',
   GITHUB_WORKFLOW_REF: 'mohanpednekar/tens/.github/workflows/asc-draft-screenshots.yml@refs/heads/main',
   TENS_DRAFT_MODE: 'apply', TENS_DRAFT_MANIFEST_SHA256: 'a'.repeat(64), TENS_DRAFT_VERSION: '26.12.16', TENS_DRAFT_BUILD: '211',
 }
@@ -225,11 +225,21 @@ test('a browser capture cannot be labeled eligible by dimensions alone', async (
 test.each([
   { GITHUB_EVENT_NAME: 'push' }, { GITHUB_REF: 'refs/heads/dot/draft' }, { GITHUB_ACTOR: 'someone' },
   { GITHUB_TRIGGERING_ACTOR: 'someone' }, { GITHUB_REPOSITORY: 'someone/fork' }, { GITHUB_WORKFLOW_REF: 'not-main' },
+  { GITHUB_REPOSITORY_ID: '1' }, { GITHUB_REPOSITORY_ID: undefined },
+  { GITHUB_REPOSITORY: 'Mohan-Pednekar-Studio/tens' },
   { TENS_DRAFT_MODE: 'submit' }, { TENS_DRAFT_VERSION: '26.02.30' }, { TENS_DRAFT_BUILD: '0' },
   { TENS_DRAFT_MANIFEST_SHA256: 'unsafe' },
 ])('requires a bound owner dispatch and manifest approval %o', bad => {
   expect(() => assertDispatch(env)).not.toThrow()
   expect(() => assertDispatch({ ...env, ...bad })).toThrow(/owner-initiated/)
+})
+
+test('permits only the exact Studio identity with its own workflow ref', () => {
+  const studio = { ...env, GITHUB_REPOSITORY: 'Mohan-Pednekar-Studio/tens',
+    GITHUB_WORKFLOW_REF: 'Mohan-Pednekar-Studio/tens/.github/workflows/asc-draft-screenshots.yml@refs/heads/main' }
+  expect(() => assertDispatch(studio)).not.toThrow()
+  expect(() => assertDispatch({ ...studio, GITHUB_REPOSITORY_ID: '1' })).toThrow(/owner-initiated/)
+  expect(() => assertDispatch({ ...studio, GITHUB_WORKFLOW_REF: env.GITHUB_WORKFLOW_REF })).toThrow(/owner-initiated/)
 })
 
 test('creates ES256 JWTs only with expected key format and a short Apple audience-bound lifetime', () => {

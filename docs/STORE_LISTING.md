@@ -46,8 +46,8 @@ the required user data types?" → No.** Apple App Privacy: **Data Not Collected
 applies only once the matching feature is configured.
 
 The Hackathon's time check (once per session while the Hackathon is available or joined, and every Hackathon start; `services/timeSync`, privacy policy §6) sends an uncached HEAD
-request to the game's own GitHub Pages site and reads only its `Date` header. It carries no game or account data,
-and the app collects nothing from it. The IP address reaches GitHub as for any web request, so the answer above
+request to the game's own TENS website (currently Cloudflare Pages) and reads only its `Date` header. It carries no game or account data,
+and the app collects nothing from it. The IP address reaches the hosting provider as for any web request, so the answer above
 stays the same. Re-check this with the `store-compliance` agent before the Hackathon ships.
 
 ### Cloud save on (Firebase config set; ads and IAP off)

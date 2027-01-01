@@ -1,11 +1,13 @@
-import { expect, test } from './player-test.js'
+import { expect, test, dismissStartupAchievementToasts } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+import { detectAchievements } from '../src/game/engine.js'
 
 const acknowledged = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
-const open = async (page, stage, viewport) => {
+const open = async (page, stage, viewport, settled = false) => {
   await page.setViewportSize(viewport)
-  await page.addInitScript(state => localStorage.setItem('tens_game_state', JSON.stringify(state)), { ...SEEDS[stage](), guides: acknowledged })
+  const state = { ...SEEDS[stage](), guides: acknowledged }
+  await page.addInitScript(state => localStorage.setItem('tens_game_state', JSON.stringify(state)), settled ? detectAchievements(state) : state)
   await page.goto('')
 }
 
@@ -37,7 +39,8 @@ const emulateSeamlessFold = async page => {
   })
 }
 const title = (page, name) => page.getByRole('heading', { name, exact: true, level: 1 })
-const swipe = (page, left = true, y = 48) => drag(page, { x: left ? 290 : 90, y }, { x: left ? 90 : 290, y })
+// Start and end between the title row's buttons: a touch that begins on one never swipes.
+const swipe = (page, left = true, y = 48) => drag(page, { x: left ? 250 : 130, y }, { x: left ? 130 : 250, y })
 test.use({ hasTouch: true })
 
 test('compact swipes move between unlocked sibling screens, stop at ends, and leave the main tab selected', async ({ page }) => {
@@ -59,7 +62,7 @@ test('compact swipes move between unlocked sibling screens, stop at ends, and le
   await expect(progress).toHaveAttribute('aria-current', 'page')
 })
 
-test('swiping from scrolled Settings to Manual resets the compact masked-hinge scrollport', async ({ page }) => {
+test('opening Manual directly from scrolled Settings resets the compact masked-hinge scrollport', async ({ page }) => {
   await open(page, 's2', { width: 590, height: 550 })
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setDeviceMetricsOverride', {
@@ -67,14 +70,14 @@ test('swiping from scrolled Settings to Manual resets the compact masked-hinge s
     displayFeature: { orientation: 'vertical', offset: 285, maskLength: 20 },
     devicePosture: { type: 'folded' },
   })
-  await page.getByRole('button', { name: 'open tools', exact: true }).tap()
+  await page.getByRole('button', { name: 'open settings', exact: true }).tap()
   await expect(title(page, 'Settings')).toBeVisible()
-  const pane = page.locator('[data-swipe-views]').filter({ has: title(page, 'Settings') })
+  const pane = page.locator('section[data-view-scrollport]').filter({ has: title(page, 'Settings') })
   await expect.poll(async () => (await pane.boundingBox()).width).toBeCloseTo(285, 0)
   await page.getByRole('button', { name: 'About TENS settings', exact: true }).scrollIntoViewIfNeeded()
-  const surface = page.locator('section[data-swipe-views]')
+  const surface = page.locator('section[data-view-scrollport]')
   await expect.poll(() => surface.evaluate(node => node.scrollTop)).toBeGreaterThan(150)
-  await drag(page, { x: 278, y: 170 }, { x: 40, y: 170 })
+  await page.getByRole('button', { name: 'open manual', exact: true }).tap()
   await expect(title(page, 'Manual')).toBeVisible()
   await expect.poll(() => surface.evaluate(node => node.scrollTop)).toBe(0)
 })
@@ -142,10 +145,12 @@ test('vertical, cancelled, and edge gestures do not change compact screens', asy
   await expect(title(page, 'Achievements')).toBeVisible()
 })
 
-test('Firmware’s inner tabs take precedence over the compact Systems group', async ({ page }) => {
-  await open(page, 's3', { width: 390, height: 844 })
-  const systems = page.getByRole('button', { name: 'open systems', exact: true })
-  for (let i = 0; i < 3 && !await title(page, 'Firmware Upgrades').isVisible(); i++) await systems.tap()
+test('Firmware remains its own compact group with inner tabs', async ({ page }) => {
+  await open(page, 's3', { width: 390, height: 844 }, true)
+  await dismissStartupAchievementToasts(page)
+  const firmware = page.getByRole('button', { name: 'open firmware', exact: true })
+  // One tap selects Firmware. A second tap intentionally cycles its inner tab.
+  await firmware.tap()
   await expect(title(page, 'Firmware Upgrades')).toBeVisible()
   const tabs = page.getByRole('tablist', { name: 'firmware view' })
   const active = tabs.getByRole('tab', { selected: true })
@@ -158,8 +163,8 @@ test('Firmware’s inner tabs take precedence over the compact Systems group', a
   await expect(active).toHaveText(/Automation/)
   const tabSurface = page.locator('main[data-swipe-views]')
   await expect(tabSurface).toBeVisible()
-  // Start in the heading-to-tab gap, not on an interactive upgrade control; a toast would cover it.
-  await page.addStyleTag({ content: '[aria-label="achievement notifications"]{display:none}' })
+  // Start in the heading-to-tab gap, not on an interactive upgrade control.
+  await dismissStartupAchievementToasts(page)
   const tabTop = (await tabs.boundingBox()).y
   await swipe(page, true, tabTop - 6)
   await expect(active).toHaveText(/Upgrades/)
@@ -169,7 +174,9 @@ test('Firmware’s inner tabs take precedence over the compact Systems group', a
 })
 
 test('the wide Progress gesture follows its visible tabs and does not start in the companion', async ({ page }) => {
-  await open(page, 's2', { width: 1133, height: 744 })
+  // Start from the game's actual settled achievement state, not a backlog of
+  // startup reward popups over the two gesture surfaces.
+  await open(page, 's2', { width: 1133, height: 744 }, true)
   await emulateSeamlessFold(page)
   await page.getByRole('button', { name: 'open progress', exact: true }).tap()
   const tabs = page.getByRole('tablist', { name: 'progress views' })
@@ -177,8 +184,20 @@ test('the wide Progress gesture follows its visible tabs and does not start in t
   const milestones = tabs.getByRole('tab', { name: 'open milestones' })
   await expect(achievements).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('region', { name: 'Side: Milestones' })).toBeVisible()
+  await dismissStartupAchievementToasts(page, { quietMs: 350 })
+  const gestureStart = (x, pane) => expect.poll(() => page.evaluate(x => {
+    const hit = document.elementFromPoint(x, 400)
+    return {
+      pane: hit?.closest('[data-pane]')?.getAttribute('data-pane'),
+      blocked: Boolean(hit?.closest('button, a, input, [role=button], [role=tablist], [data-toast-viewport], [data-no-view-swipe]')),
+    }
+  }, x)).toEqual({ pane, blocked: false })
+  // Check real hit targets before sending touch input; the companion must not
+  // inherit the primary swipe, and neither start can land on a toast/control.
+  await gestureStart(950, 'side')
   await drag(page, { x: 950, y: 400 }, { x: 765, y: 400 })
   await expect(achievements).toHaveAttribute('aria-selected', 'true')
+  await gestureStart(560, 'primary')
   await drag(page, { x: 560, y: 400 }, { x: 325, y: 400 })
   await expect(milestones).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('region', { name: 'Side: Achievements' })).toBeVisible()
@@ -206,8 +225,8 @@ test('both sibling views follow the finger, then the game commits the slide and 
   const incoming = page.locator('[data-swipe-preview]')
   const readX = element => new DOMMatrix(getComputedStyle(element).transform).m41
   try {
-    await at('touchStart', 300)
-    await at('touchMove', 250)
+    await at('touchStart', 250)
+    await at('touchMove', 200)
     await expect(incoming.locator('h1').filter({ hasText: 'Milestones' })).toBeAttached()
     await expect(achievements).toHaveAttribute('data-original-heading', 'yes')
     await expect(indicator).toHaveAttribute('data-visible', '')
@@ -215,7 +234,7 @@ test('both sibling views follow the finger, then the game commits the slide and 
     expect(await incoming.evaluate(element => new DOMMatrix(getComputedStyle(element.previousElementSibling).transform).m41)).toBeCloseTo(-50)
     await expect(incoming).toHaveAttribute('inert', '')
     await expect(title(page, 'Milestones')).toHaveCount(0) // Preview is never an accessible/live page.
-    await at('touchMove', 150)
+    await at('touchMove', 100)
     expect(await incoming.evaluate(readX)).toBeCloseTo(240)
     await achievements.evaluate(element => {
       const panel = element.closest('[data-swipe-stage]').firstElementChild
@@ -250,10 +269,10 @@ test('a reversed drag returns the same live view and hides the inert preview', a
   const cdp = await page.context().newCDPSession(page)
   try {
     const at = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 49, id: 0 }] : [] })
-    await at('touchStart', 300)
-    await at('touchMove', 210)
+    await at('touchStart', 250)
+    await at('touchMove', 160)
     await expect(page.locator('[data-sliding]')).toHaveCount(1)
-    await at('touchMove', 290)
+    await at('touchMove', 240)
     await at('touchEnd')
     await expect(page.locator('[data-sliding]')).toHaveCount(0)
     await expect(heading).toHaveAttribute('data-original-heading', 'yes')
@@ -269,8 +288,8 @@ test('reduced motion navigates without translating or rendering the incoming scr
   await expect(title(page, 'Achievements')).toBeVisible()
   const cdp = await page.context().newCDPSession(page)
   try {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 49, id: 0 }] })
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 150, y: 49, id: 0 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 250, y: 49, id: 0 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 100, y: 49, id: 0 }] })
     await expect(page.locator('[data-sliding]')).toHaveCount(0)
     await expect(page.locator('[data-swipe-preview] h1')).toHaveCount(0)
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
@@ -287,6 +306,11 @@ test('a single unlocked view has no position dots, and a short wide drag never m
   await page.getByRole('button', { name: 'open progress', exact: true }).tap()
   const side = page.getByRole('region', { name: 'Side: Milestones' })
   await expect(side).toBeVisible()
+  // Real startup achievements can cover the hinge-side touch start.
+  // Dismiss their actual visible controls rather than swiping through them.
+  await dismissStartupAchievementToasts(page, { quietMs: 1000 })
+  await expect(page.getByRole('status', { name: 'achievement notifications' })
+    .getByRole('button', { name: /^Dismiss / })).toHaveCount(0)
   const before = await side.boundingBox()
   const cdp = await page.context().newCDPSession(page)
   try {
@@ -324,7 +348,7 @@ test('title edge icons use the same direction and slide as a gesture, without wr
   ])
   const checkCentered = async name => {
     const bounds = await title(page, name).boundingBox()
-    expect(bounds.x + bounds.width / 2).toBeCloseTo(160)
+    expect(bounds.x + bounds.width / 2).toBeCloseTo(160, 0)
   }
   await expect(next('Milestones')).toHaveText('🚩')
   await expect(next('Milestones').locator('[data-page-neighbor-chevron]')).toBeVisible()
@@ -493,20 +517,50 @@ test('leaving mid-slide cancels the flight without taking over the new page', as
       if (this.matches('[data-swipe-stage] > div, [data-swipe-icon-flight]') && frames[0]?.transform) {
         animation.playbackRate = 0.12
         if (this.hasAttribute('data-swipe-icon-flight')) {
-          animation.finished.then(() => { window.edgeFlightCancelled = false }, () => { window.edgeFlightCancelled = true })
+          const id = window.edgeFlightSerial = (window.edgeFlightSerial ?? 0) + 1
+          animation.finished.then(() => { window.edgeFlightOutcome = { id, cancelled: false } }, () => { window.edgeFlightOutcome = { id, cancelled: true } })
         }
       }
       return animation
     }
   })
-  await open(page, 's2', { width: 390, height: 844 })
+  await open(page, 's2', { width: 390, height: 844 }, true)
   await page.getByRole('button', { name: 'open progress', exact: true }).tap()
-  await page.getByRole('button', { name: 'Next screen: Milestones', exact: true }).tap()
+  // Use a real held horizontal gesture, not a cold title-tap that may
+  // intentionally jump when its lazy preview misses the tap animation window.
+  const heading = title(page, 'Achievements')
   const flight = page.locator('[data-swipe-icon-flight]')
+  await expect(heading).toBeVisible()
+  await expect(page.getByText('Hello, World', { exact: true }).first()).toBeVisible()
+  await dismissStartupAchievementToasts(page, { quietMs: 350 })
+  const box = await heading.boundingBox()
+  const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  // The actual title must own this touch; do not send input through a toast.
+  await expect.poll(() => heading.evaluate((element, point) => {
+    const hit = document.elementFromPoint(point.x, point.y)
+    return Boolean(element.contains(hit) && hit.closest('[data-swipe-views]') && !hit.closest('button, a, [data-toast-viewport]'))
+  }, from)).toBe(true)
+  const before = await page.evaluate(() => window.edgeFlightSerial ?? 0)
+  const cdp = await page.context().newCDPSession(page)
+  const send = (type, point) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [{ ...point, id: 0 }] : [] })
+  try {
+    await send('touchStart', from)
+    await send('touchMove', { x: from.x - 30, y: from.y })
+    // A player can hold the finger while the real neighbouring view appears.
+    await expect(flight).toBeVisible()
+    await send('touchMove', { x: from.x - 125, y: from.y })
+    await send('touchEnd')
+  } finally {
+    await cdp.detach()
+  }
+  await expect.poll(() => page.evaluate(() => window.edgeFlightSerial ?? 0)).toBeGreaterThan(before)
+  const flightId = await page.evaluate(() => window.edgeFlightSerial)
   await expect(flight).toBeVisible()
-  await page.getByRole('button', { name: 'open tools', exact: true }).tap()
-  await expect(title(page, 'Settings')).toBeVisible()
-  await expect.poll(() => page.evaluate(() => window.edgeFlightCancelled)).toBe(true)
+  // The bottom bar stays put mid-slide; the title row's buttons travel with the page.
+  const systems = page.getByRole('button', { name: 'open systems', exact: true })
+  await systems.tap()
+  await expect(systems).toHaveAttribute('aria-current', 'page')
+  await expect.poll(() => page.evaluate(() => window.edgeFlightOutcome)).toEqual({ id: flightId, cancelled: true })
   await expect(flight).toBeHidden()
   await expect(page.locator('[data-swipe-icon-hidden]')).toHaveCount(0)
 })

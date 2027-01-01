@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { version } from '../package.json'
@@ -104,7 +104,7 @@ test('an existing Compile save keeps the offline notice but skips the old finale
   expect(screen.getByRole('dialog', { name: 'offline progress notice' })).toBeVisible()
   expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /dismiss offline progress notice/i }))
-  expect(screen.getByRole('heading', { name: 'Grow the Data Stream to 2 B' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Grow the Data Stream to 10 B' })).toBeVisible()
   expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
 })
 
@@ -178,7 +178,7 @@ test('reselecting Firmware cycles visible tabs and reentering opens the default 
   // Firmware is a React.lazy chunk: wait for its tabs.
   expect(await screen.findByRole('tab', { selected: true }, { timeout: 10000 })).toHaveAccessibleName(/open automation/i)
   await user.click(firmware)
-  expect(selected()).toHaveAccessibleName(/open upgrade controls/i)
+  expect(selected()).toHaveAccessibleName(/open upgrades/i)
   await user.click(firmware)
   expect(selected()).toHaveAccessibleName(/open prestige/i)
   await user.click(firmware)
@@ -254,7 +254,7 @@ test.each([true, false])('Challenges holds Factory challenges and Arena appears 
     // Both pages are React.lazy chunks: wait for each heading before reading it.
     expect(await screen.findByRole('heading', { name: 'Factory Challenges' }, { timeout: 10000 })).toBeInTheDocument()
     expect(screen.queryByLabelText('sprint 10m')).not.toBeInTheDocument()
-    const arena = screen.queryByRole('button', { name: /^open arena$/i })
+    const arena = screen.queryByRole('button', { name: /^open sprints$/i })
     if (!dailyEnabled) {
       expect(arena).not.toBeInTheDocument()
       return
@@ -711,11 +711,13 @@ test('an achievement ⓘ opens its Manual entry once; a later Manual visit start
   render(<App />)
   await user.click(screen.getByRole('button', { name: /open progress/i }))
   await screen.findByRole('heading', { level: 2, name: /^achievements$/i }, { timeout: 10000 })
-  await user.click(screen.getByRole('button', { name: /^Early Factory( · .+)? · \d+\/\d+.* group$/ }))
+  await user.click(screen.getByRole('button', { name: /^Early Factory.*\d+\/\d+/ }))
   await user.click(screen.getByLabelText('Click fast, buy max in the Manual'))
   expect(await screen.findByRole('heading', { level: 1, name: /^manual$/i })).toBeInTheDocument()
   expect(document.getElementById('manual-buyMaxRush')).toHaveTextContent(/Click fast, buy max/)
   await user.click(screen.getByRole('button', { name: /^open settings$/i }))
+  await screen.findByRole('heading', { level: 1, name: /^settings$/i })
+  await waitFor(() => expect(document.getElementById('manual-buyMaxRush')).toBeNull())
   await user.click(screen.getByRole('button', { name: /open manual/i }))
   await screen.findByRole('heading', { level: 1, name: /^manual$/i })
   expect(document.getElementById('manual-buyMaxRush')).toBeNull()
@@ -727,8 +729,8 @@ test('AppNav Foundry attention dot prioritizes a stalled Data Stream with a manu
   seedMainGameState({
     intro: {
       mainGameUnlocked: true,
-      bits: 128,
-      capacity: 128,
+      bits: 80,
+      capacity: 80,
       byteCreated: true,
     },
   })
@@ -1174,9 +1176,35 @@ test('a byte-producing tier shows its per-tick production amount with the curren
   expect(layer).not.toHaveTextContent('/sec')
 })
 
+test('the Factory has one How it works panel and one row of column headings', () => {
+  seedMainGameState()
+  render(<App />)
+  expect(screen.getAllByRole('button', { name: /how it works/i })).toHaveLength(1)
+  const help = screen.getByRole('button', { name: /how it works/i })
+  expect(screen.queryByRole('dialog', { name: 'How it works' })).not.toBeInTheDocument()
+  fireEvent.click(help)
+  expect(screen.getByRole('dialog', { name: 'How it works' })).toHaveTextContent('A generator.')
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('dialog', { name: 'How it works' })).not.toBeInTheDocument()
+  expect(screen.getAllByText('Speed up')).toHaveLength(1)
+})
+
+test('a phone Factory page under a shared group header keeps its ? button', () => {
+  const width = window.innerWidth
+  Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true })
+  try {
+    seedMainGameState({ purge: { count: 3, points: 50 } })
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /how it works/i }))
+    expect(screen.getByRole('dialog', { name: 'How it works' })).toBeInTheDocument()
+  } finally {
+    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+  }
+})
+
 test('the Buy button shows the tier\'s completed-level count beside the cart icon', () => {
   seedMainGameState({
-    resources: { base: 10 },
+    resources: { base: 1e12 },
     owned: { tier01: 10 },
     purchaseLevels: { tier01: 4 }, // 3 completed levels
   })
@@ -1305,11 +1333,10 @@ test('a tier row\'s "Effective tickspeed" breakdown reflects Overclock\'s boost 
   const kilobytesLayer = screen.getByLabelText(/^kilobytes layer$/i)
   await user.click(within(kilobytesLayer).getByRole('button', { name: /kilobytes/i }))
 
-  // 1.011^9 ≈ 1.1035 — the global figure must reflect the BOOSTED step (1.1%), not the
-  // pre-Overclock baseline (1.01^9 ≈ 1.0937) — the effective period below (base 1s / 1.1035)
-  // only matches the boosted value.
-  expect(kilobytesLayer).toHaveTextContent(/every 0\.91s/i)
-  expect(kilobytesLayer).toHaveTextContent(/base 1s · global speed ×1\.1/i)
+  // Both earned steps make the base 1.2%; Overclock raises it to 1.32%.
+  // 1.0132^9 ≈ 1.1253; the effective period is 1s / that same multiplier.
+  expect(kilobytesLayer).toHaveTextContent(/every 0\.89s/i)
+  expect(kilobytesLayer).toHaveTextContent(/base 1s · global speed ×1\.13/i)
 })
 
 test('tier details show that tier\'s own boost total (only covering lanes), and no boost line without a boost', async () => {
@@ -2195,7 +2222,7 @@ test('clicking Overclock once eligible records the last tier\'s whole completed-
   // again).
   expect(screen.getByLabelText(/^overclock panel$/i)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /overclock \(requires 10 completed quettabytes levels/i })).toBeDisabled()
-  expect(screen.getByLabelText(/^overclock panel$/i)).toHaveTextContent(/speed bonus is now 1\.95% \(was 1%\)\./i)
+  expect(screen.getByLabelText(/^overclock panel$/i)).toHaveTextContent(/speed bonus is now 2\.14% \(was 1\.1%\)\./i)
   expect(screen.getByLabelText(/^scale up panel$/i)).toHaveTextContent('🏭 ×2')
 })
 
@@ -2229,7 +2256,7 @@ test('Firmware separates owning, upgrading and standalone Prestige perks', async
   const kbCard = screen.getByLabelText(/^kilobytes automation$/i)
   const halves = within(kbCard).getAllByLabelText(/^kilobytes (tickspeed )?autobuyer$/i).map(el => el.getAttribute('aria-label'))
   expect(halves).toEqual(['Kilobytes autobuyer'])
-  await user.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+  await user.click(screen.getByRole('tab', { name: 'open upgrades' }))
   expect(screen.getByLabelText(/^kilobytes's tickspeed autobuyer unlocks at purge 11$/i)).toBeInTheDocument()
   expect(screen.queryByLabelText(/^purge points category$/i)).not.toBeInTheDocument()
 
@@ -2259,7 +2286,7 @@ test.each([
     purge: { xp: 0, points: 1000, count: milestone - 1, highestMilestone: 1 },
   })
   const { unmount } = render(<App />)
-  await openPerksTab(user, /open upgrade controls/i)
+  await openPerksTab(user, /open upgrades/i)
   expect(screen.getByLabelText(rowName)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: new RegExp(`enable ${name}`, 'i') })).not.toBeInTheDocument()
   unmount()
@@ -2288,6 +2315,23 @@ test('Power pre-selects the highest automated tier on arrival', () => {
   fireEvent.click(screen.getByRole('button', { name: /open power/i }))
   expect(within(screen.getByLabelText(/^batteries tier$/i)).getByLabelText(/^compute boost$/i)).toBeInTheDocument()
   expect(within(screen.getByLabelText(/^cells tier$/i)).queryByLabelText(/^compute boost$/i)).not.toBeInTheDocument()
+})
+
+test('Power shows earned production, duration and queue capacity using real controls', async () => {
+  const user = userEvent.setup()
+  seedMainGameState({
+    intro: { mainGameUnlocked: true, byteCreated: true, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
+      computeCores: 25, computeCoresEverEarned: 25, computeBoosts: { burst: { queue: [1], remainingSeconds: 660 } } },
+    achievements: { earned: { powerUser: true, turboButton: true, stackOverflow: true, coldFusion: true }, counters: {} },
+  })
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: /open power/i }))
+  const turbo = screen.getByRole('button', { name: /queue turbo compute boost/i })
+  expect(turbo).toHaveTextContent('×22')
+  expect(turbo).toHaveTextContent('11m')
+  expect(turbo).toHaveAttribute('title', expect.stringContaining('up to 20x'))
+  expect(screen.getByRole('button', { name: /activate balanced compute boost/i })).toHaveTextContent('×5.5')
+  expect(screen.getByRole('button', { name: /activate eco compute boost/i })).toHaveTextContent('×2.2')
 })
 
 test('Auto Boost needs no purchase: its preset preference appears on Firmware (not Power) once any charge is automated', async () => {
@@ -2395,7 +2439,7 @@ test('Upgrade Capacity and the selected Auto Boost preset render with the presti
   unmount()
   cleanup()
   localStorage.clear()
-  seedIntroState({ capacity: 512, speedCapacity: 256, bits: 0, byteCreated: true })
+  seedIntroState({ capacity: 512, speedCapacity: 128, bits: 0, byteCreated: true })
   render(<App />)
   expect(screen.getByRole('button', { name: /upgrade data stream bitrate/i })).toHaveStyle({ color: warn })
   cleanup()
@@ -2503,32 +2547,58 @@ test('no Global Accelerate panel appears before the second tier has ever been ow
   expect(screen.queryByLabelText(/^global accelerate panel$/i)).not.toBeInTheDocument()
 })
 
-test('an Enable Accelerate button appears at 1,000 Bytes and spends them to activate level 1', async () => {
-  const user = userEvent.setup()
-
+test('Enable Accelerate spends 1,000 Bytes, activates level 1 and earns the Tick tock speed reward on the next tick', () => {
+  // The first level starts at the base 1% step. The next simulation tick
+  // awards Tick tock (+10% of that step), so a real timer made the old
+  // assertion depend on whether 100ms had elapsed after buying.
+  vi.useFakeTimers()
   seedMainGameState({
     resources: { base: 8_000 },
   })
   render(<App />)
 
-  const globalTickspeedButton = screen.getByRole('button', { name: /enable accelerate for 1,000 b/i })
-  expect(globalTickspeedButton).toBeEnabled()
-
-  await user.click(globalTickspeedButton)
-
-  const upgradeButton = screen.getByRole('button', { name: /upgrade accelerate for 1e4 b/i })
-  expect(upgradeButton).toBeInTheDocument()
-  // The cumulative level/bonus shows only in the expanded description, never on the button
-  // itself or the heading — both stay compact regardless of level.
-  expect(upgradeButton).not.toHaveTextContent(/\+1%/i)
-  expect(screen.getByRole('heading', { level: 2, name: 'Accelerate' })).not.toHaveTextContent(/\+1%/i)
   const panel = screen.getByLabelText(/^global accelerate panel$/i)
-  // No level numbers anywhere — only the effect.
-  expect(panel).not.toHaveTextContent(/lv\./i)
-  // Level 1 is a regular (non-milestone) level, compounding the usual 1%.
-  expect(panel).toHaveTextContent(/\+1%/i)
-  // Accelerate spends Bits (1,000 B = 8,000 b) from the one shared balance.
+  expect(within(panel).getByText(/\+1%\/lvl/i)).toBeVisible()
+  expect(loadGameState().achievements.earned.tickTock).not.toBe(true)
+
+  const globalTickspeedButton = screen.getByRole('button', { name: /enable accelerate for 1,000 b/i })
+  expect(globalTickspeedButton).toBeVisible()
+  expect(globalTickspeedButton).toBeEnabled()
+  fireEvent.click(globalTickspeedButton)
+
+  // The manual purchase commits before the next tick: level 1, exact shared
+  // Bits debit, next ladder cost, and the unawarded regular 1% rate.
+  const purchased = loadGameState()
+  expect(purchased.globalTickspeedMultiplier).toBe(1)
+  expect(purchased.resources.base).toBe(0)
+  expect(purchased.achievements.earned.tickTock).not.toBe(true)
   expect(screen.getByLabelText(/^money display:/i)).toHaveTextContent('0 b')
+  expect(within(panel).getByText(/\+1%\/lvl/i)).toBeVisible()
+  expect(screen.getByRole('button', { name: /upgrade accelerate for 1e4 b.*currently \+1%/i })).toBeVisible()
+
+  act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
+
+  // Real gameplay, not a seeded achievement or a mocked effect: the first
+  // tick sees level 1 and grants its permanent step reward.
+  const earned = loadGameState()
+  expect(earned.globalTickspeedMultiplier).toBe(1)
+  expect(earned.achievements.earned.tickTock).toBe(true)
+  expect(earned.achievements.earned.warrantyVoid).not.toBe(true)
+  expect(within(panel).getByText(/\+1\.1%\/lvl/i)).toBeVisible()
+
+  const upgradeButton = screen.getByRole('button', { name: /upgrade accelerate for 1e4 b.*currently \+1\.1%/i })
+  const heading = screen.getByRole('heading', { level: 2, name: 'Accelerate' })
+  expect(upgradeButton).toBeVisible()
+  // The cumulative level/bonus is not visible on the button face or heading.
+  // The accessible name still reports the current bonus.
+  expect(upgradeButton).not.toHaveTextContent(/\+\d+(?:\.\d+)?%/)
+  expect(heading).not.toHaveTextContent(/\+\d+(?:\.\d+)?%/)
+  expect(panel).not.toHaveTextContent(/lv\./i)
+  const statusLine = within(panel).getByText('+1.1% faster ticks on every tier.')
+  expect(statusLine).not.toBeVisible()
+  expect(heading).toBeVisible()
+  fireEvent.click(heading)
+  expect(statusLine).toBeVisible()
 })
 
 test('the Accelerate panel\'s bonus line is collapsed until the heading is clicked, and clicking the revealed line does not collapse it', async () => {
@@ -2693,7 +2763,7 @@ test('Global Automation lists the next step with its Purge milestone and hides l
     purge: { xp: 0, points: 1000, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open upgrade controls/i)
+  await openPerksTab(user, /open upgrades/i)
 
   expect(screen.getByLabelText('Auto Accelerate unlocks at Purge 8')).toBeInTheDocument()
   for (const name of ['Auto Scale Up', 'Auto Restage', 'Auto Overclock', 'Auto Purge']) {
@@ -2739,7 +2809,7 @@ test('Auto Purge offers no speed upgrade or interval until it is bought', async 
     autoOverclock: true,
   })
   render(<App />)
-  await openPerksTab(user, /open upgrade controls/i)
+  await openPerksTab(user, /open upgrades/i)
 
   expect(screen.queryByRole('button', { name: /upgrade auto purge speed/i })).not.toBeInTheDocument()
   expect(screen.getByLabelText(/^auto purge row$/i)).not.toHaveTextContent(/1024s/)
@@ -2757,9 +2827,10 @@ test('Auto-Prestige is active from Purge 128 and its row carries the interval an
     purge: { xp: 0, points: 64, count: 128, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open upgrade controls/i)
+  await openPerksTab(user, /open upgrades/i)
 
-  expect(screen.getByLabelText(/^auto purge row$/i)).toHaveTextContent('1024s')
+  // Purge 128 unlocked every global automation, earning DevOps: 1024s × 0.9 → displayed 922s.
+  expect(screen.getByLabelText(/^auto purge row$/i)).toHaveTextContent('922s')
   expect(screen.getByRole('button', { name: /upgrade auto purge speed to level 1 for 64 purge points/i })).toBeInTheDocument()
 })
 
@@ -2788,7 +2859,7 @@ test('the Auto-Prestige speed upgrade starts at 64 PP, and stays disabled withou
     purge: { xp: 0, points: 63, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open upgrade controls/i)
+  await openPerksTab(user, /open upgrades/i)
 
   expect(screen.getByLabelText(/^auto purge row$/i)).toHaveTextContent('1024s')
   expect(screen.getByRole('button', { name: /upgrade auto purge speed to level 1 for 64 purge points/i })).toBeDisabled()
@@ -2822,11 +2893,11 @@ test('Firmware introduces Purge Points, then the first 1 PP can buy the permanen
   await user.click(within(guide).getByRole('button', { name: /got it/i }))
   await user.click(screen.getByRole('tab', { name: /open prestige/i }))
 
-  expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent('Production ×1 → ×1.1')
+  expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent('Production ×1 → ×1.2')
   await user.click(screen.getByRole('button', { name: /unlock speed bonus for 1 purge points/i }))
 
   expect(screen.getByLabelText(/^purge points display$/i)).toHaveTextContent('0 PP')
-  expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent(/^Production ×1\.1$/)
+  expect(screen.getByLabelText(/^speed bonus value$/i)).toHaveTextContent(/^Production ×1\.2$/)
 }, 15000)
 
 test('Firmware → Prestige upgrade names expand their description; values show now → after', async () => {
@@ -2842,7 +2913,7 @@ test('Firmware → Prestige upgrade names expand their description; values show 
   const toggle = screen.getByRole('button', { name: /^sleep mode details$/i })
   await user.click(toggle)
   expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getByLabelText(/^sleep mode description$/i)).toHaveTextContent(/\+4h away.*24h.*50% speed after 10 min/)
+  expect(screen.getByLabelText(/^sleep mode description$/i)).toHaveTextContent(/\+4h away.*24h.*60% speed after 10 min/)
   await user.click(toggle)
   expect(screen.queryByLabelText(/^sleep mode description$/i)).not.toBeInTheDocument()
 })
@@ -2916,7 +2987,7 @@ test('Firmware appears with an unlocked Buy max before any Purge, showing only w
   expect(screen.queryByLabelText(/^purge points display$/i)).not.toBeInTheDocument()
   // Challenges and Arena keep their own reveal (first Purge).
   expect(screen.queryByRole('button', { name: /^open challenges$/i })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /^open arena$/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^open sprints$/i })).not.toBeInTheDocument()
 })
 
 test('Firmware stays hidden before any Purge without Buy max', () => {
@@ -2959,7 +3030,7 @@ test('locked global automations report Purge progress toward their milestone', a
     purge: { xp: 0, points: 10, count: 10, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open upgrade controls/i)
+  await openPerksTab(user, /open upgrades/i)
 
   const progress = screen.getByRole('progressbar', { name: /auto scale up unlock milestone progress/i })
   expect(progress).toHaveAttribute('aria-valuenow', '10')
@@ -2977,7 +3048,7 @@ test('a locked badge appears on Firmware → Upgrades for a tier whose autobuyer
     purge: { xp: 0, points: 100, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open upgrade controls/i)
+  await openPerksTab(user, /open upgrades/i)
 
   expect(screen.getByLabelText(/^megabytes's autobuyer unlocks at purge 2$/i)).toBeInTheDocument()
 })
@@ -3026,7 +3097,7 @@ test('a tier\'s tickspeed autobuyer shows a locked badge until its own (later) p
     purge: { xp: 0, points: 1000, count: 10, highestMilestone: 1 }, // one short of Kilobytes's tickspeed milestone (11)
   })
   render(<App />)
-  await openPerksTab(user, /open upgrade controls/i)
+  await openPerksTab(user, /open upgrades/i)
 
   expect(screen.getByLabelText(/^kilobytes's tickspeed autobuyer unlocks at purge 11$/i)).toBeInTheDocument()
 })
@@ -3076,7 +3147,7 @@ test('a tier\'s automation row shows its unlocked autobuyer (no Smart) before th
   expect(within(tile).getByRole('button', { name: "Megabytes's autobuyer" })).toHaveAttribute('aria-pressed', 'true')
   expect(within(tile).getByLabelText("Megabytes's autobuyer active")).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Automation upgrades' })).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+  await userEvent.click(screen.getByRole('tab', { name: 'open upgrades' }))
   const row = screen.getByLabelText(/^megabytes autobuyer$/i)
   expect(row).toBeVisible()
   expect(within(row).queryByRole('button', { name: /make megabytes's autobuyer smart/i })).not.toBeInTheDocument()
@@ -3092,7 +3163,7 @@ test('a tier autobuyer\'s speed upgrade continues past the 10 ms floor, showing 
     purge: { xp: 0, points: 1e30, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open upgrade controls/i)
+  await openPerksTab(user, /open upgrades/i)
 
   const row = screen.getByLabelText(/^kilobytes autobuyer$/i)
   expect(row).toHaveTextContent('10ms')
@@ -3219,7 +3290,7 @@ test('Firmware separates every tier\'s autobuyer/tier-tickspeed-autobuyer unlock
   expect(screen.getByLabelText(/^kilobytes's autobuyer active$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^megabytes's autobuyer active$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^gigabytes's autobuyer active$/i)).toBeInTheDocument()
-  await user.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+  await user.click(screen.getByRole('tab', { name: 'open upgrades' }))
   expect(screen.getByLabelText(/^terabytes's autobuyer unlocks at purge 4$/i)).toBeInTheDocument()
 
   // None of the tier tickspeed autobuyer milestones (11+) are reached yet.
@@ -3357,7 +3428,7 @@ test('once every tier autobuyer is unlocked and tickspeed-automated, Automation 
     expect(within(grid).getByRole('button', { name: `${tier.name}'s tickspeed autobuyer` })).toBeVisible()
   }
   expect(screen.queryByRole('button', { name: 'Automation upgrades' })).not.toBeInTheDocument()
-  await user.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+  await user.click(screen.getByRole('tab', { name: 'open upgrades' }))
   for (const tier of TIER_DEFINITIONS) {
     expect(screen.getByLabelText(`${tier.name} autobuyer`)).toBeVisible()
     expect(screen.getByLabelText(`${tier.name} tickspeed autobuyer`)).toBeVisible()
@@ -3372,7 +3443,7 @@ test('a tier whose autobuyer is unlocked but not yet tickspeed-automated still o
     purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(userEvent.setup(), /open upgrade controls/i)
+  await openPerksTab(userEvent.setup(), /open upgrades/i)
 
   expect(screen.getByLabelText(/^kilobytes's tickspeed autobuyer unlocks at purge 11$/i)).toBeInTheDocument()
 })
@@ -3398,7 +3469,7 @@ test('clicking the money balance expands a breakdown of every global production 
 
   expect(moneyDisplay).toHaveAttribute('aria-expanded', 'true')
   const breakdown = screen.getByLabelText(/^global production multipliers$/i)
-  expect(breakdown).toHaveTextContent(/prestige speed bonus: 11x production speed from 100 purges/i)
+  expect(breakdown).toHaveTextContent(/prestige speed bonus: 11\.3x production speed from 100 purges \+ rewards/i)
   expect(breakdown).toHaveTextContent(/scale up: 2 activations; multiplier varies by tier/i)
   expect(breakdown).toHaveTextContent(/accelerate: \+[\d.]+% faster ticks on every tier(?! \(lv)/i)
 
@@ -3458,7 +3529,7 @@ test('the money balance breakdown\'s Overclock line reports the boosted per-leve
 
   const breakdown = screen.getByLabelText(/^global production multipliers$/i)
   expect(breakdown).toHaveTextContent(
-    /overclock: the per-level speed bonus is now 1\.21% \(was 1%\)/i
+    /overclock: the per-level speed bonus is now 1\.33% \(was 1\.1%\)/i
   )
 })
 
@@ -3570,22 +3641,23 @@ test("the Upgrade Data Stream button stays clickable (to arm) while the Buffer i
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toBeEnabled()
   expect(upgradeButton).toHaveTextContent('Upgrade Capacity')
-  expect(upgradeButton).toHaveTextContent('97.65 KiB') // its cost = current capacity
+  expect(upgradeButton).toHaveTextContent('100 KB') // its cost = current capacity
 })
 
 test('the first Capacity upgrade is funded passively at its full timed cost', () => {
   vi.useFakeTimers()
-  seedIntroState({ bits: 8, byteCreated: true })
+  seedIntroState({ bits: 0, byteCreated: true })
   const { unmount } = render(<App />)
 
   expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  act(() => { vi.advanceTimersByTime(9_900) })
+  act(() => { vi.advanceTimersByTime(900) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '8')
-  act(() => { vi.advanceTimersByTime(100) })
-  expect(balanceBar).toHaveAttribute('aria-valuemax', '16')
+  // Whole bits only below 1 KB, so allow the last fraction one more second.
+  act(() => { vi.advanceTimersByTime(1_100) })
+  expect(balanceBar).toHaveAttribute('aria-valuemax', '80')
 
   unmount()
   vi.useRealTimers()
@@ -3642,7 +3714,7 @@ test('auto-converts a full block after Factory has previously unlocked', () => {
   // Navigating back to the Byte Foundry: Storage is revealed (this fixture has Buffer at pool end)
   // and the main game is unlocked — Disk redemption is the path from here on.
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
-  expect(screen.getByRole('button', { name: /provision disk/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /build disk/i })).toBeInTheDocument()
 
   unmount()
   vi.useRealTimers()
@@ -3697,44 +3769,43 @@ test('Upgrade Data Stream shows its cost on its own line below the label, with n
 
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toHaveTextContent('Upgrade Capacity')
-  expect(upgradeButton).toHaveTextContent('10 B')
+  expect(upgradeButton).toHaveTextContent('1 B')
   expect(upgradeButton.textContent).not.toContain(',')
 })
 
-test('Upgrade Data Stream shows its cost in the nearest fitting binary unit', () => {
-  // A 512-bit (64 B) capacity doubles that as its cost — below the 1024-Byte KiB threshold, so
-  // it still renders in raw Bytes under Data Stream's binary-unit scale.
-  seedIntroState({ capacity: 512, mainGameUnlocked: true, bits: 0, byteCreated: true })
+test('Upgrade Data Stream shows its cost in the nearest fitting unit', () => {
+  // A 100 B capacity is its own cost, below 1 KB so it renders in Bytes.
+  seedIntroState({ capacity: 800, mainGameUnlocked: true, bits: 0, byteCreated: true })
   render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toHaveTextContent('Upgrade Capacity')
-  expect(upgradeButton).toHaveTextContent('64 B')
+  expect(upgradeButton).toHaveTextContent('100 B')
 })
 
 test('Upgrade Data Stream previews the Capacity and Speed after upgrading', () => {
-  // 512 bits (64 B) doubles to 128 B.
-  seedIntroState({ capacity: 512, mainGameUnlocked: true, bits: 0, byteCreated: true })
+  // 10 KB grows to 100 KB and costs 10 KB.
+  seedIntroState({ capacity: 80_000, mainGameUnlocked: true, bits: 0, byteCreated: true })
   render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
-  expect(upgradeButton).toHaveTextContent(`${COST_ICON} 64 B · 📦 ×2`)
-  expect(upgradeButton).toHaveAccessibleDescription('Costs 64 B; capacity 128 B after upgrading')
-  // Speed trails Capacity (basis 32 B -> 5.66 B/s, cost 32 B): 5.66 B/s -> 64^0.5 = 8 B/s on its own button.
+  expect(upgradeButton).toHaveTextContent(`${COST_ICON} 10 KB · holds ×10`)
+  expect(upgradeButton).toHaveAccessibleDescription('Costs 10 KB; capacity 100 KB after upgrading')
+  // Bitrate trails Capacity (basis 1 KiB): upgrading it takes the basis ×4, doubling the speed.
   cleanup()
-  seedIntroState({ capacity: 512, mainGameUnlocked: true, speedCapacity: 256, bits: 0, byteCreated: true })
+  seedIntroState({ capacity: 80_000, mainGameUnlocked: true, speedCapacity: 8192, bits: 0, byteCreated: true })
   render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
   const speedButton = screen.getByRole('button', { name: /upgrade data stream bitrate/i })
-  expect(speedButton).toHaveTextContent(`${COST_ICON} 32 B · ⚡ ×1.41`)
-  expect(speedButton).toHaveAccessibleDescription('Costs 32 B; bitrate 8 B/s after upgrading')
+  expect(speedButton).toHaveTextContent(`${COST_ICON} 2 KB · ×2 faster`)
+  expect(speedButton).toHaveAccessibleDescription('Costs 2 KB; bitrate 64 B/s after upgrading')
 })
 
 test('Reclamation V merges Upgrade Capacity and Upgrade Bitrate into one Upgrade button', () => {
   seedIntroState({
-    capacity: 512, mainGameUnlocked: true, bits: 0, byteCreated: true,
+    capacity: 80_000, mainGameUnlocked: true, bits: 0, byteCreated: true,
     poolExponentBonuses: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 1])),
   })
   render(<App />)
@@ -3744,8 +3815,8 @@ test('Reclamation V merges Upgrade Capacity and Upgrade Bitrate into one Upgrade
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toHaveTextContent('Upgrade')
   expect(upgradeButton).not.toHaveTextContent('Upgrade Capacity')
-  expect(upgradeButton).toHaveTextContent(`${COST_ICON} 64 B · 📦 ×2 · ⚡ ×1.41`)
-  expect(upgradeButton).toHaveAccessibleDescription('Costs 64 B; capacity 128 B and bitrate 11.31 B/s after upgrading')
+  expect(upgradeButton).toHaveTextContent(`${COST_ICON} 10 KB · holds ×10 · 📶 ×2.83`)
+  expect(upgradeButton).toHaveAccessibleDescription('Costs 10 KB; capacity 100 KB and bitrate 256 B/s after upgrading')
 })
 
 test('Upgrade Data Stream at maximum Capacity is disabled and reads "Max capacity" without a preview', () => {
@@ -3759,7 +3830,8 @@ test('Upgrade Data Stream at maximum Capacity is disabled and reads "Max capacit
   expect(upgradeButton).not.toHaveTextContent(COST_ICON)
 })
 
-test('a rebuild below 1 KiB still pays current Capacity to double it', () => {
+test('a rebuild below 1 KiB still pays current Capacity to raise it ten-fold', () => {
+  // After the first disk no stored bits pour in: the bar drains at Bitrate.
   vi.useFakeTimers()
   seedIntroState({ bits: 8, byteCreated: true, mainGameUnlocked: true })
   const { unmount } = render(<App />)
@@ -3767,8 +3839,8 @@ test('a rebuild below 1 KiB still pays current Capacity to double it', () => {
 
   fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
   act(() => { vi.advanceTimersByTime(2_500) })
-  expect(screen.getByRole('progressbar', { name: /data stream bit balance/i })).toHaveAttribute('aria-valuemax', '16')
-  expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('2 B')
+  expect(screen.getByRole('progressbar', { name: /data stream bit balance/i })).toHaveAttribute('aria-valuemax', '80')
+  expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('10 B')
   expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
 
   unmount()
@@ -3831,7 +3903,7 @@ test('reaching the old conversion threshold does not bypass the first disk', () 
   const { unmount } = render(<App />)
   act(() => { vi.advanceTimersByTime(TICK_RATE_MS * 10) })
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /^provision disk$/i })).toBeVisible()
+  expect(screen.getByRole('button', { name: /^install first disk$/i })).toBeVisible()
   expect(screen.queryByRole('heading', { level: 1, name: /^byte factory$/i })).not.toBeInTheDocument()
   expect(screen.queryByRole('dialog', { name: /foundry feeds the factory/i })).not.toBeInTheDocument()
   unmount()
@@ -3853,82 +3925,68 @@ test('Data Stream still renders raw bits (not a fractional Byte) before the Byte
   expect(section).not.toHaveTextContent(/\d+(?:\.\d+)? B\b/)
 })
 
-test('Data Stream renders bits/Buffer scaled into the same appropriate binary unit at real pool capacity', () => {
-  // Pool 1's real Capacity end bound (INTRO_CAPACITY_CAP_BITS) is now a clean SI 100 KB
-  // (800,000 bits), not a clean binary KiB power — see POOL_CAPACITY_SI_STEP in layers.js. The
-  // Data Stream card's own balance/Buffer display stays binary regardless, so this real value
-  // renders as a plain (non-round) KiB figure rather than a whole MiB — this test pins that
-  // actual rendering rather than a synthetic round number, so a future change to either the SI
-  // Capacity bound or the binary display logic can't silently drift the two apart.
+test('Data Stream renders bits/Buffer scaled into the same appropriate unit at real pool capacity', () => {
+  // Pool 1's Capacity end bound (INTRO_CAPACITY_CAP_BITS) is 100 KB, and the Data Stream reads in the same decimal units.
   seedIntroState({ bits: INTRO_CAPACITY_CAP_BITS / 2, capacity: INTRO_CAPACITY_CAP_BITS, byteCreated: true })
   render(<App />)
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
   const section = balanceBar.closest('section')
-  expect(section.querySelector('p')).toHaveTextContent('48.82 KiB')
-  expect(section).toHaveTextContent('97.65 KiB')
+  expect(section.querySelector('p')).toHaveTextContent('50.00 KB')
+  expect(section).toHaveTextContent('100 KB')
 })
 
-test('Data Stream balance floors the binary-unit conversion instead of rounding, so it never reads complete early', () => {
-  // A 1-bit deficit (as the original binary-1-MiB-capacity version of this test used) is now
-  // below this display's own decimal resolution at the real pool-1 Capacity's new KiB-range
-  // magnitude (97.656 KiB, not a round MiB — see the comment on the previous test): both the
-  // full capacity and a balance just 1 bit short floor to the identical "97.656 KiB" text at 3
-  // decimal places, since the capacity itself is no longer an exact multiple of the KiB divisor
-  // the way the old round-MiB cap was. A meaningfully larger (but still small) deficit still
-  // demonstrably floors below the full reading, which is what this test actually verifies.
-  const bits = INTRO_CAPACITY_CAP_BITS - 8_000
+test('Data Stream balance floors the unit conversion instead of rounding, so it never reads complete early', () => {
+  const bits = INTRO_CAPACITY_CAP_BITS - 1
   seedIntroState({ bits, capacity: INTRO_CAPACITY_CAP_BITS, byteCreated: true })
   render(<App />)
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
   const section = balanceBar.closest('section')
-  expect(section).toHaveTextContent('97.65 KiB') // the Capacity footer figure, in full
-  expect(balanceBar.closest('[aria-label="data stream bit balance"]') || balanceBar).toHaveAttribute('aria-valuenow', String(bits))
-  // Flooring: the balance itself must not also read "97.656 KiB" (which would mean it rounded up
-  // to match the full capacity reading).
-  expect(section.querySelector('p')).toHaveTextContent('96.67 KiB')
+  expect(section).toHaveTextContent('max 100 KB')
+  expect(balanceBar).toHaveAttribute('aria-valuenow', String(bits))
+  expect(section.querySelector('p')).toHaveTextContent('99.99 KB')
 })
 
 test('Data Stream balance self-sizes into its own finer unit rather than falling back to raw bits when it would floor below 1 in the capacity-shared unit', () => {
   // A balance that's a small fraction of a much larger capacity (e.g. right after a Capacity ×2
-  // purchase) would floor to "0.234 MiB" — a bare fraction the "never 0.xyz" rule forbids. Instead
-  // of dropping all the way to a raw bit count ("246,016 bits" alongside a "1 MiB" capacity), the
-  // balance now self-sizes into its own finer named unit (KiB), keeping both figures real named
+  // purchase) would floor to "0.030 MB" — a bare fraction the "never 0.xyz" rule forbids. Instead
+  // of dropping all the way to a raw bit count ("246,016 bits" alongside a "1 MB" capacity), the
+  // balance now self-sizes into its own finer named unit (KB), keeping both figures real named
   // magnitudes.
-  const capacity = 1024 * 1024 * BITS_PER_BYTE // 1 MiB
-  const bits = 246_016 // 30.031 KiB
+  const capacity = 1_000_000 * BITS_PER_BYTE // 1 MB
+  const bits = 246_016 // 30.752 KB
   seedIntroState({ bits, capacity, byteCreated: true })
   render(<App />)
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
   const section = balanceBar.closest('section')
-  expect(section.querySelector('p')).toHaveTextContent('30.03 KiB')
-  expect(section).toHaveTextContent('1 MiB')
+  expect(section.querySelector('p')).toHaveTextContent('30.75 KB')
+  expect(section).toHaveTextContent('1 MB')
 })
 
 test('Data Stream balance still falls back to raw bits when genuinely below 1 Byte — no named unit exists that small', () => {
-  const capacity = 1024 * 1024 * BITS_PER_BYTE // 1 MiB
+  const capacity = 1_000_000 * BITS_PER_BYTE // 1 MB
   seedIntroState({ bits: 4, capacity, byteCreated: true })
   render(<App />)
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
   const section = balanceBar.closest('section')
   expect(section.querySelector('p')).toHaveTextContent('4 bits')
-  expect(section).toHaveTextContent('1 MiB')
+  expect(section).toHaveTextContent('1 MB')
 })
 
 test('Data Stream balance shows a stable, non-trimmed decimal digit count — a round-fraction reading still shows all 3 places', () => {
-  // 46,976,205 bits floors to exactly 5.6 MiB — formatMemoryAmount (used elsewhere on this same
-  // page, e.g. Capacity) would trim this to "5.6 MiB" via Intl.NumberFormat's default fraction-digit
+  // 44,800,005 bits floors to exactly 5.6 MB — formatMemoryAmount (used elsewhere on this same
+  // page, e.g. Capacity) would trim this to "5.6 MB" via Intl.NumberFormat's default fraction-digit
   // handling; the balance specifically renders via formatMemoryAmountStable so a fast-changing
   // reading doesn't visibly change width tick to tick purely because a digit lands on zero.
-  const capacity = 100 * 1024 * 1024 * BITS_PER_BYTE // 100 MiB
-  seedIntroState({ bits: 46_976_205, capacity, byteCreated: true })
+  const capacity = 100_000_000 * BITS_PER_BYTE // 100 MB
+  seedIntroState({ bits: 44_800_005, capacity, byteCreated: true })
   render(<App />)
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
-  expect(balanceBar.closest('section').querySelector('p')).toHaveTextContent('5.600 MiB')
+  expect(balanceBar.closest('section').querySelector('p')).toHaveTextContent('5.600 MB')
 })
 
 test('a pool\'s own Memory buffer balance also shows a stable, non-trimmed decimal digit count', () => {
@@ -3950,23 +4008,23 @@ test('Data Stream balance drops its padded trailing zeros once it has been uncha
   // Below INTRO_CONVERSION_UNLOCK_CAPACITY (8000 bits) so tickIntroAutoInvest can never afford even
   // one tier01 unit from intro.bits — the balance genuinely sits still at capacity instead of being
   // drained back down the instant it tops up, which a bigger, conversion-eligible capacity would be.
-  // 4000 bits is exactly 500 B (below MEMORY_BINARY_UNIT_STEP's own 1 KiB rung), a round balance so
-  // the stable/trimmed forms visibly differ ("500.00 B" vs "500 B").
-  const capacity = 4000
+  // 800 bits is exactly 100 B (below 1 KB), a round balance so
+  // the stable/trimmed forms visibly differ ("100.0 B" vs "100 B").
+  const capacity = 800
   seedIntroState({ bits: capacity, capacity, byteCreated: true })
   const { unmount } = render(<App />)
 
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
   const balanceText = () => balanceBar.closest('section').querySelector('p')
   // Immediately full, but not YET trimmed — the delay hasn't elapsed.
-  expect(balanceText()).toHaveTextContent('500.0 B')
+  expect(balanceText()).toHaveTextContent('100.0 B')
 
   act(() => { vi.advanceTimersByTime(4900) })
-  expect(balanceText()).toHaveTextContent('500.0 B')
+  expect(balanceText()).toHaveTextContent('100.0 B')
   act(() => { vi.advanceTimersByTime(200) })
-  expect(balanceText()).toHaveTextContent('500 B')
+  expect(balanceText()).toHaveTextContent('100 B')
   fireEvent.pointerDown(document.body)
-  expect(balanceText()).toHaveTextContent('500.0 B')
+  expect(balanceText()).toHaveTextContent('100.0 B')
 
   unmount()
   vi.useRealTimers()
@@ -4008,7 +4066,7 @@ test('Speed and Bandwidth render at the top-right, with disk status removed enti
   render(<App />)
 
   const dataStreamSection = screen.getByRole('progressbar', { name: /data stream bit balance/i }).closest('section')
-  expect(within(dataStreamSection).getByText(/^⚡ .*\/s$/)).toBeInTheDocument()
+  expect(within(dataStreamSection).getByText(/^📶 .*\/s$/)).toBeInTheDocument()
 
   const pool1 = screen.getByRole('region', { name: 'pool 1' })
   expect(within(pool1).getByTitle(/^Available fill bandwidth at/)).toBeInTheDocument()
@@ -4043,13 +4101,14 @@ test('Data Stream and pool speeds show the fill-multiplied value, with no multip
   const expected = formatDiskSize(getPoolAvailableFillRate(savedState, 1))
   const speed = within(pool1).getByTitle(/^Available fill bandwidth at/)
   expect(speed).toHaveAttribute('title', `Available fill bandwidth at 100% fill multiplier`)
-  expect(speed.textContent.replace(/^⚡ /, '').replace(/\/s$/, '').split(' ')[1]).toBe(expected.split(' ')[1])
+  expect(speed.textContent.replace(/^📶 /, '').replace(/\/s$/, '').split(' ')[1]).toBe(expected.split(' ')[1])
   expect(Math.abs(Number(speed.textContent.match(/[\d.]+/)[0]) - parseFloat(expected))).toBeLessThanOrEqual(1)
 })
 
 test('a pool\'s speed shows the fill speed actually available, not its higher theoretical Bandwidth', () => {
   seedIntroState({
-    bits: 0, capacity: 32_000_000, speedCapacity: 1024, byteCreated: true,
+    bits: 0, capacity: 32_000_000, speedCapacity: 8192, unlockedDiskSteps: 4, // a raised speed exponent: ~48 B/s, which pools round up to 64
+      byteCreated: true,
     dataLakes: { 1: { bandwidthSteps: 4 } },
   })
   render(<App />)
@@ -4059,7 +4118,7 @@ test('a pool\'s speed shows the fill speed actually available, not its higher th
   expect(available).toBeLessThan(getStoragePoolBandwidth(savedState, 1))
   const speed = within(screen.getByRole('region', { name: 'pool 1' })).getByTitle(/^Available fill bandwidth at/)
   const expected = formatDiskSize(available * 2)
-  expect(speed.textContent.replace(/^⚡ /, '').replace(/\/s$/, '').split(' ')[1]).toBe(expected.split(' ')[1])
+  expect(speed.textContent.replace(/^📶 /, '').replace(/\/s$/, '').split(' ')[1]).toBe(expected.split(' ')[1])
   expect(Math.abs(Number(speed.textContent.match(/[\d.]+/)[0]) - parseFloat(expected))).toBeLessThanOrEqual(1)
 })
 

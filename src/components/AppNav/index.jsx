@@ -6,6 +6,8 @@ import styled, { css, useTheme } from 'styled-components'
 import { ATTENTION_HIGH, mergeNavAttention } from 'game/navAttention'
 import { AttentionDot } from 'components/AppNav/AttentionDot'
 import { gameOnly } from 'theme/game'
+import { NAV_UTILITIES } from 'components/AppNav/groups'
+import { DEV_MODE_ENABLED } from 'services/config'
 
 // Bottom bar order follows play progression, then the Progress group and direct utility destinations.
 // Storage is folded into Foundry as continuous Memory + Disk sections (same Memory pool +
@@ -44,6 +46,8 @@ const Bar = styled.nav`
 
   &[data-rail] {
     ${railChrome(false)}
+    display: flex;
+    flex-direction: column;
     border-top: 0;
     padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
     right: auto;
@@ -59,14 +63,6 @@ const Bar = styled.nav`
     padding-right: env(safe-area-inset-right);
   }
 
-  &[data-platform='ios']:not([data-rail]) {
-    background: transparent;
-    border: 0;
-    bottom: calc(0.3rem + env(safe-area-inset-bottom));
-    left: calc(0.4rem + env(safe-area-inset-left));
-    right: calc(0.4rem + env(safe-area-inset-right));
-    padding: 0;
-  }
 `
 
 const Row = styled.div`
@@ -80,26 +76,13 @@ const Row = styled.div`
 
   [data-rail] & {
     flex-direction: column;
-    height: 100%;
+    flex: 1;
+    min-height: 0;
     justify-content: flex-start;
     overflow: auto;
     overscroll-behavior: contain;
   }
 
-  [data-platform='ios']:not([data-rail]) & {
-    background: color-mix(in srgb, ${props => props.theme.color.surfaceRaised} 86%, transparent);
-    backdrop-filter: blur(24px) saturate(150%);
-    border: 1px solid ${props => props.theme.color.border};
-    border-radius: 2rem;
-    box-shadow: 0 3px 16px #0003;
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    [data-platform='ios']:not([data-rail]) & {
-      background: ${props => props.theme.color.surfaceRaised};
-      backdrop-filter: none;
-    }
-  }
 `
 
 const NavItem = styled.button`
@@ -154,14 +137,21 @@ const NavItem = styled.button`
     text-shadow: 0 0 8px color-mix(in srgb, ${p => p.theme.game.glow} 60%, transparent);
   `}
 
-  [data-platform='ios']:not([data-rail]) & {
-    border-color: transparent;
+  ${props => props.$prominent && css`
+    border-color: ${p => p.theme.color.accent};
+    color: ${p => p.theme.color.accent};
     border-radius: 999px;
-  }
+    margin-inline-start: 0.35rem;
+
+    [data-rail] & {
+      margin-inline-start: 0;
+      margin-top: 0.5rem;
+    }
+  `}
 
   [data-platform='android'] & {
     background: transparent;
-    border-color: transparent;
+    border-color: ${props => props.$prominent ? props.theme.color.accent : 'transparent'};
   }
 
   &:focus-visible {
@@ -172,6 +162,52 @@ const NavItem = styled.button`
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+`
+
+// One compact action, above the existing tab row. The bar's measured height
+// already feeds the page bottom inset, so no gameplay action is covered.
+const AccessoryButton = styled.button`
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto 3px;
+  column-gap: .55rem;
+  row-gap: 3px;
+  align-items: center;
+  text-align: start;
+  width: calc(100% - 1rem);
+  max-width: 28rem;
+  margin: .25rem auto 0;
+  padding: .3rem .7rem;
+  min-height: 44px;
+  color: ${p => p.theme.color.text};
+  background: ${p => p.theme.color.surfaceSunken};
+  border: 1px solid ${p => p.theme.color.borderStrong};
+  border-radius: ${p => p.theme.radius.sm};
+  cursor: pointer;
+  font: 600 .78rem ${p => p.theme.font.body};
+  > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  > span:first-child { color: ${p => p.theme.color.accent}; font-size: 1rem; }
+  > span:nth-child(3) { font-size: .7rem; color: ${p => p.theme.color.textMuted}; font-variant-numeric: tabular-nums; }
+  &:focus-visible { outline: 2px solid ${p => p.theme.color.accent}; outline-offset: -2px; }
+  [data-rail] & {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 3px;
+    gap: 2px;
+    padding: .35rem .2rem;
+    text-align: center;
+    width: calc(100% - .5rem);
+    margin: .25rem auto;
+    flex: none;
+    > span { white-space: normal; overflow-wrap: anywhere; }
+    > span:nth-child(2) { font-size: .62rem; }
+  }
+`
+const AccessoryTrack = styled.span`
+  grid-column: 1 / -1;
+  background: ${p => p.theme.color.border};
+  border-radius: 999px;
+  height: 3px;
+  > span { display: block; width: ${p => p.$percent}%; background: ${p => p.theme.color.accent}; height: 100%; border-radius: inherit; }
 `
 
 const Icon = styled.span`
@@ -204,25 +240,104 @@ const Label = styled.span`
   }
 `
 
+// Wide layouts only: compact layouts put these buttons in each screen's title row (PageHeader).
+const UtilityStrip = styled.nav`
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  flex: none;
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  padding: .25rem 0;
+  padding-inline: max(.25rem, env(safe-area-inset-left, 0px)) max(.25rem, env(safe-area-inset-right, 0px));
+  /* Internal builds can hide Dev in Sandbox without shifting the rail's
+     ordinary utility anchors or changing its scrollable navigation height. */
+  padding-block-start: ${p => p.$reserveDev ? 'calc(.25rem + 44px)' : '.25rem'};
+  border-top: 1px solid ${p => p.theme.color.border};
+`
+
+const UtilityButton = styled(NavItem)`
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  font-size: .72rem;
+  padding: 0;
+
+  ${p => p.$optional && css`
+    position: absolute;
+    inset-block-start: .25rem;
+    inset-inline: 0;
+  `}
+`
+
+const ordinaryUtilities = NAV_UTILITIES.filter(item => item.id !== 'dev')
+const devUtility = NAV_UTILITIES.find(item => item.id === 'dev')
+
+export const UtilityNav = ({ currentPage, onNavigate, showDev }) => (
+  <UtilityStrip aria-label="utility navigation" $reserveDev={DEV_MODE_ENABLED}>
+    {(DEV_MODE_ENABLED && showDev ? [devUtility, ...ordinaryUtilities] : ordinaryUtilities).map(item => (
+      <UtilityButton key={item.id} aria-label={item.ariaLabel} title={item.label}
+        aria-current={currentPage === item.id ? 'page' : undefined} $active={currentPage === item.id}
+        $optional={item.id === 'dev'}
+        type="button" onClick={() => onNavigate(item.id)}>
+        <Icon aria-hidden="true">{item.icon}</Icon>
+        <Label>{item.label}</Label>
+      </UtilityButton>
+    ))}
+  </UtilityStrip>
+)
+
 const NATIVE_SELECT_EVENT = 'tensNativeNavSelect'
 const NATIVE_LAYOUT_EVENT = 'tensNativeNavLayout'
+// A fresh session prefix prevents a retained native event from a previous
+// WebView load from matching an identically numbered request after reload.
+const nativeRequestSession = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+let nativeRequestSequence = 0
 const validNativeClearance = value => Number.isFinite(value) && value > 0 && value < window.innerHeight
 const OVERLAY = '[role="dialog"], [role="alertdialog"], dialog[open], [data-nav-overlay]'
 
 const useIosAppNav = (navigation, onSelect, enabled) => {
   const [visible, setVisible] = useState(false)
   const [clearance, setClearance] = useState(null)
-  const onNativeSelect = useEffectEvent(({ id }) => onSelect(id))
-  const available = enabled && Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
+  const activeRequest = useRef(null)
+  const nativeBridgeAvailable = Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable('NativeAppNav')
+  // Utility routes have no active game group. Keep their accessible HTML
+  // navigation until there is a genuine native utility host; never ask UIKit
+  // to represent a populated tab controller with no selected controller.
+  const available = enabled && nativeBridgeAvailable && navigation.items.filter(item => item.active).length === 1
+  const onNativeLayout = useEffectEvent(({ bottomClearance, available: nativeAvailable, requestId }) => {
+    const request = activeRequest.current
+    if (!available || !request || request.id !== requestId) return
+    if (nativeAvailable === false) {
+      // This revokes even a pending takeover: a valid but delayed render
+      // reply must never conceal HTML after native geometry was lost.
+      request.revoked()
+    } else if (request.accepted && validNativeClearance(bottomClearance)) {
+      setClearance(bottomClearance)
+    }
+  })
+  const onNativeSelect = useEffectEvent(({ id }) => { if (available && visible) onSelect(id) })
   const snapshot = available ? JSON.stringify(navigation) : null
 
-  useEffect(() => {
-    if (!available) return
+  useLayoutEffect(() => {
+    if (!available) {
+      // A prior native display or late reply must not hide the fallback
+      // controls or reserve native safe-area clearance when using the rail.
+      activeRequest.current = null
+      setVisible(false)
+      setClearance(null)
+      // Also clear an overlay retained by the host across a WebView reload.
+      if (nativeBridgeAvailable) NativeAppNav.hide().catch(() => {})
+      return
+    }
     const select = event => {
       if (!document.querySelector(OVERLAY)) onNativeSelect(event)
     }
     const layout = event => {
-      if (!document.querySelector(OVERLAY) && validNativeClearance(event.bottomClearance)) setClearance(event.bottomClearance)
+      if (!document.querySelector(OVERLAY)) onNativeLayout(event)
     }
     window.addEventListener(NATIVE_SELECT_EVENT, select)
     window.addEventListener(NATIVE_LAYOUT_EVENT, layout)
@@ -231,29 +346,49 @@ const useIosAppNav = (navigation, onSelect, enabled) => {
       window.removeEventListener(NATIVE_LAYOUT_EVENT, layout)
       NativeAppNav.hide().catch(() => {})
     }
-  }, [available])
+  }, [available, nativeBridgeAvailable])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (snapshot === null) return
     let disposed = false
     let lastBlocked
+    let generation = 0
     const sync = () => {
       const blocked = Boolean(document.querySelector(OVERLAY))
       if (blocked === lastBlocked) return
       lastBlocked = blocked
+      const ticket = ++generation
       if (blocked) {
+        activeRequest.current = null
         setVisible(false)
         setClearance(null)
+        NativeAppNav.hide().catch(() => {})
+        return
       }
-      const rendering = blocked ? NativeAppNav.hide() : NativeAppNav.render({ snapshot })
-      rendering.then(result => {
-        if (!disposed && lastBlocked === blocked) {
-          if (!blocked && validNativeClearance(result?.bottomClearance)) setClearance(result.bottomClearance)
-          setVisible(!blocked)
+      const requestId = `${nativeRequestSession}:${++nativeRequestSequence}`
+      const current = () => !disposed && ticket === generation && activeRequest.current?.id === requestId
+      const fallBack = () => {
+        if (!current()) return
+        // Retire this request before acting; any delayed success or repeated
+        // layout revocation for it is ignored, even before React commits.
+        activeRequest.current = null
+        ++generation
+        setVisible(false)
+        setClearance(null)
+        NativeAppNav.hide({ requestId }).catch(() => {})
+      }
+      const request = { id: requestId, accepted: false, revoked: fallBack }
+      activeRequest.current = request
+      NativeAppNav.render({ snapshot, requestId }).then(result => {
+        if (!current()) return
+        if (result?.requestId !== requestId || !validNativeClearance(result.bottomClearance)) {
+          fallBack()
+          return
         }
-      }).catch(() => {
-        if (!disposed) setVisible(false)
-      })
+        request.accepted = true
+        setClearance(result.bottomClearance)
+        setVisible(true)
+      }).catch(fallBack)
     }
 
     sync()
@@ -286,6 +421,7 @@ const AppNav = ({
   currentPage,
   groups = null,
   onNavigate,
+  onUtilityNavigate = onNavigate,
   rail = false,
   railSide = 'left',
   railLabels = true,
@@ -294,6 +430,7 @@ const AppNav = ({
   showComputeFlops = false,
   showHyperscale = false,
   showPerks = false,
+  cycleFirmware = false,
   showChallenges = false,
   showArena = false,
   showMinute = false,
@@ -302,61 +439,85 @@ const AppNav = ({
   themeMode,
   darkWeb = false,
   onClearanceChange,
+  accessory = null,
+  onAccessoryNavigate,
 }) => {
   // Progression order: Foundry family → Power → Compute (Flops) → Factory → utilities.
   const items = groups ?? [
     { id: 'foundry', ariaLabel: 'open byte foundry', icon: '🔥', label: 'Foundry', title: 'Byte Foundry — Data Stream and Storage' },
     showBoosters && { id: 'boosters', ariaLabel: 'open power', icon: '⚡', label: 'Power', title: 'Power — Cells, charge chain, Boost' },
-    showComputeFlops && { id: 'compute', ariaLabel: 'open compute', icon: '🖥', label: 'Compute', title: 'Compute — PP Flops tiers boost Factory production' },
     showTiers && { id: 'game', ariaLabel: 'open byte factory', icon: '🏭', label: 'Factory', title: 'Byte Factory — buy and produce' },
+    showComputeFlops && { id: 'compute', ariaLabel: 'open compute', icon: '🖥', label: 'Compute', title: 'Compute — PP Flops tiers boost Factory production' },
     showHyperscale && { id: 'hyperscale', ariaLabel: 'open hyperscale', icon: '☁', label: 'Hyperscale' },
     showPerks && { id: 'perks', ariaLabel: 'open upgrades', icon: '🔧', label: 'Upgrades', title: 'Firmware Upgrades — automation and prestige upgrades' },
     showChallenges && { id: 'challenges', ariaLabel: 'open challenges', icon: '🏁', label: 'Challenges', title: 'Challenges — Factory challenges' },
-    showArena && { id: 'arena', ariaLabel: 'open arena', icon: '🏆', label: 'Sprints', title: 'Daily, Weekly and Monthly Sprints' },
-    showMinute && { id: 'minute', ariaLabel: 'open Min It', icon: '⏱', label: 'Min It', title: 'Min It' },
+    showArena && { id: 'arena', ariaLabel: 'open sprints', icon: '🏆', label: 'Sprints', title: 'Daily, Weekly and Monthly Sprints' },
     { id: 'progress', ariaLabel: 'open progress', icon: '🏅', label: 'Progress', title: 'Achievements and milestones' },
     { id: 'stats', ariaLabel: 'open stats', icon: '📊', label: 'Stats', title: 'Game statistics' },
-    { id: 'info', ariaLabel: 'open manual', icon: '📖', label: 'Manual', title: 'Tens manual' },
-    { id: 'settings', ariaLabel: 'open settings', icon: '⚙️', label: 'Settings', title: 'Game settings' },
-    showDev && { id: 'dev', ariaLabel: 'open dev mode', icon: '🧪', label: 'Dev Mode', title: 'Dev Mode' },
+    showMinute && { id: 'minute', ariaLabel: 'open Min It', icon: '🏟️', label: 'Arena', title: 'Min It', prominent: true },
   ].filter(Boolean)
-  const canCycle = item => item.id === currentPage && (item.pages?.length ?? 0) > 1
+  const canCycle = item => item.id === currentPage && ((item.pages?.length ?? 0) > 1 || (item.id === 'perks' && cycleFirmware))
   const attentionFor = item => mergeNavAttention(attention, item.pages?.map(page => page.id) ?? [item.id])
 
   const activeItem = useRef(null)
   const row = useRef(null)
   const bar = useRef(null)
   const theme = useTheme()
+  const [blocked, setBlocked] = useState(false)
+  useLayoutEffect(() => {
+    if (!accessory) return undefined
+    const sync = () => setBlocked(Boolean(document.querySelector(OVERLAY)))
+    sync()
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.type === 'attributes' ||
+        [...record.addedNodes, ...record.removedNodes].some(node => node instanceof Element && (node.matches(OVERLAY) || node.querySelector(OVERLAY))))) sync()
+    })
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['role', 'open', 'data-nav-overlay'] })
+    return () => observer.disconnect()
+  }, [Boolean(accessory)])
+  const cue = accessory && !blocked ? accessory : null
+  const activateCue = id => {
+    if (cue?.id === id && !document.querySelector(OVERLAY)) onAccessoryNavigate?.(id)
+  }
+  const renderCue = () => cue && <AccessoryButton type="button" aria-label={`${cue.label}, ${cue.detail}, open ${cue.page === 'arena' ? 'Sprint' : cue.page === 'game' ? 'Factory' : cue.page === 'boosters' ? 'Power' : 'Foundry'}`} onClick={() => activateCue(cue.id)}>
+    <span aria-hidden="true">{cue.icon}</span><span>{cue.label}</span><span>{cue.detail}</span>
+    <AccessoryTrack aria-hidden="true" $percent={Math.round(cue.progress * 100)}><span /></AccessoryTrack>
+  </AccessoryButton>
   const { visible: nativeVisible, clearance: nativeClearance } = useIosAppNav({
     accent: theme.color.accent,
     dark: darkWeb || themeMode === 'dark',
     darkWeb,
+    accessory: cue,
     items: items.map(item => {
       const { level, weight } = attentionFor(item)
       return {
         id: item.id,
         label: item.label,
+        glyph: item.icon,
         accessibilityLabel: item.ariaLabel,
         canCycle: canCycle(item),
+        prominent: item.prominent === true,
         active: currentPage === item.id,
         attention: level || '',
         attentionWeight: weight,
       }
     }),
   }, id => {
+    if (typeof id === 'string' && id.startsWith('accessory:')) { activateCue(id.slice('accessory:'.length)); return }
+    // UIKit owns the actual tap. Revalidate current unlocked destinations
+    // before forwarding it to the stable button identity, preserving the
+    // shared click counter and the existing native haptic behavior.
+    if (!items.some(item => item.id === id)) return
     const button = Array.from(row.current?.querySelectorAll('[data-nav-id]') ?? [])
       .find(item => item.dataset.navId === id)
-    // UIKit owns the native tab bar's touch feedback. The synthetic DOM click
-    // only applies the navigation and never starts another haptic.
     button?.click()
   }, !rail)
 
   useLayoutEffect(() => {
     if (rail || !onClearanceChange) return undefined
-    if (nativeVisible) {
-      // UIKit reports the edge relative to the WebView, including its safe area.
-      // The conservative host clearance is only for a legacy or unlaid-out bridge.
-      onClearanceChange(nativeClearance == null ? 'calc(74px + env(safe-area-inset-bottom))' : `${nativeClearance}px`)
+    if (nativeVisible && validNativeClearance(nativeClearance)) {
+      // UIKit reports the actual measured edge relative to the WebView.
+      onClearanceChange(`${nativeClearance}px`)
       return undefined
     }
     const element = bar.current
@@ -366,7 +527,7 @@ const AppNav = ({
     const observer = new ResizeObserver(measure)
     observer.observe(element, { box: 'border-box' })
     return () => observer.disconnect()
-  }, [rail, nativeVisible, nativeClearance, onClearanceChange])
+  }, [rail, nativeVisible, nativeClearance, onClearanceChange, Boolean(cue)])
 
   useEffect(() => {
     const frame = row.current
@@ -399,14 +560,16 @@ const AppNav = ({
       data-grouped={groups ? '' : undefined}
       $nativeVisible={!rail && nativeVisible}
       aria-label="main navigation"
+      data-navigation-surface="html-fallback"
       data-platform={Capacitor.getPlatform()}
       data-rail={rail ? (railLabels ? 'labels' : 'icons') : undefined}
       data-rail-side={rail ? railSide : undefined}
     >
+      {!rail && renderCue()}
       <Row ref={row}>
         {items.map(item => {
           const active = currentPage === item.id
-          const longLabel = item.label.length > 10
+          const longLabel = item.label.length > 9
           const { level, weight } = attentionFor(item)
           const cue = !weight ? '' : weight === 1
             ? (level === ATTENTION_HIGH ? 'Important action available' : 'Action available')
@@ -422,6 +585,7 @@ const AppNav = ({
               aria-description={description || undefined}
               $active={active}
               $longLabel={longLabel}
+              $prominent={item.prominent}
               onClick={() => {
                 if (active && !canCycle(item)) skipTapHaptic()
                 onNavigate(item.id)
@@ -445,6 +609,8 @@ const AppNav = ({
           )
         })}
       </Row>
+      {rail && renderCue()}
+      {rail && <UtilityNav currentPage={currentPage} onNavigate={onUtilityNavigate} showDev={showDev} />}
     </Bar>
   )
 }
