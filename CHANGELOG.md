@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.74.0] - 2027-01-02
+
+### Added
 - Open the player community from Settings → About to share feedback and find guides.
 - First-purchase achievements for Megabytes through Quettabytes permanently increase that tier’s own output by 10%.
 - Script kiddie, Cron job, DevOps and while (true) now shorten their automation intervals by 10% each.
@@ -23,15 +38,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Arena uses the system’s separate prominent tab on iOS 27 Liquid Glass; HTML fallback and wide navigation give it its own pill. iOS 26 keeps ordinary native tab selection.
 - The TENS website keeps its landing page at `/`, explains browser and installed web app play at `/web/`, and opens the game at `/play/`. Existing browser progress stays on the same origin, and old installed shortcuts still reach the game. Platform pages also explain iOS beta, Android and Apple Watch availability.
 - Settings and help now sit in each screen's title row on phones, giving the game that row of space back. Screens with their own "?" open the Manual from inside it, and in test builds Dev Mode is reached from Settings.
-
-### Deprecated
-
-### Removed
-
-### Fixed
-
-### Security
-
 
 ## [0.73.0] - 2026-12-30
 

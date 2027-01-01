@@ -1,3 +1,4 @@
+#if !targetEnvironment(macCatalyst)
 import Capacitor
 import UIKit
 import WebKit
@@ -852,3 +853,5 @@ final class NativeAppNavPlugin: CAPPlugin, CAPBridgedPlugin {
         return true
     }
 }
+
+#endif

@@ -1,3 +1,4 @@
+#if !targetEnvironment(macCatalyst)
 import Capacitor
 import UIKit
 
@@ -68,3 +69,5 @@ final class AppIconPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 }
+
+#endif
