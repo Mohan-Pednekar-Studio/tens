@@ -1,9 +1,9 @@
 # AGENTS.md
 
-Context for AI agents working on this repository. This is a condensed pointer, not a second source
-of truth — `CLAUDE.md` and `src/CLAUDE.md` (game rules/economy/page roles; plus their `docs/*.md` references) are authoritative for current behavior. If
-anything below ever conflicts with `CLAUDE.md`, `CLAUDE.md` wins; fix this file to match in the same
-change rather than letting the two drift (a stale mirror here is worse than no mirror at all).
+Context for AI agents. This is a condensed pointer, not a second source of truth — `CLAUDE.md` and
+`src/CLAUDE.md` (game rules/economy/page roles), plus their `docs/*.md` references, are authoritative for
+current behavior. On any conflict, `CLAUDE.md` wins; fix this file in the same change (a stale mirror is
+worse than none).
 
 Player labels (issue #988; code identifiers unchanged): Power page = id `'boosters'`; Cell → Fusion = `computeCores` → `computeMegacomputers`; Cores → Superclouds (KFlops → QFlops outputs) = `flop01`–`flop10`; Accelerate = global tickspeed; Bitrate/Bandwidth/Staging/Compile/Ping/Flush Pool/Turbo-Balanced-Eco replace the old Speed/pool speed/buffer/Combine/tap/Reset Pool/Burst-Standard-Sustain. Full table: `src/CLAUDE.md`.
 
@@ -13,7 +13,7 @@ Terminology: player-facing "Prestige" is the umbrella term for all reset-for-rew
 
 The owner's universal [Game Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_CONSTITUTION.md) governs all game design, implementation, testing, review and release. Identify applicable articles and evidence, including the Article IV payment checklist. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
 
-Public web deployments remain automatic and use the shared public Beta eligibility profile (`release-features.json`), with native-only capabilities unavailable on web. New internal-only features must be gated before merging to main. Preserve the separate App Store release approval.
+Public web deployments remain automatic and use the Production feature profile (`release-features.json`), with native-only capabilities unavailable on web. New internal-only features must be gated before merging to main. Preserve the separate App Store release approval.
 
 ## Task ownership
 
@@ -37,16 +37,24 @@ handoff request. Do not overwrite another agent's work or bypass review and appr
 
 ## Project
 
-**Tens** — a React incremental game. Every mechanic uses powers of ten. Page destinations via
-shared `AppNav`: five stable groups in the compact bottom bar and direct destinations in the wide side rail. Upgrades opens the "Firmware Upgrades" page. Storage
-is under Foundry as continuous **Data Stream + Disk** sections on the same screen (not its own AppNav
-item, and no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max is unlocked) has labelled tabs 🤖 Automation / ⏫ Upgrades / ✦ Prestige / ⏻ Kernels (owned pause switches and current intervals in Automation; unlock milestones and speed purchases in Upgrades; Prestige: Speed bonus, Sleep mode cap (4 h + 4 h per PP level), Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy mode Bytes/Bits). Sandbox in Settings is a local-only fork running ordinary gameplay (see `CLAUDE.md`). Progress (Achievements by default, then Milestones), Stats, Manual, and Settings are reachable during the Byte Foundry gate.
-**Dev Mode** (`DevModePage`) has its own destination outside Sandbox in a
-local development or an iOS TestFlight Internal Only build — a sandbox for seeding/experimenting with an isolated save, never in web, external beta or store bundles; see `CLAUDE.md`'s "Dev Mode" section and `docs/DEVMODE_REFERENCE.md`. Reset (full save wipe), Restart current Purge and
-Reformat Byte Foundry live under Settings → Danger zone (see CLAUDE.md's SettingsPage entry for what
-each wipes/keeps). No backend — state lives in React and persists to `localStorage`.
+**Tens** — a React incremental game; every mechanic uses powers of ten. No backend — state lives in React
+and persists to `localStorage`. Page destinations via shared `AppNav`: five stable groups in the compact
+bottom bar, direct destinations in the wide side rail. Upgrades opens the "Firmware Upgrades" page. Storage
+is under Foundry as continuous **Data Stream + Disk** sections on the same screen (not its own AppNav item;
+no second-level Data Stream | Storage tabs). **Firmware** (after the first Prestige, or earlier once Buy max
+is unlocked) has labelled tabs 🤖 Automation (owned pause switches, current intervals) / ⏫ Upgrades (unlock
+milestones, speed purchases) / ✦ Prestige (Speed bonus, Sleep mode cap (4 h + 4 h per PP level),
+Compression, Cache Warm (20 PP), Playtime bonus (100 PP), Overflow mode, Buy max (achievement-unlocked), Buy
+mode Bytes/Bits) / ⏻ Kernels. Sandbox in Settings is a local-only fork running ordinary gameplay (see
+`CLAUDE.md`). Progress (Achievements by default, then Milestones), Stats, Manual, and Settings are reachable
+during the Byte Foundry gate.
+**Dev Mode** (`DevModePage`) has its own destination outside Sandbox in a local development or iOS
+TestFlight Internal Only build — a sandbox for seeding/experimenting with an isolated save, never in web,
+external beta or store bundles; see `CLAUDE.md` "Dev Mode" and `docs/DEVMODE_REFERENCE.md`. Reset (full save
+wipe), Restart current Purge and Reformat Byte Foundry live under Settings → Danger zone (what each
+wipes/keeps: CLAUDE.md's SettingsPage entry).
 
-On compact screens these pages sit under five groups: Systems (Foundry, Power, Factory, Compute, Hyperscale), Firmware (automation and permanent upgrades), Challenges (Factory Challenges, Daily/Weekly/Monthly Sprints), Progress (Achievements, Milestones, Stats, Dark web when revealed), and Arena (competitive Min It). Settings and Manual remain direct utility buttons; Dev Mode is internal-only. Compact iOS/iPadOS game groups use genuine native UIKit Liquid Glass navigation automatically (minimum iOS/iPadOS 26). The old device-local navigation style selection is ignored. Web, Android, wide rails, utility routes without an active game group and failed/invalid native geometry retain their accessible HTML controls; native takeover requires the current request’s measured geometry. In Min It-enabled builds, Arena is available after the free opening Ping, independent of campaign progression or purchases. Solo Sprints retain their own gate. The bar keeps each group’s label and icon fixed; each screen’s heading shows its full title and icon. A group reopens its last view; reselecting the active group switches to the next unlocked view without a visible repeat cue. The wide rail opens pages directly. iPad can place it on either side with a matching blank edge. Only detected wide book folds get a seamless automatic companion; no manual pairing controls remain.
+Compact groups: Systems (Foundry, Power, Factory, Compute, Hyperscale), Firmware (automation, permanent upgrades), Challenges (Factory Challenges, Daily/Weekly/Monthly Sprints), Progress (Achievements, Milestones, Stats, Dark web when revealed), Arena (competitive Min It). Settings and Manual remain direct utility buttons; Dev Mode is internal-only. Compact iOS/iPadOS game groups automatically use genuine native UIKit Liquid Glass navigation (minimum iOS/iPadOS 26); the old device-local navigation style selection is ignored. Web, Android, wide rails, utility routes without an active game group and failed/invalid native geometry keep accessible HTML controls; native takeover requires the current request’s measured geometry. In Min It-enabled builds, Arena is available after the free opening Ping, independent of campaign progression or purchases. Solo Sprints retain their own gate. The bar keeps each group’s label and icon fixed; each screen’s heading shows its full title and icon. A group reopens its last view; reselecting the active group switches to the next unlocked view without a visible repeat cue. The wide rail opens pages directly; iPad can place it on either side with a matching blank edge. Only detected wide book folds get a seamless automatic companion; no manual pairing controls remain.
 
 Internal navigation includes one context-dependent, read-only action accessory; see `docs/COMPONENTS_REFERENCE.md` for priority, route and release gates. No change to gameplay state or competitive eligibility.
 
@@ -96,15 +104,15 @@ past iteration may have tried).
 
 **All game logic is pure** (`src/game/engine.js`: `(args) => state => newState`, no React, no side
 effects). `useIncrementalGame.js` is the only place holding React state (tick timer, localStorage
-persistence), called once in `App.jsx` and shared by every page via a `game` prop; page components are
-renderers over hook state (`MainPage` is driven by `TIER_DEFINITIONS`; `InfoPage` is the Manual, with
-topics gated by `MANUAL_SECTION_REVEALS`, on-device answer routing: `docs/MANUAL_ASSISTANT.md`).
-`App.jsx` switches pages via a local `page` `useState` and a shared `AppNav` (compact groups or wide
-direct rail), with `ByteFoundryPage` forced onto screen — overriding `page`, except on gate-exempt
-utility pages (`'info'`/`'boosters'`/`'compute'`/`'milestones'`/`'settings'`/`'dev'`) — whenever
-`intro.mainGameUnlocked` is false. That flag is PERMANENT (`latchMainGameUnlocked` in `engine.js`;
-never reset by Purge or Reboot), so the gate is one-time-ever, on a save's very first cycle. Factory
-stays hidden until the first Storage Pool disk is complete. Progress, Stats, Manual and Settings stay reachable.
+persistence), called once in `App.jsx` and shared by every page via a `game` prop; pages only render hook
+state (`MainPage` is driven by `TIER_DEFINITIONS`; `InfoPage` is the Manual, topics gated by
+`MANUAL_SECTION_REVEALS`, on-device answer routing: `docs/MANUAL_ASSISTANT.md`). `App.jsx` switches pages via
+a local `page` `useState` and the shared `AppNav`, and forces `ByteFoundryPage` on screen — overriding
+`page`, except on gate-exempt utility pages (`'info'`/`'boosters'`/`'compute'`/`'milestones'`/`'settings'`/
+`'dev'`) — whenever `intro.mainGameUnlocked` is false. That flag is PERMANENT (`latchMainGameUnlocked` in
+`engine.js`; never reset by Purge or Reboot), so the gate is one-time-ever, on a save's very first cycle.
+Factory stays hidden until the first Storage Pool disk is complete. Progress, Stats, Manual and Settings stay
+reachable.
 
 There are 10 tiers, ids `tier01`–`tier10` (`Kilobytes`–`Quettabytes`). Every tier is bought with the
 base currency (`MONEY_ID = 'base'`, "Bits") and produces the tier below it; `tier01` produces whole
@@ -116,12 +124,12 @@ Adding a tier = one `TIER_DEFINITIONS` entry in `src/game/layers.js` (next `tier
 
 **Do not guess at any mechanic detail** — cost/production formulas, purchase levels, Purge, Reboot,
 tickspeed, the whole Byte Foundry (Data Stream, Capacity/Bitrate, pools, Disks, Data Lakes, Boosters,
-Flush, Compute), Overflow mode and Prestige Point formulas. They are intricate and have changed shape
-repeatedly. Read `src/CLAUDE.md` ("Economy model", "Byte Foundry", "Architecture — page renderers"),
-then `docs/ECONOMY_REFERENCE.md` / `docs/FOUNDRY_MECHANICS_REFERENCE.md` (grep the identifier; read
-only the matching sections) before touching `src/game/engine.js`, `src/game/layers.js`,
-`TIER_DEFINITIONS`, or `ByteFoundryPage`/`StoragePage`/`ComputePage`, and check
-`docs/DESIGN_HISTORY.md` first if changing a formula/gate a past iteration may have tried.
+Flush, Compute), Overflow mode, Prestige Point formulas. They are intricate and have changed shape
+repeatedly. Before touching `src/game/engine.js`, `src/game/layers.js`, `TIER_DEFINITIONS`, or
+`ByteFoundryPage`/`StoragePage`/`ComputePage`, read `src/CLAUDE.md` ("Economy model", "Byte Foundry",
+"Architecture — page renderers"), then `docs/ECONOMY_REFERENCE.md` / `docs/FOUNDRY_MECHANICS_REFERENCE.md`
+(grep the identifier; read only matching sections); check `docs/DESIGN_HISTORY.md` first if changing a
+formula/gate a past iteration may have tried.
 
 For run times / pacing questions — and after any change that can significantly affect ideal Foundry
 or prestige timings — use the `simulate-run-times` skill and publish via `publish-strategy.sh`.
@@ -132,8 +140,7 @@ Snapshots land on the stable orphan branch `ideal-run-strategy` as **one file pe
 ### Path aliases (`vite.config.js`)
 
 `components/X`, `game/X`, `pages/X`, `theme/X`, `save-migration/X`, `services/X` → `src/<same>/X`.
-Use these aliases in imports, not relative paths. Directory imports resolve to that dir's
-`index.jsx`/`index.js`.
+Import via these aliases, not relative paths. Directory imports resolve to that dir's `index.jsx`/`index.js`.
 
 ## Testing
 
@@ -158,37 +165,35 @@ standing rule; `CLAUDE.md` "Economy model").
 
 ## Issue tracking conventions
 
-- **Maintainer checklist (#62):** pinned at the top of the Issues tab, deliberately **unlabeled** (not
-  a `claude-task` work item — see `CLAUDE.md`'s Issue tracking section). Do not add labels or unpin
-  without understanding why.
-- `claude-task`-labeled issues are the work backlog for the scheduled automation (see `CLAUDE.md`'s
-  Orchestration model / `docs/AUTOMATION.md`). Order: `priority:high` first, then normal (unlabeled)
-  issues by lowest issue number, then `priority:low` last (only picked once nothing higher-tier is
-  eligible — not an absolute ban, a maintainer/interactive session can still ask for one directly).
-- Whoever files a `claude-task` issue should also apply a `size:S`/`size:M`/`size:L` label (S = a
-  single small focused change; M = a normal run-sized task; L = large, likely needs a partial
-  `Part of #N` slice) — Phase A weighs this against its own remaining budget when picking a task.
-- `bug`-labeled `claude-task` issues are filed by automation runs that spot a defect outside their
-  task's scope, or by the code-scanning/secret-scanning alert-to-bug wiring (#55) — each carries an
-  explicit **Impact** line that Phase A may weigh to reorder *within* a priority tier
-  (`priority:high` still jumps outright).
+- **Maintainer checklist (#62):** pinned atop the Issues tab, deliberately **unlabeled** (not a
+  `claude-task` work item — see `CLAUDE.md` Issue tracking). Do not add labels or unpin without
+  understanding why.
+- `claude-task`-labeled issues are the scheduled automation's backlog (`CLAUDE.md` Orchestration model /
+  `docs/AUTOMATION.md`). Order: `priority:high`, then normal (unlabeled) by lowest issue number, then
+  `priority:low` (picked only once nothing higher-tier is eligible — not an absolute ban, a
+  maintainer/interactive session can still ask for one directly).
+- Whoever files a `claude-task` issue should also apply `size:S` (single small focused change), `size:M`
+  (normal run-sized task) or `size:L` (large, likely needs a partial `Part of #N` slice) — Phase A weighs
+  this against its remaining budget when picking.
+- `bug`-labeled `claude-task` issues are filed by automation runs that spot an out-of-scope defect, or by the
+  code-scanning/secret-scanning alert-to-bug wiring (#55); each carries an explicit **Impact** line that
+  Phase A may weigh to reorder *within* a priority tier (`priority:high` still jumps outright).
 - **GitHub Milestones vs Project `Track`:** complementary axes. A Milestone targets one planned release
   (due date + automatic X/Y-closed progress); `Track` groups issues by theme/dependency chain and can
   span releases. Interactive sessions and Planning (#53) should assign **player-facing**
   feature/economy issues to the matching milestone. Milestones are named by feature, never by version
-  (versions are automatic); read the current list with `gh api 'repos/Mohan-Pednekar-Studio/tens/milestones?state=all'`. Process/infrastructure
+  (versions are automatic); read the current list with `gh api 'repos/Mohan-Pednekar-Studio/tens/milestones?state=all'` (`mohanpednekar/tens` in Claude Code Remote). Process/infrastructure
   `claude-task` issues typically stay off a milestone.
 
 ## Budget discipline
 
 Applies to every session, not just automation:
 
-- **Claude:** self-estimate remaining 5-hour Claude usage window and target roughly **half** of it
-  per session (soft).
+- **Claude:** self-estimate the remaining 5-hour Claude usage window and target roughly **half** of it per
+  session (soft).
 
-See `CLAUDE.md`'s "Budget discipline" paragraph and `docs/AUTOMATION.md` Cost implications for the
-full soft-target/overshoot/partial-slice policy — not restated here to avoid drift between the two
-copies.
+Full soft-target/overshoot/partial-slice policy: `CLAUDE.md` "Budget discipline" and `docs/AUTOMATION.md`
+Cost implications.
 
 ## Automation engine
 
@@ -197,17 +202,16 @@ The unattended pipeline runs the **Claude** engine (`autonomous-maintenance.yml`
 branches, four times daily at 4am/10am/4pm/10pm IST (slot → task kind → model). A parallel **Devin CLI**
 engine (`devin-autonomous-maintenance.yml`; `workflow_dispatch` only since 2026-10-20, as is
 `devin-workflow-health.yml`) consumes the same `claude-task` backlog on `devin/auto-*` branches (auth:
-`DEVIN_CLI_CREDENTIALS`; git/`gh` via `GH_AUTOMATION_PAT`). Both engines share one 5-open-PR ceiling
-(`claude/auto-*` + `devin/auto-*` together) and the same merge path. No workflow follows up on, refreshes or merges
-PRs: a daily Claude Code scheduled routine (the "PR babysitter", `docs/AUTOMATION.md`) does that, processing
-PRs in ascending PR-number order; `auto-merge.yml` arms auto-merge on maintainer PRs once CI passes, so a
-PR can land out of order.
-The Devin prompt has no file-scope restriction (it may edit `.github/workflows/`, its own file
-included), but every change lands via PR and workflow-file changes stay human-gated. On your own PR,
-loop check feedback → address → resolve threads until mergeable before the run ends (post-run feedback
-waits for the PR babysitter routine).
+`DEVIN_CLI_CREDENTIALS`; git/`gh` via `GH_AUTOMATION_PAT`). Both share one 5-open-PR ceiling
+(`claude/auto-*` + `devin/auto-*` together) and the same merge path. No workflow follows up on, refreshes or
+merges PRs: a daily Claude Code scheduled routine (the "PR babysitter", `docs/AUTOMATION.md`) does, in
+ascending PR-number order; `auto-merge.yml` arms auto-merge on maintainer PRs once CI passes, so a PR can
+land out of order. The Devin prompt has no file-scope restriction (it may edit `.github/workflows/`, its own
+file included), but every change lands via PR and workflow-file changes stay human-gated. On your own PR,
+loop check feedback → address → resolve threads until mergeable before the run ends (post-run feedback waits
+for the PR babysitter).
 
-Everything else lives in `docs/AUTOMATION.md` — read it before touching any `.github/workflows/*.yml`:
+Everything else: `docs/AUTOMATION.md` — read it before touching any `.github/workflows/*.yml`:
 `main-ci-heal.yml`, `revert-deploy.yml`, `release.yml` (keeps the automatic `release/next` bump PR open while
 Unreleased has entries outside `### What to Test`; on a `package.json` version bump tags `v<x.y.z>` + creates the Release; backfills untagged versions), the run summary (`## RUN SUMMARY` in each run's job summary,
 #74), guard-step feeds (bounded by standing rule #81: explicit `--limit` + display cap with "+N more";
@@ -221,18 +225,18 @@ instead of orphaning its branch.
 
 ## Code review tooling
 
-- `.claude/agents/code-reviewer.md` — a comprehensive, adversarial reviewer subagent for any PR or
-  working diff: verified `file:line`-cited findings with confidence labels, a merge verdict, and an
+- `.claude/agents/code-reviewer.md` — adversarial reviewer subagent for any PR or working diff: verified `file:line`-cited findings with confidence labels, a merge verdict, and an
   explicit coverage report. Read-only. Use before merging any non-trivial change.
-- `.claude/skills/economy-change-review/SKILL.md` — a narrow, mechanical spec-vs-implementation
+- `.claude/skills/economy-change-review/SKILL.md` — narrow, mechanical spec-vs-implementation
   cross-check for diffs touching `TIER_DEFINITIONS`/economy constants in `src/game/layers.js`; the
   code-reviewer agent invokes its checklist as a required step on economy-touching diffs.
 - `.claude/agents/{designer,programmer,qa}.md` + `.claude/skills/dev-team/SKILL.md` — a producer loop
   (designer spec → programmer → qa → code-reviewer) for one task at a time; it opens a PR and follows
   the normal PR rules, never merging itself.
 
-Verification effort scales with how public a PR is — minimal testing before one exists, one full
-check at draft creation, multiple adversarial-review rounds once ready. Full detail: `docs/AUTOMATION.md`'s "PR review & testing cadence".
+Verification effort scales with how public a PR is: minimal testing before it exists, one full check at
+draft creation, multiple adversarial-review rounds once ready (`docs/AUTOMATION.md` "PR review & testing
+cadence").
 
 **Aesthetic review on every UI change:** before marking a PR ready, render the real screen (Playwright, ~430px wide, both themes, seeded `localStorage`; throwaway script; hide or wait out achievement toasts first), inspect the screenshot, and fix misalignment, cramped spacing, inconsistency with neighbouring components, or unintended size changes; share the screenshots. For UX design work use the Product Design audit/design workflow when available, with captured before/after evidence rather than subjective guesses. Optional Dev controls must not reposition unrelated game or navigation controls.
 
@@ -246,7 +250,7 @@ never push to `main`, never GitHub-approve your own PR. Full detail: `CLAUDE.md`
 `docs/AUTOMATION.md` Auto-merge.
 
 **Direct merge (maintainer standing rule):** in maintainer-driven interactive sessions and the PR
-babysitter routine (which processes PRs in ascending PR-number order), for every PR in this repo: once the PR is
+babysitter routine (ascending PR-number order), once any PR in this repo is
 green — mergeable (no conflicts; update a "behind" branch first, then re-run the reviewer for the new head), every required check complete and
 passing, nothing still running, no unresolved review threads, and an adversarial `APPROVE` marker for the
 current head SHA — merge it directly (`gh pr merge --merge` / `merge_pull_request`). Never for workflow-control diffs (`.github/workflows/**`, `.github/actions/**`,
@@ -270,28 +274,26 @@ any unresolved P0 or P1 finding fails it, and P2 or P3 findings don't.
 
 ## AI-instruction file cost hygiene
 
-`.claude/skills/optimize-ai-files/SKILL.md` trims the token footprint of `CLAUDE.md`/this file/
-agent+skill files without changing behavior (content-independent — it re-derives redundancy each
-run, no hardcoded cut list). Runs via a staleness note in `.claude/hooks/session-start.sh` and a
-monthly automated Routine. Detail: `docs/AUTOMATION.md`.
+`.claude/skills/optimize-ai-files/SKILL.md` trims the token footprint of `CLAUDE.md`/this file/agent+skill
+files without changing behavior (content-independent: re-derives redundancy each run, no hardcoded cut
+list). Runs via a staleness note in `.claude/hooks/session-start.sh` and a monthly automated Routine. Detail:
+`docs/AUTOMATION.md`.
 
 ## Issue-authoring tooling
 
-- `.claude/skills/file-task-issue/SKILL.md` — full `claude-task` issue-template guidance,
-  size/priority labeling, conflict-avoidance `Blocked by #N` sequencing, the `blocked` label's two
-  meanings, epic/sub-issue grouping, and when an issue needs no PR. Use when filing a new backlog
-  issue, splitting a feature into a sequence, or tightening an existing issue's spec.
+- `.claude/skills/file-task-issue/SKILL.md` — `claude-task` issue template, size/priority labels,
+  conflict-avoidance `Blocked by #N` sequencing, the `blocked` label's two meanings, epic/sub-issue
+  grouping, and when an issue needs no PR. Use when filing a backlog issue, splitting a feature into a
+  sequence, or tightening a spec.
 
 ## Automation design principles
 
-Three conventions guide this repo's automation design (see `CLAUDE.md` / `docs/AUTOMATION.md` for the
-full rationale and examples):
+Three conventions (rationale and examples: `CLAUDE.md` / `docs/AUTOMATION.md`):
 
 1. **Determinism-first** — prefer a plain deterministic script over a Claude invocation whenever no
    genuine judgment is needed (e.g. `release.yml` is plain shell).
-2. **Judgment-call transparency** — when a genuine judgment call is made on something the spec didn't
-   pin down, state the reasoning explicitly (e.g. in a PR description or issue comment) rather than
-   deciding silently.
+2. **Judgment-call transparency** — on a genuine judgment call the spec didn't pin down, state the
+   reasoning (e.g. PR description or issue comment) rather than deciding silently.
 3. **Conflict-avoidance sequencing** — when splitting large work into a sequence of issues, chain them
    with `Blocked by #N` whenever two issues would edit the same lines/files, even without a strict
    functional dependency, purely to avoid concurrent-edit conflicts.
@@ -303,9 +305,9 @@ Enrollment on `github.com/sponsors` is a separate maintainer-only step tracked i
 
 ## License
 
-`LICENSE` (repo root) is an explicit all-rights-reserved notice, not an OSS license — code stays
-publicly visible but isn't legally reusable without written permission. No `CODE_OF_CONDUCT`/
-`CONTRIBUTING` — deliberately omitted for this solo, AI-driven hobby project.
+`LICENSE` (repo root) is an explicit all-rights-reserved notice, not an OSS license — publicly visible,
+not legally reusable without written permission. No `CODE_OF_CONDUCT`/`CONTRIBUTING` — deliberately omitted
+for this solo, AI-driven hobby project.
 
 ## Security notes
 
