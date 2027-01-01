@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync, mkdtempSync, mkdirSync, writeFileSync, copyFileSync, rmSync, chmodSync, symlinkSync} from 'node:fs';
+import {readFileSync, mkdtempSync, mkdirSync, writeFileSync, copyFileSync, readdirSync, rmSync, chmodSync, symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -114,7 +114,7 @@ test('wrong toolchain, SDK and failed compile never report success',()=>{
   }
 });
 test('active Dev/Nightly and cheap PR CI do not invoke native pilot probe',()=>{
- for(const workflow of ['store-release.yml','ios-native-tests.yml','native-validation.yml','ci.yml'])assert.doesNotMatch(read('.github/workflows/'+workflow),/validate-platform-pilot/);
+ for(const workflow of readdirSync('.github/workflows').filter(name=>/\.ya?ml$/.test(name)))assert.doesNotMatch(read('.github/workflows/'+workflow),/validate-standalone-platform-pilot/);
 });
 
 

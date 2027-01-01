@@ -6,7 +6,7 @@
 # Use a disposable clean checkout: the Watch engine generator writes ignored files here.
 set -euo pipefail
 if [[ $# != 3 ]]; then
-  echo 'Usage: validate-platform-pilot.sh <tvos|visionos> <admitted-sha> <empty-output-directory>' >&2
+  echo 'Usage: validate-standalone-platform-pilot.sh <tvos|visionos> <admitted-sha> <empty-output-directory>' >&2
   exit 2
 fi
 platform="$1"
