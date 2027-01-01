@@ -4,11 +4,31 @@ import Capacitor
 import WatchConnectivity
 #endif
 
+#if !targetEnvironment(macCatalyst)
+// iOS 26.0 is the deployment floor. Foundation's authoritative Vision
+// compatibility-host check is available only starting with iOS 26.1.
+@MainActor
+enum TensDevicePlatform {
+    static var isNonHandheld: Bool {
+        let info = ProcessInfo.processInfo
+        if info.isMacCatalystApp || info.isiOSAppOnMac { return true }
+        if #available(iOS 26.1, *) {
+            if info.isiOSAppOnVision { return true }
+        }
+        // On 26.0, use the reported interface idiom if the host exposes it.
+        // Don't guess the physical host from a model string. Watch relay
+        // independently checks WCSession.isSupported() before activation.
+        let idiom = UIDevice.current.userInterfaceIdiom
+        return idiom == .mac || idiom == .vision
+    }
+}
+#endif
+
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         #if !targetEnvironment(macCatalyst)
         // A compatible iPad app must never become the Watch's paired iPhone.
-        if !ProcessInfo.processInfo.isMacCatalystApp && !ProcessInfo.processInfo.isiOSAppOnVision {
+        if !TensDevicePlatform.isNonHandheld {
             CanonicalMinuteWatchRelay.shared.activate()
         }
         #endif
