@@ -262,8 +262,7 @@ runs, Devin and dev-team roles keep their never-self-merge rule.
 
 ## Review guidelines
 
-When you review a PR here on GitHub, your review of a PR Claude wrote is a required check (`cross-review/codex`):
-any unresolved P0 or P1 finding fails it, and P2 or P3 findings don't.
+When you review a PR here on GitHub, rate findings this way:
 
 - Give P0 or P1 only to real problems a maintainer must fix before merging: wrong behaviour, a crash or hang,
   data loss or corruption, a security or privacy hole, a leaked secret, a broken build, a test that will fail,
