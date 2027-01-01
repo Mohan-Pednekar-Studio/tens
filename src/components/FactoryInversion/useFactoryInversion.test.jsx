@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFactoryInversion } from 'components/FactoryInversion/useFactoryInversion'
 
@@ -18,6 +18,33 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers() })
 
 describe('native Factory inversion', () => {
+  it('offers the ordinary visible Flip control in a nonhandheld native window without awarding automatically', async () => {
+    bridge.read.mockResolvedValue({
+      strictDisplay: false, motionAvailable: false, deviceUpsideDown: false, displayUpsideDown: false,
+    })
+    const onEarn = vi.fn()
+    const Fixture = () => {
+      const state = useFactoryInversion({ visible: true, epoch: 1, earned: false, onEarn })
+      return state.control === 'flip' ? (
+        <button type="button" onClick={state.toggle}>
+          {state.flipped ? 'Restore Factory orientation' : 'Flip Factory display'}
+        </button>
+      ) : null
+    }
+    render(<Fixture />)
+    await until(11_000)
+    expect(onEarn).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Flip Factory display' }))
+    expect(screen.getByRole('button', { name: 'Restore Factory orientation' })).toBeVisible()
+    await until(9_000)
+    expect(onEarn).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Factory orientation' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Flip Factory display' }))
+    await until(11_000)
+    expect(onEarn).toHaveBeenCalledTimes(1)
+  })
+
+
   it('requires the actual iPad display to stay inverted and disallows a simulated bypass', async () => {
     const pose = { strictDisplay: true, motionAvailable: true, deviceUpsideDown: true, displayUpsideDown: false }
     bridge.read.mockImplementation(async () => ({ ...pose }))
