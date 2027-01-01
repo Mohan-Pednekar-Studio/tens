@@ -229,8 +229,15 @@ private class GameTabBarController: UITabBarController, UITabBarControllerDelega
         let attributes: [NSAttributedString.Key: Any] = [.font: font]
         let size = text.size(withAttributes: attributes)
         guard size.width.isFinite, size.height.isFinite,
-              size.width > 0, size.width <= 30, size.height > 0, size.height <= 30 else { return nil }
-        return UIGraphicsImageRenderer(size: size).image { _ in
+              size.width > 0, size.height > 0 else { return nil }
+        // Fit the measured glyph into the artwork canvas, leaving 1.5pt
+        // on each side for the selected halo. A valid but oversized font
+        // measurement must not silently discard the original game artwork.
+        let scale = min(1, 29 / size.width, 27 / size.height)
+        let fittedSize = CGSize(width: size.width * scale, height: size.height * scale)
+        guard fittedSize.width > 0, fittedSize.height > 0 else { return nil }
+        return UIGraphicsImageRenderer(size: fittedSize).image { renderer in
+            renderer.cgContext.scaleBy(x: scale, y: scale)
             text.draw(at: .zero, withAttributes: attributes)
         }.withRenderingMode(.alwaysOriginal)
     }
@@ -253,7 +260,13 @@ private class GameTabBarController: UITabBarController, UITabBarControllerDelega
                 let glow = state.dark ? UIColor.white.withAlphaComponent(0.40) : UIColor.black.withAlphaComponent(0.16)
                 context.setShadow(offset: .zero, blur: 1.5, color: glow.cgColor)
             }
-            glyph.draw(at: CGPoint(x: centerX - glyph.size.width / 2, y: (canvas.height - glyph.size.height) / 2))
+            let desiredX = centerX - glyph.size.width / 2
+            // The badge may shift the center left, but should never clip
+            // game artwork or its halo. Preserve the template path exactly.
+            let x = gameArtwork
+                ? min(max(1.5, desiredX), canvas.width - glyph.size.width - 1.5)
+                : desiredX
+            glyph.draw(at: CGPoint(x: x, y: (canvas.height - glyph.size.height) / 2))
             context.restoreGState()
             if state.weight > 0 {
                 let diameter = CGFloat(state.important ? min(12, 8 + 2 * state.weight) : 2 + 2 * state.weight)
