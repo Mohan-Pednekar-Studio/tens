@@ -73,9 +73,9 @@ const alter = (source, id, edit) => {
   const before = block(source,id)
   const after = edit(before)
   if (before === after) throw new Error('Test mutation did not change '+id)
-  return source.replace(before, after)
+  return source.replace(before, () => after)
 }
-const extraSetting = text => body => body.replace('buildSettings = {\n','buildSettings = {\n\t\t\t\t'+text+'\n')
+const extraSetting = text => body => body.replace('buildSettings = {\n',()=> 'buildSettings = {\n\t\t\t\t'+text+'\n')
 
 it('follows the App Release configuration while preserving every TV, Watch, Debug and other project byte', () => {
   const originalApp = block(project, appRelease)
@@ -161,4 +161,16 @@ it('unknown CLI choice or cadence never changes the temporary source project', (
       expect(readFileSync(path,'utf8')).toBe(project)
     }
   } finally { rmSync(dir,{force:true,recursive:true}) }
+})
+
+it('preserves unrelated literal replacement metacharacters in the selected Release body', () => {
+  const literal = "TENS_TEST_LITERAL = \"$& $` $' $$\";"
+  const source = alter(project,appRelease,extraSetting(literal))
+  const before = block(source,appRelease)
+  const expected = source.replace(before,()=>before.replace('TENS_ICLOUD_BACKUP_ENABLED = NO;',
+    'TENS_ICLOUD_BACKUP_ENABLED = YES;\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/iCloudBackup.entitlements;'))
+  const result = prepareInternalICloudProject(source)
+  expect(result).toBe(expected)
+  expect(block(result,appRelease)).toContain(literal)
+  expect(block(result,tvRelease)).toBe(block(source,tvRelease))
 })
