@@ -4,7 +4,16 @@ import Combine
 @main
 struct TensTVApp: App {
     var body: some Scene {
-        WindowGroup { TVPracticeView() }
+        WindowGroup {
+            TVPracticeView()
+#if os(visionOS)
+                .frame(minWidth: 680, minHeight: 600)
+#endif
+        }
+#if os(visionOS)
+        .defaultSize(width: 960, height: 760)
+        .windowResizability(.contentMinSize)
+#endif
     }
 }
 
@@ -52,9 +61,18 @@ private final class TVPracticeModel: ObservableObject {
     }
 }
 
-/// All player actions are standard tvOS focusable buttons; no web view, touch
+/// All player actions are standard native focusable / gaze-selectable buttons; no web view, touch
 /// emulation, account transfer, or invisible accessibility test affordances.
 private struct TVPracticeView: View {
+#if os(visionOS)
+    private let outerPadding: CGFloat = 28
+    private let headerSize: CGFloat = 42
+    private let mainSpacing: CGFloat = 16
+#else
+    private let outerPadding: CGFloat = 64
+    private let headerSize: CGFloat = 58
+    private let mainSpacing: CGFloat = 32
+#endif
     @StateObject private var model = TVPracticeModel()
     @Environment(\.scenePhase) private var scenePhase
     private let timer = Timer.publish(every: 0.125, on: .main, in: .common).autoconnect()
@@ -62,9 +80,9 @@ private struct TVPracticeView: View {
     var body: some View {
         ZStack {
             Color(red: 0.03, green: 0.06, blue: 0.09).ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: mainSpacing) {
                 HStack {
-                    Text("TENS").font(.system(size: 58, weight: .black, design: .monospaced))
+                    Text("TENS").font(.system(size: headerSize, weight: .black, design: .monospaced))
                     Spacer()
                     Text("MIN IT / PRACTICE").font(.headline).foregroundStyle(.secondary)
                 }
@@ -81,7 +99,7 @@ private struct TVPracticeView: View {
                     Spacer()
                 }
             }
-            .padding(64)
+            .padding(outerPadding)
         }
         .preferredColorScheme(.dark)
         .onReceive(timer) { _ in model.tick() }
@@ -94,12 +112,41 @@ private struct TVPracticeView: View {
 }
 
 private struct TVRoundView: View {
+#if os(visionOS)
+    private let timerSize: CGFloat = 48
+    private let choiceWidth: CGFloat = 240
+    private let roundSpacing: CGFloat = 12
+#else
+    private let timerSize: CGFloat = 72
+    private let choiceWidth: CGFloat = 330
+    private let roundSpacing: CGFloat = 24
+#endif
     let frame: MinuteFrame
     let choose: (String) -> Void
     let leave: () -> Void
 
+    private var tiers: some View {
+        HStack(alignment: .top, spacing: 20) {
+            ForEach(frame.tiers) { tier in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(tier.symbol).font(.caption).foregroundStyle(.secondary)
+                    Text(tier.owned).font(.title3.monospacedDigit())
+                    ProgressView(value: max(0, min(100, tier.progress)), total: 100)
+                    Text("Level \(tier.levels)").font(.caption2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Accelerate").font(.caption).foregroundStyle(.secondary)
+                Text(frame.accelerateLevel, format: .number.precision(.fractionLength(0...2)))
+                    .font(.title3.monospacedDigit())
+            }
+        }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: roundSpacing) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading) {
                     Text(frame.seedName).font(.headline).foregroundStyle(.cyan)
@@ -108,7 +155,7 @@ private struct TVRoundView: View {
                 Spacer()
                 VStack(alignment: .trailing) {
                     Text(frame.phase == .prep ? "\(frame.prepSeconds)" : frame.clock)
-                        .font(.system(size: 72, weight: .heavy, design: .monospaced))
+                        .font(.system(size: timerSize, weight: .heavy, design: .monospaced))
                         .monospacedDigit()
                     Text("\(frame.tapsLeft) / \(frame.taps) taps").font(.headline)
                 }
@@ -119,23 +166,12 @@ private struct TVRoundView: View {
                 Text(frame.balanceText).font(.title3.monospacedDigit())
             }
             if frame.phase != .done {
-                HStack(alignment: .top, spacing: 20) {
-                    ForEach(frame.tiers) { tier in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(tier.symbol).font(.caption).foregroundStyle(.secondary)
-                            Text(tier.owned).font(.title3.monospacedDigit())
-                            ProgressView(value: max(0, min(100, tier.progress)), total: 100)
-                            Text("Level \(tier.levels)").font(.caption2)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityElement(children: .combine)
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Accelerate").font(.caption).foregroundStyle(.secondary)
-                        Text(frame.accelerateLevel, format: .number.precision(.fractionLength(0...2)))
-                            .font(.title3.monospacedDigit())
-                    }
-                }
+#if os(visionOS)
+                ScrollView(.horizontal) { tiers.frame(minWidth: 580) }
+                    .scrollIndicators(.visible)
+#else
+                tiers
+#endif
             }
             switch frame.phase {
             case .prep:
@@ -144,7 +180,7 @@ private struct TVRoundView: View {
                 Spacer()
             case .play:
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 330), spacing: 24)], spacing: 24) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: choiceWidth), spacing: 24)], spacing: 24) {
                         ForEach(frame.choices) { choice in
                             Button {
                                 choose(choice.id)

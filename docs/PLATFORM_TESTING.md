@@ -9,7 +9,7 @@ and iPadOS minimum remains 26, and the independent Watch minimum remains 11.
 | iPhone / iPad | Existing App scheme and Dev TestFlight | Exact signed build assigned to Dev; launch and playable interaction |
 | Apple Watch | Existing embedded Min It scheme in the same internal archive | Verify embedded signed companion identity and install on a paired device |
 | Apple silicon Mac | Existing iPad binary in compatible mode first | TestFlight group Mac compatibility actually enabled; install, resize, keyboard/mouse, save/relaunch |
-| Apple Vision Pro | Existing iPad binary in compatible mode first | TestFlight group Vision compatibility actually enabled; install, gaze/pinch and window resize, save/relaunch |
+| Apple Vision Pro | New standalone TensVision scheme, native local Min It practice; compatible iPad full game is a separate path | Native Xcode 27 compile, gaze/pinch/window accessibility, signed visionOS build assigned to Dev; independently verify compatible full game |
 | Apple TV | New standalone TensTV scheme, local Min It practice | Native Xcode 27 compile and remote-focus simulator smoke; correct icon; signed tvOS build associated with the same app Dev group |
 | Android | Existing Capacitor debug build | Exact installable test APK plus visible launch/action smoke; minified-release smoke remains independent |
 | Web | Existing /play browser build | Exact deployed version and visible playable interaction |
@@ -61,10 +61,31 @@ device-only features must fail closed and retain accessible navigation. Configur
 Mac App Store/TestFlight signing profile and app sandbox only after an unsigned native build
 and visible gameplay proof. Do not embed the Watch or inherit phone-only signing flags.
 
-A first-class native visionOS app requires a separate SDK build audit: the Capacitor wrapper
+## Native visionOS practice pilot
+
+The native `TensVision` scheme uses the very same SwiftUI view, ephemeral practice
+session, frame contract and QuickJS rules as the Apple TV pilot. It has a visionOS26
+window with adaptive choice grid and scrollable tier row, standard gaze-and-pinch
+buttons, and separately sized layered app icon. Each round stays in its own process
+memory, with **no persistence at all**, no shared account data, transfers or rankings.
+The app uses the canonical bundle identifier on a separate SDK, not a new listing.
+
+```sh
+node scripts/build-watch-engine.mjs
+xcodebuild -project ios/App/App.xcodeproj -scheme TensVision -sdk xrsimulator \
+  -destination 'generic/platform=visionOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
+
+Compile/typecheck the actual SwiftUI target and icon using Xcode 27, then exercise
+visible Play practice, affordable choice, disabled unaffordable choice, Done and
+leaving mid-round using the real gaze/pinch input, window resizing and accessibility.
+No signing, platform registration, distribution workflow or current app archive is
+changed by this target. Host verification is shared with tvOS, not native SDK proof.
+
+The first-class native **full idle campaign** still requires a separate SDK build audit: the Capacitor wrapper
 package declares iOS 26 only, and the underlying Capacitor/Splash packages declare iOS-only
 platforms. Do not force an unsupported destination or claim native coverage from an iPad
-compatibility build. Prefer the compatible full game as the first test path.
+compatibility build. Verify the compatible iPad full game separately; a native WKWebView wrapper requires real gameplay, platform service adaptations, isolated persistence and save/restore proof before parity.
 
 Official platform references:
 - [Test compatible iPad apps on Mac](https://developer.apple.com/help/app-store-connect/test-a-beta-version/test-iphone-and-ipad-apps-on-macs-with-apple-silicon/)
