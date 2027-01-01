@@ -3,11 +3,13 @@ name: Auto-merge
 # No PAT or persistent auto-merge; execute stays false until a dry run has proven the App's scope.
 on:
   workflow_run:
-    workflows: [CI, PR ready, Cross review]
+    workflows: [CI, PR ready]
     types: [completed]
 permissions: {}
 jobs:
   auto-merge:
+    # The shared policy fails on anything but a PR run (CI also runs on pushes to main).
+    if: github.event.workflow_run.event == 'pull_request'
     permissions:
       id-token: write
     uses: mohanpednekar/.github/.github/workflows/auto-merge-oidc.yml@ac3a9b3c6797d56f1ce1f088cc660e6b3f3729fd
