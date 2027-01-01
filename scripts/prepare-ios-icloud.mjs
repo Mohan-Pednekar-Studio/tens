@@ -143,7 +143,7 @@ export function prepareInternalICloudProject(source, { gameCenter = false } = {}
     throw new Error('Expected an unmodified, default-off iCloud target.')
   }
   const entitlements = gameCenter ? 'iCloudAndGameCenter' : 'iCloudBackup'
-  return source.replace(targetRelease.full, targetRelease.full.replace(off,
+  return source.replace(targetRelease.full, () => targetRelease.full.replace(off,
     `$1TENS_ICLOUD_BACKUP_ENABLED = YES;\n$1CODE_SIGN_ENTITLEMENTS = App/${entitlements}.entitlements;`))
 }
 
