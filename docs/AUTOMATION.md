@@ -645,60 +645,61 @@ successful admission prerequisite. There is no local retry workflow or direct Ma
 
 ### Auto-merge
 
-> **Current state:** dormant since 2026-12-31 (#1890). `auto-merge.yml` calls the shared keyless
-> `auto-merge-oidc.yml` with `app-enabled: false` and `execute: false`, so nothing is armed; #1926
-> proposes a dry run. The text below describes the design when enabled; its caller path, trigger
-> set (`pull_request` runs) and `GH_AUTOMATION_PAT` mention predate the keyless caller, which
-> triggers on `workflow_run` only.
+> **Current state (2027-01-02, #1926):** `auto-merge.yml` calls the immutable shared keyless
+> `auto-merge-oidc.yml` with `app-enabled: true` and `execute: false`. The scoped App mints a
+> short-lived token and evaluates eligibility only; dry run 53253651848 deferred #1934 as an agent
+> branch. It merges nothing and never arms persistent auto-merge. #1936 proposes separate
+> activation of execution and remains unmerged. Do not enable execution through this docs change.
 
-**`auto-merge.yml` arms GitHub auto-merge once CI passes** (maintainer decision 2026-12-21, replacing
-the PR-babysitter-only rule and its `APPROVE` requirement for arming). It calls the shared
-`mohanpednekar/.github` workflow (`.github/workflows/auto-merge.yml@main`) on every `CI` completion
-and on PR pushes, new labels and draft toggles (`pull_request`), and looks at the PR as it is now: on a maintainer PR
-whose head commit has a successful `CI` run it arms auto-merge (merge method `merge`, pinned to that
-head); otherwise it disarms. So a new push disarms it until CI passes again. Only `workflow_run` runs (main's copy of the caller)
-ever arm; the `pull_request` runs use the PR's own copy, so they may only disarm, and a PR can't loosen
-its own exclusions. A no-op `pr-ready.yml` runs when a PR is marked ready or loses a label, and its completion
-gives Auto-merge a main's-copy look, so those changes can arm without another push. (`pull_request_target` is blocked by default in public repos since 2026-12-02; every
-such run failed at startup.) Never armed: drafts, forks,
-outside contributors, `hold`/`do-not-merge`/`wip` labels, branches that workflows or agents open
-(`claude/auto-*`, `claude/team-*` (dev-team skill), `claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`,
-`chore/graphify-upgrade-*`, `cursor/*`, `devin/*`: they keep their never-self-merge rule), `revert-deploy/*`, `release/next` (needs `verify-pr`), and any PR that
-touches a workflow-control file from `.github/CODEOWNERS` (those still need the maintainer). It uses
-`GH_AUTOMATION_PAT` so the merge starts the push workflows. The PR babysitter routine and interactive
-sessions still merge directly under "Direct merge"; the babysitter's own scheduled-task prompt lives
-outside this repo, so if it still disarms PRs without an `APPROVE` marker, that prompt needs the same
-update. Requires the repo setting **"Allow auto-merge"** (Settings → General) to stay on.
+The caller runs on completion of `CI` or `PR ready` from a `pull_request` event, with protected default
+branch `workflow_run` and `id-token: write`. It pins the shared immutable workflow and verifies exact
+repository, workflow identity, branch and PR association. GitHub App authentication is keyless and
+scoped to the caller repository (Actions read, Contents and Pull requests write; revoked after the
+run); there is no PAT or private-key fallback and no token mint in a PR's own context.
 
-Accepted trade-offs (GitHub auto-merge semantics, not enforced by this repo):
-- it waits only for **required** checks (`test`), so a failing/pending non-required check (CodeQL)
-  doesn't stop an armed merge (native validation no longer runs on PRs; exact Linux gates precede Dev upload), unlike direct merge's "nothing still running";
-- an armed PR can land **out of PR-number order** when its checks finish first;
-- GitHub itself doesn't disarm on a push by someone with write access; `auto-merge.yml` does, on the
-  push's `synchronize` event, and re-arms once `CI` passes on the new head.
+Eligibility is fail-closed: the PR must be open, ready, mergeable and same-repository, from an explicitly
+authorized maintainer, with no prior persistent auto-merge or hold label. The latest exact-head CI
+run must be completed successfully; the genuine exact-head Codex summary must be completed without
+unresolved findings, all review threads resolved and no outstanding changes request. Agent and
+automation branches and workflow-control or agent-instruction paths are excluded. The pinned
+workflow's mandatory exclusions are additional to the caller exclusions: e.g. `.github/**`,
+`.claude/**`, `.codex/**`, `.agents/**`, `AGENTS.md`, `CLAUDE.md`, `CODEOWNERS`,
+`docs/CODEOWNERS`, `scripts/**`, `tools/**` and `ci/**`; branches including `codex/*`, `dot/*`,
+`claude/*`, `cursor/*`, `devin/*`, `dependabot/*`, `renovate/*`, `revert-deploy/*`,
+`release/*`, `chore/graphify-upgrade-*` and `copilot/*` are deferred. No bypass of GitHub rules.
 
-Merge commits only: the Main ruleset's
-`allowed_merge_methods` is `merge` + `rebase`; squash is rejected (issue #343). The former low-risk
-bar and its helpers (`scripts/pr-low-risk-eligible.sh`, `scripts/enable-auto-merge-if-eligible.sh`)
-were removed with it.
+Only if execution is separately approved and enabled, the shared evaluator rechecks the exact
+head, CI, review, base and file count before a direct merge endpoint call with that full head SHA;
+GitHub branch protections remain decisive. The caller uses merge method `merge`. The evaluator is
+event-driven and may consider later PR numbers first. It does not implement the interactive
+adversarial APPROVE marker or all non-required check waiting itself, so the ordinary agent review
+duty and direct-merge safeguards remain in force. It does not arm/disarm GitHub auto-merge on a push,
+label, or draft toggle; an existing persistent auto-merge is a blocker needing manual intervention.
+A direct merge is not a permission to publish any public release. The previous Dec 21 persistent
+auto-merge trade-offs and PAT caller are historical, not the live design; the low-risk bar and
+helpers (`scripts/pr-low-risk-eligible.sh`, `scripts/enable-auto-merge-if-eligible.sh`) remain removed.
 
 **After final commit (agent duty).** For every finished autonomous or interactive PR: run the
 adversarial reviewer on the final head → post the
 `<!-- adversarial-review sha=<headOid> verdict=… -->` marker (via
 `scripts/adversarialReviewMarker.js`'s formatter) → on APPROVE mark ready. `NEEDS_CHANGES`/`BLOCK`:
 fix and re-review. Never merge, enable auto-merge, force-merge, push to `main`, or GitHub-approve
-your own PR (autonomous workflow runs, Devin, dev-team roles); `auto-merge.yml` (currently dormant) is the only workflow that may arm auto-merge.
+your own PR (autonomous workflow runs, Devin, dev-team roles). The keyless `auto-merge.yml`
+evaluator remains dry-run only and does not arm persistent auto-merge.
 
 **One-time manual prerequisites** (not settable through tools available to a Claude Code
 session):
-- The `GH_AUTOMATION_PAT` repo secret (fine-grained PAT scoped to this repo, legacy: since 2026-12-30 the org refuses it as a fine-grained token over 366 days, #1922; per the owner's no-PAT direction the fix is migrating to a scoped GitHub App installation token from existing approved Apps, never creating or rotating a PAT — Contents: read/write,
-  Pull requests: read/write, Issues: read/write, Workflows: write, Actions: write — required by
-  `main-ci-heal.yml`'s `gh run rerun` / `gh run watch`; workflow-level `permissions: actions: write`
-  only covers `GITHUB_TOKEN`), alongside
-  `CLAUDE_CODE_OAUTH_TOKEN`.
+- Legacy maintenance automation uses the refused `GH_AUTOMATION_PAT` (#1922), not the
+  keyless auto-merge App. Never create or rotate a PAT. Migrate each affected workflow to an
+  appropriately scoped existing approved App installation token (any new permission reviewed
+  separately); #1935 is a staged maintenance proposal, not live. Required historical capabilities
+  include Contents, Pull requests, Issues, Workflows, and Actions write where the specific
+  workflow needs them (e.g. `main-ci-heal.yml`'s rerun/watch). `CLAUDE_CODE_OAUTH_TOKEN` remains
+  a distinct Claude authorization; the workflow-level `permissions:` only covers `GITHUB_TOKEN`.
 - Branch protection on `main` requiring the `test` check from `ci.yml`.
-- "Allow auto-merge" in Settings → General **on** (`auto-merge.yml`, currently dormant, is the only workflow that may arm auto-merge — see
-  "Auto-merge"; verified on every run by the #62 checklist step, which un-ticks it if it is turned off).
+- "Allow auto-merge" in Settings → General remains **on** per the #62 historical checklist;
+  do not change repository settings here. The keyless evaluator directly checks eligibility and,
+  even if independently activated, does not arm persistent GitHub auto-merge.
 - "Require review from Code Owners" in that same branch-protection rule, so the `.github/CODEOWNERS`
   workflow-control entries (workflows, actions, CODEOWNERS, automation-token scripts, the reviewer agent)
   actually take effect (tracked in issue #62's checklist until confirmed done). The owner can't approve
@@ -913,8 +914,9 @@ cheap while work is still private to the session, heavier once other reviewers c
    (human, Copilot, other bots) — per `CLAUDE.md`'s existing "keep repeating check → address → push
    until status quo" loop. Don't stop after the first round just because it was addressed; a
    finding that recurs after a fix means dig for the root cause, not declare done.
-4. **Merging.** Only `auto-merge.yml` may arm auto-merge (currently dormant, #1890), once CI passes, under the conditions in
-   "Auto-merge"; no other workflow merges anything. A maintainer-driven interactive session or the PR babysitter routine merges directly once the PR is mergeable (brought up to date
+4. **Merging.** `auto-merge.yml` is keyless dry-run only (#1926); it may not merge or arm
+   persistent auto-merge, and no other workflow merges anything. See "Auto-merge".
+   A maintainer-driven interactive session or the PR babysitter routine merges directly once the PR is mergeable (brought up to date
    with `main`, then re-reviewed for the new head), every required check is complete and passing,
    nothing is still running, no review threads are unresolved, and an adversarial `APPROVE` marker
    exists for the **current head SHA**. Autonomous workflow runs, Devin and
