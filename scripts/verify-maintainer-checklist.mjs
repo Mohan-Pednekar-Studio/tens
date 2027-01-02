@@ -107,17 +107,10 @@ function tryJson(args) {
 }
 
 function runChecks(repo) {
-  const secrets = tryJson(['api', `repos/${repo}/actions/secrets?per_page=100`]);
+  // Legacy PAT and Projects OAuth checklist lines are historical. Do not
+  // enumerate secrets or request organization/project access for maintenance.
   const repoInfo = tryJson(['api', `repos/${repo}`]);
   const protection = tryJson(['api', `repos/${repo}/branches/main/protection`]);
-  let projectsScope = null;
-  try {
-    gh(['project', 'list', '--owner', repo.split('/')[0], '--limit', '1']);
-    projectsScope = true;
-  } catch (e) {
-    // Auth/scope/permission denials are a definite FAIL (see classifyProjectsError); network/other errors stay UNKNOWN.
-    projectsScope = classifyProjectsError(`${e?.stderr ?? ''}${e?.message ?? ''}`);
-  }
   const contexts = protection?.required_status_checks
     ? [
         ...(protection.required_status_checks.contexts ?? []),
@@ -125,7 +118,7 @@ function runChecks(repo) {
       ]
     : null;
   return {
-    secret: secrets ? secrets.secrets.some((s) => s.name === 'GH_AUTOMATION_PAT') : null,
+    secret: null, // historic personal credential; never a maintenance prerequisite
     branchProtectionTest: protection ? (contexts ?? []).includes('test') : null,
     codeOwners: protection
       ? protection.required_pull_request_reviews?.require_code_owner_reviews === true
@@ -133,12 +126,12 @@ function runChecks(repo) {
     discussions: repoInfo ? repoInfo.has_discussions === true : null,
     // A missing/non-boolean field (permission-limited response) is UNKNOWN, never a definite FAIL.
     autoMerge: typeof repoInfo?.allow_auto_merge === 'boolean' ? repoInfo.allow_auto_merge : null,
-    projectsScope,
+    projectsScope: null, // historic user OAuth scope; never widened for this App
   };
 }
 
 function main() {
-  const repo = process.env.GITHUB_REPOSITORY ?? 'mohanpednekar/tens';
+  const repo = process.env.GITHUB_REPOSITORY ?? 'Mohan-Pednekar-Studio/tens';
   if (process.argv.includes('--dry-run')) {
     // Read-only: same checks, printed as a table; never reads or edits #62.
     console.log(formatReport(runChecks(repo)));

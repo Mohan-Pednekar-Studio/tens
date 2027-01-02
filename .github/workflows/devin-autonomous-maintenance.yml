@@ -9,9 +9,9 @@ name: Devin autonomous maintenance
 # One-time setup: add a repository secret DEVIN_CLI_CREDENTIALS containing the
 # contents of ~/.local/share/devin/credentials.toml from a machine where
 # `devin auth login` was run (Devin Enterprise). Git pushes and `gh` use the
-# existing GH_AUTOMATION_PAT secret — a GITHUB_TOKEN push can't trigger the
+# job-scoped keyless App token — a GITHUB_TOKEN push can't trigger the
 # pull_request event, so PRs opened with it would never get the required `test`
-# check (same reason the other autonomous workflows use the PAT).
+# check (same reason the other autonomous workflows use the App).
 
 on:
   workflow_dispatch:
@@ -21,21 +21,25 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+  contents: read
+  pull-requests: read
+  issues: read
+  security-events: read
+  actions: read
+  id-token: write
 
 jobs:
   maintenance:
+    if: github.repository == 'Mohan-Pednekar-Studio/tens' && github.repository_id == '342028987' && github.ref == 'refs/heads/main' && vars.TENS_MAINTENANCE_APP_ENABLED == 'true' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          # PAT so Devin CLI's git pushes authenticate as the automation account
-          # and their PRs trigger ci.yml (a GITHUB_TOKEN push cannot).
-          token: ${{ secrets.GH_AUTOMATION_PAT }}
+          # Read-only checkout. Do not persist a short-lived push credential
+          # across preparation steps; mint fresh just before the agent.
+          persist-credentials: false
 
       - name: Check open autonomous PRs and task backlog
         id: guard
@@ -119,8 +123,8 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
           # Open code-scanning + secret-scanning alerts for the prompt's
-          # alert-to-bug wiring (#55), fetched via GH_AUTOMATION_PAT (secret
-          # scanning has no GITHUB_TOKEN scope; PAT scopes tracked on #62 —
+          # alert-to-bug wiring (#55), fetched via the job read token (secret
+          # scanning has no GITHUB_TOKEN scope and remains unavailable —
           # fails soft with a ::warning + "(unavailable)" marker until granted).
           # The secret-scanning render
           # includes only number + secret type + link, never the .secret value,
@@ -129,14 +133,14 @@ jobs:
           # count can't silently under-report past page 1 (#81 convention).
           ALERT_DISPLAY_CAP=20
           # A failed fetch is NOT rendered as an empty list — that would make a
-          # missing PAT scope or API outage indistinguishable from "no alerts".
+          # missing read scope or API outage indistinguishable from "no alerts".
           # It surfaces as a ::warning in the step log plus an explicit
           # "(unavailable — fetch failed)" marker in the feed the agent sees.
-          if ! code_scanning_json=$(GH_TOKEN="${{ secrets.GH_AUTOMATION_PAT }}" \
+          if ! code_scanning_json=$(GH_TOKEN="${{ github.token }}" \
             gh api "repos/${{ github.repository }}/code-scanning/alerts?state=open&per_page=100" \
             --paginate --slurp 2>/dev/null); then
             code_scanning_alerts="- (unavailable — code-scanning alert fetch failed; see this step's ::warning in the run log)"
-            echo "::warning::code-scanning alert fetch failed — feed marked unavailable for this run (PAT scope or API error)"
+            echo "::warning::code-scanning alert fetch failed — feed marked unavailable for this run (current read scope or API error)"
           else
             code_scanning_count=$(jq 'flatten | length' <<<"$code_scanning_json")
             code_scanning_alerts=$(jq -r --argjson cap "$ALERT_DISPLAY_CAP" '
@@ -157,11 +161,11 @@ jobs:
             echo "CSALERT_EOF"
           } >> "$GITHUB_OUTPUT"
 
-          if ! secret_scanning_json=$(GH_TOKEN="${{ secrets.GH_AUTOMATION_PAT }}" \
+          if ! secret_scanning_json=$(GH_TOKEN="${{ github.token }}" \
             gh api "repos/${{ github.repository }}/secret-scanning/alerts?state=open&per_page=100&hide_secret=true" \
             --paginate --slurp 2>/dev/null); then
             secret_scanning_alerts="- (unavailable — secret-scanning alert fetch failed; see this step's ::warning in the run log)"
-            echo "::warning::secret-scanning alert fetch failed — feed marked unavailable for this run (PAT scope or API error)"
+            echo "::warning::secret-scanning alert fetch failed — feed marked unavailable for this run (current read scope or API error)"
           else
             secret_scanning_count=$(jq 'flatten | length' <<<"$secret_scanning_json")
             secret_scanning_alerts=$(jq -r --argjson cap "$ALERT_DISPLAY_CAP" '
@@ -265,7 +269,7 @@ jobs:
 
           Environment: Yarn 1 Classic via Corepack (never npm); dependencies are
           already installed. Verify with `yarn test` (Vitest) before committing.
-          `gh` CLI and git push are authenticated via the repo's automation PAT.
+          `gh` CLI and git push are authenticated via the job-scoped keyless TENS maintenance App token.
 
           Currently open autonomous PRs, from BOTH devin/auto-* and claude/auto-*
           branches (do not open a duplicate for a task already covered by any of
@@ -439,10 +443,34 @@ jobs:
           printf '%s' "$prompt" > "$RUNNER_TEMP/devin-prompt-final.txt"
           wc -c "$RUNNER_TEMP/devin-prompt-final.txt"
 
-      - name: Run Devin CLI maintenance task
+      - name: Mint scoped TENS maintenance installation token (OIDC)
+        id: maintenance-app
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.TENS_MAINTENANCE_APP_CLIENT_ID }}
+          owner: Mohan-Pednekar-Studio
+          repositories: tens
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-workflows: write
+          permission-actions: read
+          skip-token-revoke: false
+      - name: Require successful scoped App token mint
         if: steps.guard.outputs.skip != 'true'
         env:
-          GH_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}
+          APP_TOKEN: ${{ steps.maintenance-app.outputs.token }}
+        run: |
+          test -n "$APP_TOKEN" || { echo "::error::Maintenance App token missing"; exit 1; }
+
+      - name: Run Devin CLI maintenance task
+        if: steps.guard.outputs.skip != 'true'
+        # Installation tokens expire after one hour. Keep the only write phase
+        # below that bound; no personal credential or automatic rerun fallback.
+        timeout-minutes: 50
+        env:
+          GH_TOKEN: ${{ steps.maintenance-app.outputs.token }}
         run: |
           # --model swe resolves to the latest SWE model. "dangerous" permission
           # mode is required for a fully unattended run (smart still prompts for
@@ -451,6 +479,7 @@ jobs:
           # inline prompt must immediately follow the flag. Print mode also
           # refuses to run in an untrusted directory, hence
           # --respect-workspace-trust false.
+          gh auth setup-git --hostname github.com
           devin -p --prompt-file "$RUNNER_TEMP/devin-prompt-final.txt" \
             --model swe --permission-mode dangerous \
             --respect-workspace-trust false

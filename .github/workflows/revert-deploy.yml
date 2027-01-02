@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: revert-deploy
@@ -28,19 +29,37 @@ concurrency:
 
 jobs:
   open-revert-pr:
+    if: github.repository == 'Mohan-Pednekar-Studio/tens' && github.repository_id == '342028987' && github.ref == 'refs/heads/main' && vars.TENS_MAINTENANCE_APP_ENABLED == 'true' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout main (automation PAT so the branch push and PR can be created)
+      - name: Mint scoped TENS maintenance installation token (OIDC)
+        id: maintenance-app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.TENS_MAINTENANCE_APP_CLIENT_ID }}
+          owner: Mohan-Pednekar-Studio
+          repositories: tens
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+          skip-token-revoke: false
+      - name: Require successful scoped App token mint
+        env:
+          APP_TOKEN: ${{ steps.maintenance-app.outputs.token }}
+        run: |
+          test -n "$APP_TOKEN" || { echo "::error::Maintenance App token missing"; exit 1; }
+
+      - name: Checkout main (scoped App token for the review-only rollback PR)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ secrets.GH_AUTOMATION_PAT }}
+          token: ${{ steps.maintenance-app.outputs.token }}
           ref: main
           fetch-depth: 0
 
       - name: Create revert branch and PR
         env:
-          GH_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}
+          GH_TOKEN: ${{ steps.maintenance-app.outputs.token }}
           TARGET_INPUT: ${{ inputs.target_sha }}
         run: |
           set -euo pipefail

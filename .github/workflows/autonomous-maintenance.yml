@@ -31,31 +31,44 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  pull-requests: read
   issues: write
   id-token: write
   security-events: read
+  actions: read
 
 jobs:
   maintenance:
+    if: github.repository == 'Mohan-Pednekar-Studio/tens' && github.repository_id == '342028987' && github.ref == 'refs/heads/main' && vars.TENS_MAINTENANCE_APP_ENABLED == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Mint scoped TENS maintenance installation token (OIDC)
+        id: maintenance-app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.TENS_MAINTENANCE_APP_CLIENT_ID }}
+          owner: Mohan-Pednekar-Studio
+          repositories: tens
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-workflows: write
+          permission-actions: read
+          skip-token-revoke: false
+      - name: Require successful scoped App token mint
+        env:
+          APP_TOKEN: ${{ steps.maintenance-app.outputs.token }}
+        run: |
+          test -n "$APP_TOKEN" || { echo "::error::Maintenance App token missing"; exit 1; }
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          # PAT, not the job's GITHUB_TOKEN. actions/checkout@v7 persists this
-          # credential for every later git push, and claude-code-action does not
-          # reliably replace it (checkout v6+ stores the header via includeIf).
-          # The default token is a GitHub App token without `workflows`
-          # permission, so a push that creates or updates `.github/workflows/**`
-          # is rejected with "refusing to allow a GitHub App to create or update
-          # workflow … without `workflows` permission" even though the Claude
-          # step's github_token is already GH_AUTOMATION_PAT (Workflows: write,
-          # issue #62). Matches automation-self-heal.yml. Guard-step reads and the deploy-failure
-          # comment stay on GITHUB_TOKEN — they do not push workflow files.
-          token: ${{ secrets.GH_AUTOMATION_PAT }}
+          # The exact-repository App token persists for git pushes. No PAT or
+          # GITHUB_TOKEN push fallback; App pushes trigger ordinary PR CI.
+          token: ${{ steps.maintenance-app.outputs.token }}
 
       - name: Resolve slot, task kind and model
         id: slot
@@ -433,7 +446,7 @@ jobs:
           # task issues, so a real vulnerability can jump the queue by how bad it is rather
           # than by open-date. Needs the security-events: read permission above; GitHub
           # enables Dependabot alerts by default for public repos, so no extra one-time setup
-          # is needed here (unlike the GH_AUTOMATION_PAT prerequisites in docs/AUTOMATION.md).
+          # is needed here (no maintenance App permission expansion is needed).
           # Falls back to empty on any API error (e.g. alerts disabled) rather than failing
           # the run — Phase 0(c) below treats an empty list the same as "no open alerts".
           # The gh call is tested on its own (this step runs under plain `bash -e`, no pipefail,
@@ -509,31 +522,22 @@ jobs:
             echo "BUG_EOF"
           } >> "$GITHUB_OUTPUT"
 
-          # Open code-scanning (CodeQL) and secret-scanning alerts → the alert-to-bug
-          # wiring described in the prompt below (#55). Fetched via GH_AUTOMATION_PAT
-          # rather than this step's default GITHUB_TOKEN: secret-scanning alerts have
-          # no GITHUB_TOKEN permission scope at all, so both feeds go through the PAT
-          # and behave identically. Requires the PAT scopes tracked on #62 ("Code
-          # scanning alerts: read" already granted; "Secret scanning alerts: read"
-          # still pending) — each call fails soft on any API error (warning +
-          # "(unavailable)" marker, never a red job) so a missing scope can't break CI.
-          # The secret-scanning render deliberately includes only number + secret
-          # type + link, never the .secret field, so a detected value can never land
-          # in the run's prompt context; `hide_secret=true` additionally keeps any
-          # literal detected value out of the raw API response entirely. Fetch is
-          # --paginate --slurp (one flattened array across all pages) so the +N
-          # note's count can't silently under-report past page 1, and
-          # ALERT_DISPLAY_CAP caps what's actually shown — the #81 convention.
+          # Security feeds retain the existing bounded, fail-soft posture. Use
+          # the job's read-scoped token, not the agent's content/workflow token.
+          # Secret-scanning has no GITHUB_TOKEN read scope; it remains explicitly
+          # unavailable unless separately authorized through a dedicated read path.
+          # Do not grant the maintenance App access to secrets or alert values.
+          # Only sanitized summaries (not secret values or raw responses) are shown.
           ALERT_DISPLAY_CAP=20
           # A failed fetch is NOT rendered as an empty list — that would make a
-          # missing PAT scope or API outage indistinguishable from "no alerts".
+          # missing read scope or API outage indistinguishable from "no alerts".
           # It surfaces as a ::warning in the step log plus an explicit
           # "(unavailable — fetch failed)" marker in the feed the agent sees.
-          if ! code_scanning_json=$(GH_TOKEN="${{ secrets.GH_AUTOMATION_PAT }}" \
+          if ! code_scanning_json=$(GH_TOKEN="${{ github.token }}" \
             gh api "repos/${{ github.repository }}/code-scanning/alerts?state=open&per_page=100" \
             --paginate --slurp 2>/dev/null); then
             code_scanning_alerts="- (unavailable — code-scanning alert fetch failed; see this step's ::warning in the run log)"
-            echo "::warning::code-scanning alert fetch failed — feed marked unavailable for this run (PAT scope or API error)"
+            echo "::warning::code-scanning alert fetch failed — feed marked unavailable for this run (current read scope or API error)"
           else
             code_scanning_count=$(jq 'flatten | length' <<<"$code_scanning_json")
             code_scanning_alerts=$(jq -r --argjson cap "$ALERT_DISPLAY_CAP" '
@@ -554,11 +558,11 @@ jobs:
             echo "CSALERT_EOF"
           } >> "$GITHUB_OUTPUT"
 
-          if ! secret_scanning_json=$(GH_TOKEN="${{ secrets.GH_AUTOMATION_PAT }}" \
+          if ! secret_scanning_json=$(GH_TOKEN="${{ github.token }}" \
             gh api "repos/${{ github.repository }}/secret-scanning/alerts?state=open&per_page=100&hide_secret=true" \
             --paginate --slurp 2>/dev/null); then
             secret_scanning_alerts="- (unavailable — secret-scanning alert fetch failed; see this step's ::warning in the run log)"
-            echo "::warning::secret-scanning alert fetch failed — feed marked unavailable for this run (PAT scope or API error)"
+            echo "::warning::secret-scanning alert fetch failed — feed marked unavailable for this run (current read scope or API error)"
           else
             secret_scanning_count=$(jq 'flatten | length' <<<"$secret_scanning_json")
             secret_scanning_alerts=$(jq -r --argjson cap "$ALERT_DISPLAY_CAP" '
@@ -679,7 +683,7 @@ jobs:
         # Idempotent, so running it every twice-daily pass rather than gating it behind a separate
         # housekeeping mode is a deliberate simplification, not a schedule change.
         env:
-          GH_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ ! -x scripts/backlog-issue-hygiene.sh ]; then
             echo "::warning::scripts/backlog-issue-hygiene.sh missing or not executable — skipping backlog hygiene."
@@ -690,7 +694,7 @@ jobs:
       - name: Sync release milestones
         # Deterministic and unconditional, same rationale as "Backlog issue hygiene" above.
         env:
-          GH_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ ! -x scripts/sync-release-milestones.sh ]; then
             echo "::warning::scripts/sync-release-milestones.sh missing or not executable — skipping."
@@ -703,7 +707,7 @@ jobs:
         # Read-only API checks; strikes through #62 items that now pass and un-ticks ticked ones that now
         # definitely fail (#1249). Never fails the run.
         env:
-          GH_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/verify-maintainer-checklist.mjs || echo "::warning::maintainer checklist verification failed — skipping."
 
       - name: Set up Node + Yarn
@@ -1334,10 +1338,10 @@ jobs:
         continue-on-error: true
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
-          GH_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}
+          GH_TOKEN: ${{ steps.maintenance-app.outputs.token }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ secrets.GH_AUTOMATION_PAT }}
+          github_token: ${{ steps.maintenance-app.outputs.token }}
           base_branch: main
           branch_prefix: claude/auto-
           # This repo is public, so the run's logs are public either way; the transcript is

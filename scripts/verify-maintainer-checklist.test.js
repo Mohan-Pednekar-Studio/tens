@@ -109,7 +109,7 @@ describe('--dry-run write boundary', () => {
   // successful dry run still exercises the write-boundary assertion.
   it.each([
     ['all lookups fail', true, /UNKNOWN\s+secret/],
-    ['all lookups succeed', false, /PASS\s+secret/],
+    ['all permitted lookups succeed', false, /PASS\s+autoMerge/],
   ])('never reads/edits #62 or issues a write call (%s)', (_name, failAll, expected) => {
     const dir = mkdtempSync(join(tmpdir(), 'fake-gh-'));
     const log = join(dir, 'calls.log');
@@ -137,7 +137,9 @@ describe('--dry-run write boundary', () => {
       // Only read-only lookups: no explicit method, request fields/body, or write subcommands.
       // Short flags may carry an attached value (`-XPOST`, `-fname=x`), so match them by prefix.
       expect(calls.some((c) => /(^|\s)(-[XfF]\S*|(--method|--field|--raw-field|--input)(=\S*)?)(\s|$)/.test(c))).toBe(false);
-      expect(calls.every((c) => /^(api |project list )/.test(c))).toBe(true);
+      expect(calls.every((c) => /^api /.test(c))).toBe(true);
+      expect(calls.some(c=>/actions\/secrets|project list/.test(c))).toBe(false);
+      expect(out).toMatch(/UNKNOWN\s+secret/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
