@@ -291,6 +291,10 @@ const seedRottingRun = () => {
     ...entered,
     resources: { ...entered.resources, [MONEY_ID]: 5 },
     autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, null])),
+    // Disable the standing preferences as well as current buyers: milestone unlocks
+    // after a loss cannot silently restart production during this replay witness.
+    autobuyersEnabled: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, false])),
+    tierTickspeedAutobuyerEnabled: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, false])),
     challenges: { ...entered.challenges, bitRotLosses: 7, activeSeconds: BIT_ROT_GRACE_SECONDS + 200,
       run: { ...entered.challenges.run, cycleSeconds: BIT_ROT_GRACE_SECONDS + 200 } },
   }
@@ -339,6 +343,7 @@ describe('Bit Rot Sleep receipts', () => {
     act(() => { expect(result.current.claimOfflineAdReward(summary)).toBe(true) })
     const after = result.current.state
     expect(after.challenges.bitRotLosses).toBe(expected.challenges.bitRotLosses)
+    expect(after.challenges.bitRotLosses).toBeGreaterThan(before.challenges.bitRotLosses)
     expect(result.current.offlineProgress.bitRotLosses).toBe(after.challenges.bitRotLosses - 7)
     expect(result.current.offlineProgress.rewardClaimed).toBe(true)
     expect(Object.isFrozen(summary)).toBe(true)
