@@ -43,6 +43,11 @@ PATH="$FAKE_TOOL_PATH" exec git "$@"`)
 PATH="$FAKE_TOOL_PATH" exec find "$@"`)
   stub('grep', String.raw`if [[ "$FAKE_MODE" == project-scan-fail && "$1" == '-Eq' ]]; then echo 'grep: project scan failed' >&2; exit 2; fi
 PATH="$FAKE_TOOL_PATH" exec grep "$@"`)
+  stub('awk', String.raw`case "$FAKE_MODE:$*" in
+  awk-default-fail:*default-destinations.log) echo absent; exit 2 ;;
+  awk-override-fail:*catalyst-destinations.log) echo present; exit 2 ;;
+esac
+PATH="$FAKE_TOOL_PATH" exec awk "$@"`)
   stub('file', String.raw`if [[ "$FAKE_MODE" == binary-probe-fail ]]; then echo 'Mach-O 64-bit arm64 executable'; exit 1; fi
 PATH="$FAKE_TOOL_PATH" exec file "$@"`)
   stub('uname', 'printf "%s\\n" "${FAKE_OS:-Darwin}"; [[ "$FAKE_MODE" != host-probe-fail ]]')
@@ -62,13 +67,18 @@ if [[ "$FAKE_MODE" == mixed-platform ]]; then echo ' platform MACOS'; echo ' min
   stub('xcodebuild', String.raw`printf "xcodebuild %s\n" "$*" >> "$FAKE_LOG"
 if [[ "$1" == -version ]]; then echo "Xcode $FAKE_XCODE"; exit; fi
 if [[ "$*" == *-showdestinations* ]]; then
+  phase=default
+  [[ "$*" != *SUPPORTS_MACCATALYST=YES* ]] || phase=override
+  if [[ "$FAKE_MODE" == missing-section-$phase ]]; then echo 'unexpected output'; exit 0; fi
   echo 'Available destinations for the "App" scheme:'
-  echo ' { platform:iOS, name:Any iOS Device }'
-  if [[ "$*" == *SUPPORTS_MACCATALYST=YES* && "$FAKE_MODE" != ineligible && "$FAKE_MODE" != no-destination ]] || [[ "$FAKE_MODE" == default-catalyst ]]; then
+  if [[ "$FAKE_MODE" != missing-ios-$phase ]]; then echo ' { platform:iOS, name:Any iOS Device }'; fi
+  if [[ "$FAKE_MODE" == malformed-$phase ]]; then echo 'truncated destination'; fi
+  if [[ "$FAKE_MODE" == duplicate-section-$phase ]]; then echo 'Available destinations for the "App" scheme:'; fi
+  if [[ "$phase" == override && "$FAKE_MODE" != ineligible && "$FAKE_MODE" != no-destination ]] || [[ "$FAKE_MODE" == default-catalyst ]]; then
     echo ' { platform:macOS, variant:Mac Catalyst, name:Any Mac }'
   fi
   echo 'Ineligible destinations for the "App" scheme:'
-  if [[ "$FAKE_MODE" == ineligible ]]; then echo ' { platform:macOS, variant:Mac Catalyst, error:Not eligible }'; fi
+  if [[ "$FAKE_MODE" == ineligible || ( "$FAKE_MODE" == default-ineligible-catalyst && "$phase" == default ) ]]; then echo ' { platform:macOS, variant:Mac Catalyst, error:Not eligible }'; fi
   exit
 fi
 [[ "$FAKE_MODE" != build-fail ]] || exit 42
@@ -200,3 +210,27 @@ test('failed project, host, Watch, identity or file proof cannot masquerade as s
     } finally { f.cleanup() }
   }
 }, 30000)
+
+test('destination parse failures never count as proven Catalyst absence or availability', () => {
+  for (const mode of ['missing-section-default', 'missing-section-override',
+    'missing-ios-default', 'missing-ios-override', 'malformed-default', 'malformed-override',
+    'duplicate-section-default', 'duplicate-section-override', 'awk-default-fail', 'awk-override-fail']) {
+    const f = fixture()
+    try {
+      const r = f.run({FAKE_MODE: mode})
+      assert.notEqual(r.status, 0, mode)
+      assert.match(r.stderr, /Unable to verify (default App|explicit Catalyst) destinations/, mode)
+      assert.doesNotMatch(f.commands(), /CODE_SIGNING_ALLOWED/, mode)
+      assert.doesNotMatch(r.stdout, /compile only:/, mode)
+    } finally { f.cleanup() }
+  }
+}, 30000)
+
+test('a genuinely ineligible default Catalyst entry does not count as available', () => {
+  const f = fixture()
+  try {
+    const r = f.run({FAKE_MODE: 'default-ineligible-catalyst'})
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /Unsigned Mac Catalyst compile only:/)
+  } finally { f.cleanup() }
+})

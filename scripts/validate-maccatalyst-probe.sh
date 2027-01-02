@@ -65,15 +65,29 @@ require_clean_checkout 'Preparation changed tracked or untracked source; review 
 # First record ordinary App destinations, then separately opt in to Catalyst only.
 xcodebuild -project "$project" -scheme App -showdestinations | tee "$output/default-destinations.log"
 xcodebuild -project "$project" -scheme App -showdestinations SUPPORTS_MACCATALYST=YES | tee "$output/catalyst-destinations.log"
-available_catalyst() {
-  awk '/Available destinations/{available=1; next} /Ineligible destinations|Unavailable destinations/{available=0}
-    available && /platform:macOS/ && /variant:Mac Catalyst/ {found=1}
-    END{exit !found}' "$1"
+catalyst_availability() {
+  # A successful parse reports exactly one state. Malformed/missing sections,
+  # a missing ordinary iOS destination, and AWK failures are errors, not absence.
+  awk '
+    /^[[:space:]]*Available destinations for the "App" scheme:[[:space:]]*$/ {sections++; available=1; next}
+    /^[[:space:]]*(Ineligible|Unavailable) destinations for the "App" scheme:[[:space:]]*$/ {available=0; next}
+    available && /^[[:space:]]*$/ {next}
+    available {
+      if ($0 !~ /^[[:space:]]*[{].*[}][[:space:]]*$/) {bad=1; next}
+      if ($0 ~ /[{,][[:space:]]*platform:[[:space:]]*iOS[[:space:]]*[,}]/) ios=1
+      if ($0 ~ /[{,][[:space:]]*platform:[[:space:]]*macOS[[:space:]]*[,}]/ &&
+          $0 ~ /[{,][[:space:]]*variant:[[:space:]]*Mac Catalyst[[:space:]]*[,}]/) catalyst=1
+    }
+    END {
+      if (sections!=1 || !ios || bad) exit 1
+      print (catalyst ? "present" : "absent")
+    }
+  ' "$1"
 }
-if available_catalyst "$output/default-destinations.log"; then
-  echo 'Default App scheme unexpectedly exposes Catalyst; stop' >&2; exit 1
-fi
-available_catalyst "$output/catalyst-destinations.log" || { echo 'No eligible Mac Catalyst destination from explicit override; stop' >&2; exit 1; }
+default_catalyst="$(catalyst_availability "$output/default-destinations.log")" || { echo 'Unable to verify default App destinations' >&2; exit 1; }
+[[ "$default_catalyst" == absent ]] || { echo 'Default App scheme unexpectedly exposes Catalyst or has invalid availability; stop' >&2; exit 1; }
+override_catalyst="$(catalyst_availability "$output/catalyst-destinations.log")" || { echo 'Unable to verify explicit Catalyst destinations' >&2; exit 1; }
+[[ "$override_catalyst" == present ]] || { echo 'No eligible Mac Catalyst destination from explicit override; stop' >&2; exit 1; }
 
 # One explicit destination, one unsigned build; no archive, simulator, install, upload,
 # portal, provisioning profile or signing credentials. No fallback to iPhone or native macOS.
