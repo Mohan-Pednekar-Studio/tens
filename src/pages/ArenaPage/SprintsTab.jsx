@@ -20,6 +20,7 @@ import {
   acceptPreparedSprint,
   prepareSprint,
   readPreparedSprint,
+  retainSprintPreparations,
   getSprintStartingAutomation,
   getSprintTeaser,
   isDailyAutomationOn,
@@ -553,7 +554,7 @@ const TrialResult = ({ result }) => (
 const getRemaining = run => formatDuration(run.def.limitSeconds - run.simSeconds)
 const getPercent = run => Math.round(getRunProgress(run) * 100)
 
-const TrialDetails = ({ format, def, period, current, reward, rewarded, now, result, run, autoPause, timePending = false, preparationFallback = false, restartPending = false, onPrepared, inPanel = false, onAutoPause, onClose, onStart, onRunAction, onToggle }) => {
+const TrialDetails = ({ format, def, period, current, reward, rewarded, now, result, run, autoPause, timePending = false, preparationFallback = false, restartPending = false, onPrepared, onMissing, inPanel = false, onAutoPause, onClose, onStart, onRunAction, onToggle }) => {
   const dialog = useRef(null)
   const heading = useRef(null)
   const cancelButton = useRef(null)
@@ -566,7 +567,10 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
   // Only after a worker failure: let the loading sheet paint, then use the
   // original local generator for the selected period, without a speculative run.
   useEffect(() => {
-    if (def || !current || !preparationFallback) return undefined
+    if (current && (!def || restartPending) && !preparationFallback) onMissing(period, format.id)
+  }, [current, def, restartPending, preparationFallback, onMissing, period, format.id])
+  useEffect(() => {
+    if (!current || !preparationFallback || readPreparedSprint(period, format.id)) return undefined
     const timer = window.setTimeout(() => {
       try {
         prepareSprint(period, format.id)
@@ -712,6 +716,11 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
           <DetailsLabel>This run</DetailsLabel>
           <Status><strong>{paused ? 'Paused · ' : ''}{getPercent(run)}% · {getRemaining(run)} left</strong></Status>
           {!current && <Muted>This Sprint keeps running after reset. Finish or forfeit it to start the new Sprint.</Muted>}
+          {current && restartPending && <Meta role="status">{preparationError ? 'Could not prepare restart.' : 'Preparing restart…'}</Meta>}
+          {current && restartPending && preparationError && <SecondaryButton type="button" onClick={() => {
+            setPreparationError(false)
+            setRetryPreparation(value => value + 1)
+          }}>Try again</SecondaryButton>}
           {notice && <Meta ref={restartFailed} role="status" tabIndex={-1}>{notice}</Meta>}
           {confirming ? (
             <>
@@ -885,18 +894,33 @@ const RunView = ({ format, run, actions, onBack, onDetails }) => {
 const sprintKey = (period, id) => `${period}|${id}`
 const useSprintPreparation = (daily, weekly, monthly) => {
   const [failed, setFailed] = useState(null)
+  const [requestRevision, setRequestRevision] = useState(0)
+  const requests = useRef(null)
   const requestKey = `${daily}|${weekly}|${monthly}`
   const latestRequest = useRef(requestKey)
   latestRequest.current = requestKey
   const [, setRevision] = useState(0)
   const onPrepared = useCallback(() => setRevision(value => value + 1), [])
   const supportsWorker = typeof Worker !== 'undefined'
+  const fallback = (period, id) => failed?.requestKey === requestKey && failed.keys.has(sprintKey(period, id))
+  const onMissing = useCallback((period, id) => {
+    const key = sprintKey(period, id)
+    const request = requests.current
+    if (!supportsWorker || readPreparedSprint(period, id) || request?.key !== requestKey
+        || !request.keys.has(key) || request.outstanding.has(key)
+        || (failed?.requestKey === requestKey && failed.keys.has(key))) return
+    // A missing current entry not owned by any live request must get another
+    // preparation attempt, not be left with a spinner and no request.
+    request.outstanding.add(key)
+    setRequestRevision(value => value + 1)
+  }, [supportsWorker, requestKey, failed])
   useEffect(() => {
-    if (!supportsWorker) return undefined
-    const entries = [{ id: '10m', period: daily }, { id: '1h', period: weekly }, { id: '10h', period: monthly }]
-      .filter(({ period, id }) => !readPreparedSprint(period, id))
-    if (!entries.length) return undefined
+    const all = [{ id: '10m', period: daily }, { id: '1h', period: weekly }, { id: '10h', period: monthly }]
+    const release = retainSprintPreparations(all)
+    const entries = all.filter(({ period, id }) => !readPreparedSprint(period, id))
     const outstanding = new Set(entries.map(({ period, id }) => sprintKey(period, id)))
+    const request = { key: requestKey, keys: new Set(all.map(({ period, id }) => sprintKey(period, id))), outstanding }
+    requests.current = request
     let worker
     let timeout
     let live = true
@@ -905,11 +929,17 @@ const useSprintPreparation = (daily, weekly, monthly) => {
       window.clearTimeout(timeout)
       worker?.terminate()
     }
+    const cleanup = () => {
+      stop()
+      release()
+      if (requests.current === request) requests.current = null
+    }
     const fail = () => {
       if (!live || latestRequest.current !== requestKey) return
       setFailed({ requestKey, keys: new Set(outstanding) })
       stop()
     }
+    if (!supportsWorker || !entries.length) return cleanup
     try {
       worker = new Worker(new URL('../../game/dailyChallenges.js', import.meta.url), { type: 'module' })
       worker.onmessage = ({ data }) => {
@@ -929,11 +959,10 @@ const useSprintPreparation = (daily, weekly, monthly) => {
     } catch {
       fail()
     }
-    return stop
-  }, [daily, weekly, monthly, supportsWorker, onPrepared, requestKey])
-  const fallback = (period, id) => failed?.requestKey === requestKey && failed.keys.has(sprintKey(period, id))
+    return cleanup
+  }, [daily, weekly, monthly, supportsWorker, onPrepared, requestKey, requestRevision])
   const pending = (period, id) => supportsWorker && !fallback(period, id) && !readPreparedSprint(period, id)
-  return { supportsWorker, fallback, pending, onPrepared }
+  return { supportsWorker, fallback, pending, onPrepared, onMissing }
 }
 
 // Arena → Sprints: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
@@ -991,8 +1020,11 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
   const [pendingReplay, setPendingReplay] = useState(null)
   const replay = formatId => {
     const period = getPeriodId(formatId, currentTime())
-    if (preparation.pending(period, formatId)) {
-      showDetails(DAILY_FORMATS.find(format => format.id === formatId))
+    if (preparation.supportsWorker && !readPreparedSprint(period, formatId)) {
+      if (sidePanelWide) {
+        setOpenedSprints(markSprintOpened(formatId, period))
+        panelItems.current[formatId]?.show()
+      } else showDetails(DAILY_FORMATS.find(format => format.id === formatId))
       return
     }
     const accepted = onlineTimeMs !== undefined
@@ -1056,7 +1088,8 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
         timePending={onlineTimeMs !== undefined && !canStartOnlineSprint(format.id, now, period)}
         def={def}
         preparationFallback={preparation.fallback(period, format.id)}
-        restartPending={preparation.pending(period, format.id)}
+        restartPending={preparation.supportsWorker && !readPreparedSprint(period, format.id)}
+        onMissing={preparation.onMissing}
         onPrepared={preparation.onPrepared}
         format={format}
         now={now}
@@ -1069,6 +1102,10 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
             return 'This period ended. You can finish the Sprint or forfeit it.'
           }
           if (kind === 'restart') {
+            if (preparation.supportsWorker && !readPreparedSprint(period, format.id)) {
+              preparation.onMissing(period, format.id)
+              return 'Preparing Sprint. Try again when ready.'
+            }
             const accepted = onlineTimeMs !== undefined ? actions.dailyRestart(format.id, period) : actions.dailyRestart(format.id)
             if (onlineTimeMs !== undefined && accepted === false) return 'Waiting for the current period to be confirmed.'
           }
@@ -1087,7 +1124,11 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
             if (!inPanel) setDetails({ format, period: currentPeriod })
             return
           }
-          if (!readPreparedSprint(period, format.id)) return
+          if (!readPreparedSprint(period, format.id)) {
+            preparation.onMissing(period, format.id)
+            preparation.onPrepared()
+            return
+          }
           const accepted = (onlineTimeMs !== undefined || Object.keys(draft).length)
             ? actions.dailyStart(format.id, { period, automations: draft })
             : actions.dailyStart(format.id)

@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from 'theme'
 import { buildDailyCandidate, DAILY_MAX_GENERATION_ATTEMPTS, getPeriodId, readPreparedSprint,
-  acceptPreparedSprint, getSprintStartingAutomation, isDailyAutomationOn, startDailyRun } from 'game/dailyChallenges'
+  acceptPreparedSprint, createSprintEntryCache, createTrackedRun, getSprintStartingAutomation, isDailyAutomationOn, startDailyRun } from 'game/dailyChallenges'
 import { createInitialGameState } from 'game/engine'
 import { DAILY_CHALLENGES_FEATURE } from 'game/layers'
 import SprintsTab from './SprintsTab'
@@ -115,12 +115,82 @@ describe('prepared Sprint entry', () => {
     expect(callbacks.dailyStart).not.toHaveBeenCalled()
   }, 30000)
 
+  it('retains current keys at capacity and allows unrelated keys again after final release', () => {
+    // Pure cache-policy witness, using labels only (never fake a playable entry).
+    const cache = createSprintEntryCache(3)
+    cache.set('daily', 'warm')
+    cache.set('unrelated-1', 'old')
+    cache.set('unrelated-2', 'old')
+    const release = cache.retain(['daily', 'weekly', 'monthly'])
+    const releaseDaily = cache.retain(['daily'])
+    cache.set('weekly', 'cold reply')
+    cache.set('monthly', 'cold reply')
+    expect(cache.get('daily')).toBe('warm')
+    expect(cache.get('weekly')).toBe('cold reply')
+    expect(cache.get('monthly')).toBe('cold reply')
+    cache.set('unrelated-3', 'new')
+    expect(cache.has('unrelated-3')).toBe(false)
+    release()
+    cache.set('unrelated-4', 'new')
+    expect(cache.get('daily')).toBe('warm')
+    expect(cache.has('unrelated-4')).toBe(true)
+    releaseDaily()
+    cache.set('unrelated-5', 'new')
+    expect(cache.has('daily')).toBe(false)
+    expect(cache.has('unrelated-5')).toBe(true)
+  })
+
+  it('keeps a real warm Daily visible while two other current definitions arrive cold', () => {
+    vi.stubGlobal('Worker', DeferredWorker)
+    const now = Date.UTC(2027, 2, 15, 12)
+    const d = getPeriodId('10m', now), w = getPeriodId('1h', now), m = getPeriodId('10h', now)
+    const daily = generated(d, '10m'), weekly = generated(w, '1h'), monthly = generated(m, '10h')
+    expect(acceptPreparedSprint(d, '10m', daily)).toBe(true)
+    const callbacks = actions()
+    render(ui(initial(), callbacks, now))
+    const worker = lastWorker()
+    expect(worker.entries).toEqual([{ id: '1h', period: w }, { id: '10h', period: m }])
+    open('10m')
+    expect(within(dialog('Daily')).getByText(daily.def.objective.label)).toBeVisible()
+    act(() => worker.reply(w, '1h', weekly))
+    act(() => worker.reply(m, '10h', monthly))
+    expect(worker.terminated).toBe(true)
+    expect(within(dialog('Daily')).getByText(daily.def.objective.label)).toBeVisible()
+    expect(within(dialog('Daily')).getByRole('button', { name: 'start sprint 10m' })).toBeEnabled()
+    expect(callbacks.dailyStart).not.toHaveBeenCalled()
+  }, 30000)
+
+  it('worker failure preserves a real active run and prepares restart before it can be confirmed', async () => {
+    vi.stubGlobal('Worker', DeferredWorker)
+    const now = Date.UTC(2027, 3, 5, 12), period = getPeriodId('10m', now)
+    const entry = generated(period, '10m')
+    const state = initial()
+    state.daily = { ...state.daily, runs: { ...state.daily.runs, '10m': createTrackedRun(entry.def, entry.startGame, now) } }
+    expect(readPreparedSprint(period, '10m')).toBeNull()
+    const callbacks = actions()
+    render(ui(state, callbacks, now))
+    fireEvent.click(screen.getByRole('button', { name: 'sprint 10m details' }))
+    const sheet = within(dialog('Daily'))
+    expect(sheet.getByText(entry.def.objective.label)).toBeVisible()
+    expect(sheet.getByRole('button', { name: 'restart sprint 10m' })).toBeDisabled()
+    act(() => lastWorker().onerror())
+    const restart = sheet.getByRole('button', { name: 'restart sprint 10m' })
+    await waitFor(() => expect(restart).toBeEnabled(), { timeout: 15000 })
+    expect(callbacks.dailyRestart).not.toHaveBeenCalled()
+    expect(readPreparedSprint(period, '10m')).toEqual(entry.def)
+    fireEvent.click(restart)
+    fireEvent.click(sheet.getByRole('button', { name: 'Restart', exact: true }))
+    expect(callbacks.dailyRestart).toHaveBeenCalledWith('10m', period)
+  }, 30000)
+
   it('rejects mismatched identity before cache adoption, never replaces a warm definition', () => {
     const period = '2027-02-01', id = '10m', entry = generated(period, id)
     expect(acceptPreparedSprint(period, '1h', entry)).toBe(false)
     expect(acceptPreparedSprint('2027-02-02', id, entry)).toBe(false)
     expect(acceptPreparedSprint(period, id, { ...entry, def: { ...entry.def, generatorVersion: -1 } })).toBe(false)
     expect(acceptPreparedSprint(period, id, { ...entry, def: { ...entry.def, seed: -1 } })).toBe(false)
+    expect(acceptPreparedSprint(period, id, { ...entry, def: { ...entry.def, objective: { ...entry.def.objective, key: 'unknown' } } })).toBe(false)
+    expect(acceptPreparedSprint(period, id, { ...entry, startGame: { ...entry.startGame, owned: null } })).toBe(false)
     expect(readPreparedSprint(period, id)).toBeNull()
     expect(acceptPreparedSprint(period, id, entry)).toBe(true)
     const ready = readPreparedSprint(period, id)

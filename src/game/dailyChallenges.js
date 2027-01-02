@@ -510,13 +510,43 @@ export const buildDailyCandidate = (dateId, formatId, attempt, namespace = '') =
   }
 }
 
-const generated = new Map()
-const generationKey = (dateId, formatId, namespace = '') => `${namespace}|${dateId}|${formatId}`
-const remember = (key, entry) => {
-  if (generated.size > 64) generated.clear()
-  generated.set(key, entry)
-  return entry
+// Bounded generator cache. Keep the three current Sprint keys while a view
+// uses them; an unrelated calibration must not evict a warm displayed recipe.
+export const createSprintEntryCache = (limit = 65) => {
+  const entries = new Map()
+  const retained = new Map()
+  const evict = () => {
+    for (const key of entries.keys()) {
+      if (!retained.has(key)) { entries.delete(key); return true }
+    }
+    return false
+  }
+  return {
+    get: key => entries.get(key),
+    has: key => entries.has(key),
+    set: (key, entry) => {
+      if (entries.has(key)) { entries.set(key, entry); return }
+      if (entries.size < limit || evict() || retained.has(key)) entries.set(key, entry)
+    },
+    retain: keys => {
+      for (const key of keys) retained.set(key, (retained.get(key) ?? 0) + 1)
+      let live = true
+      return () => {
+        if (!live) return
+        live = false
+        for (const key of keys) {
+          const remaining = retained.get(key) - 1
+          if (remaining) retained.set(key, remaining)
+          else retained.delete(key)
+        }
+        while (entries.size > limit && evict()) { /* release excess unretained entries */ }
+      }
+    },
+  }
 }
+const generated = createSprintEntryCache()
+const generationKey = (dateId, formatId, namespace = '') => `${namespace}|${dateId}|${formatId}`
+export const retainSprintPreparations = entries => generated.retain(entries.map(({ period, id }) => generationKey(period, id)))
 const generate = (dateId, formatId, namespace = '') => {
   const key = generationKey(dateId, formatId, namespace)
   let entry = generated.get(key)
@@ -525,7 +555,7 @@ const generate = (dateId, formatId, namespace = '') => {
     // The fallback draws nothing from the seed, so it is the same definition for every date — and known good
     // (asserted for every format in dailyChallenges.test.js).
     entry ??= buildDailyCandidate(dateId, formatId, 'fallback')
-    remember(key, entry)
+    generated.set(key, entry)
   }
   return entry
 }
@@ -541,6 +571,7 @@ export const acceptPreparedSprint = (period, id, entry) => {
   const format = DAILY_FORMAT_BY_ID[id]
   const def = entry?.def
   const attempt = entry?.validation?.attempt
+  const objective = Object.hasOwn(OBJECTIVE_BY_KEY, def?.objective?.key) ? OBJECTIVE_BY_KEY[def.objective.key] : null
   const validAttempt = attempt === 'fallback'
     || (Number.isInteger(attempt) && attempt >= 0 && attempt < DAILY_MAX_GENERATION_ATTEMPTS)
   if (!format || !def || !validAttempt || def.dateId !== period || def.formatId !== id
@@ -548,13 +579,17 @@ export const acceptPreparedSprint = (period, id, entry) => {
       || def.seed !== hashString(`${period}|${id}|v${DAILY_GENERATOR_VERSION}|${attempt}`)
       || def.limitSeconds !== format.seconds || def.stepSeconds !== format.stepSeconds
       || !Number.isFinite(def.objective?.target) || def.objective.target <= 0
-      || typeof def.objective?.label !== 'string' || !DAILY_OBJECTIVE_KINDS[def.objective?.kind]
+      || !objective || objective.kind !== def.objective.kind
+      || def.objective.label !== objective.describe(def.objective.target, objective.tier)
       || !Array.isArray(def.automations) || def.automations.some(key => !Object.hasOwn(AUTOMATION_BY_KEY, key))
-      || !entry.startGame?.resources || !Number.isFinite(entry.startGame.resources[MONEY_ID])) return false
+      || !entry.startGame?.resources || !Number.isFinite(entry.startGame.resources[MONEY_ID])
+      || !entry.startGame.owned || !entry.startGame.autobuyers || !entry.startGame.tierProductionAccumulators
+      || !Number.isFinite(entry.validation.botSeconds) || entry.validation.botSeconds < format.seconds / 2
+      || entry.validation.botSeconds > format.botCeilingSeconds) return false
   const key = generationKey(period, id)
   // Never replace a definition already produced by the main generator.
-  if (!generated.has(key)) remember(key, entry)
-  return true
+  if (!generated.has(key)) generated.set(key, entry)
+  return generated.has(key)
 }
 // Read the real starting switches, including automations held during the seeded warm-up.
 export const getSprintStartingAutomation = (dateId, formatId) => {
