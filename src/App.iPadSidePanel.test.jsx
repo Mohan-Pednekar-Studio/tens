@@ -1,8 +1,9 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from 'game/guides'
 import { createInitialGameState } from 'game/engine'
+import { generateDailyChallenge, getPeriodId } from 'game/dailyChallenges'
 import App from './App'
 
 // iPad single-screen rollout, Phase 3: on a wide landscape iPad, Settings is its own screen with the
@@ -14,6 +15,16 @@ const setViewport = (width, height) => {
 
 const originalRect = HTMLElement.prototype.getBoundingClientRect
 let agent
+// Panel navigation is a UI contract, not the reference-bot calibration benchmark.
+// Prepare the real seeded Daily and Weekly definitions once at the same fixed UTC
+// instant used by the test. Jan 2 exercises a real retry-heavy Daily seed; generator
+// tests separately exercise cold generation and the calibrated time bands.
+const sprintNow = Date.UTC(2027, 0, 2, 12)
+let sprintDefinitions
+beforeAll(() => {
+  sprintDefinitions = Object.fromEntries(['10m', '1h'].map(format =>
+    [format, generateDailyChallenge(getPeriodId(format, sprintNow), format)]))
+})
 beforeEach(() => {
   localStorage.clear()
   localStorage.setItem('tens_whats_new_seen', '999.0.0')
@@ -76,18 +87,28 @@ test('ordinary desktop Settings is a single page even with an old Split setting'
 })
 
 test('iPad Arena puts the picked Sprint\'s details in the side panel', async () => {
-  const state = createInitialGameState()
-  localStorage.setItem('tens_game_state', JSON.stringify({
-    ...state, intro: { ...state.intro, mainGameUnlocked: true }, purge: { ...state.purge, points: 1, count: 1 },
-    guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
-  }))
-  const user = userEvent.setup()
-  render(<App />)
-  await user.click(await screen.findByRole('button', { name: /^open sprints$/i }))
-  expect(await screen.findByRole('complementary', { name: 'Daily Sprint' })).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'open sprint 1h' }))
-  expect(screen.getByRole('complementary', { name: 'Weekly Sprint' })).toBeInTheDocument()
-  expect(screen.queryByRole('dialog', { name: 'Weekly Sprint' })).toBeNull()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(sprintNow)
+  try {
+    const state = createInitialGameState()
+    localStorage.setItem('tens_game_state', JSON.stringify({
+      ...state, intro: { ...state.intro, mainGameUnlocked: true }, purge: { ...state.purge, points: 1, count: 1 },
+      guides: { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) },
+    }))
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: /^open sprints$/i }))
+    const daily = await screen.findByRole('complementary', { name: 'Daily Sprint' })
+    expect(daily).toBeInTheDocument()
+    expect(within(daily).getByText(sprintDefinitions['10m'].objective.label)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'open sprint 1h' }))
+    const weekly = screen.getByRole('complementary', { name: 'Weekly Sprint' })
+    expect(weekly).toBeInTheDocument()
+    expect(within(weekly).getByText(sprintDefinitions['1h'].objective.label)).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Weekly Sprint' })).toBeNull()
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 test('iPad Compute shows the picked tier\'s details in the side panel', async () => {
