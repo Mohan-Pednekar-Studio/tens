@@ -344,3 +344,17 @@ describe('OfflineProgressNotice layout and ad-free offer', () => {
     expect(dismiss).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('Bit Rot Sleep receipt', () => {
+  it.each([[1, 'cycle lost'], [3, 'cycles lost']])('shows %i actual losses', (bitRotLosses, label) => {
+    renderNotice({ offlineProgress: { ...summary, bitRotLosses } })
+    expect(screen.getByText(`Bit Rot: ${bitRotLosses} ${label} while away.`)).toBeVisible()
+  })
+
+  it('does not show a loss for an ordinary absence or an uncommitted canonical choice', () => {
+    const { rerender } = renderNotice({ offlineProgress: { ...summary, bitRotLosses: 0 } })
+    expect(screen.queryByText(/Bit Rot:/)).toBeNull()
+    rerender(<ThemeProvider mode="dark"><OfflineProgressNotice requiredChoice offlineProgress={{ ...summary, bitRotLosses: 3 }} dismissOfflineProgress={() => {}} /></ThemeProvider>)
+    expect(screen.queryByText(/Bit Rot:/)).toBeNull()
+  })
+})

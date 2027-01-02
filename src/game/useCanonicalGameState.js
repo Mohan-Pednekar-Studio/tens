@@ -15,8 +15,23 @@ export const decodeOnlineGame = payload => {
 // The ordinary React hook keeps its existing local setter in non-authoritative
 // builds. In canonical mode there is no local game setter: only a pure reducer
 // over the exact acknowledged snapshot can be proposed to the session.
-export const useCanonicalGameState = ({ initialState, session, view }) => {
-  const [localState, setLocalState] = useState(initialState)
+export const useCanonicalGameState = ({ initialState, initialOfflineProgress = null, session, view }) => {
+  // The notice is transient UI state, paired with local progress so replay and its receipt
+  // commit together even when React batches or replays pure reducers.
+  const [local, setLocal] = useState(() => ({ state: initialState, offlineProgress: initialOfflineProgress }))
+  const setLocalState = useCallback(reducer => setLocal(previous => {
+    const state = typeof reducer === 'function' ? reducer(previous.state) : reducer
+    return state === previous.state ? previous : { ...previous, state }
+  }), [])
+  const setOfflineProgress = useCallback(reducer => setLocal(previous => {
+    const offlineProgress = typeof reducer === 'function' ? reducer(previous.offlineProgress) : reducer
+    return offlineProgress === previous.offlineProgress ? previous : { ...previous, offlineProgress }
+  }), [])
+  const dispatchLocalReplay = useCallback(reducer => {
+    if (currentSession.current) return false
+    setLocal(previous => reducer(previous))
+    return true
+  }, [])
   const advance = useRef(null)
   const queued = useRef([])
   const scheduled = useRef(false)
@@ -132,7 +147,7 @@ export const useCanonicalGameState = ({ initialState, session, view }) => {
       })
     }
     return true
-  }, [flush])
+  }, [flush, setLocalState])
   const dispatch = useCallback(reducer => enqueue(reducer), [enqueue])
   const tick = useCallback(reducer => {
     const online = currentSession.current
@@ -172,5 +187,5 @@ export const useCanonicalGameState = ({ initialState, session, view }) => {
     } finally { applying.current = false }
   }, [clearQueue])
   const setCanonicalBuyUnitMode = useCallback((enabled, reducer) => enqueue(reducer, Boolean(enabled)), [enqueue])
-  return { state: session ? canonicalState : localState, dispatch, tick, setCanonicalBuyUnitMode, resetConfirmed }
+  return { state: session ? canonicalState : local.state, offlineProgress: local.offlineProgress, setOfflineProgress, dispatchLocalReplay, dispatch, tick, setCanonicalBuyUnitMode, resetConfirmed }
 }

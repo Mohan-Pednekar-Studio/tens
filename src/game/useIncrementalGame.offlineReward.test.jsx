@@ -1,9 +1,11 @@
+import { StrictMode } from 'react'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyOfflineProgress, createInitialGameState, enterChallenge, getActiveChallenge, getOfflineProgressPlan, getOfflineRewardBonusSeconds } from './engine'
-import { TICK_RATE_MS } from './layers'
+import { applyOfflineProgress, applyOfflineRewardBonus, createInitialGameState, enterChallenge, getActiveChallenge, getOfflineProgressPlan, getOfflineRewardBonusSeconds } from './engine'
+import { BIT_ROT_GRACE_SECONDS, MONEY_ID, TIER_DEFINITIONS, TICK_RATE_MS } from './layers'
 import { saveGameState } from './storage'
 import { useIncrementalGame } from './useIncrementalGame'
+import { useCanonicalGameState } from './useCanonicalGameState'
 import { setWebAdPlaying } from 'services/monetization/webAdPause'
 
 const AWAY_SECONDS = 2 * 3600
@@ -275,4 +277,84 @@ describe('useIncrementalGame background gap inside a challenge (#1044)', () => {
     expect(after.challenges.activeSeconds - before.challenges.activeSeconds).toBeLessThan(plan.effectiveSeconds + 1)
     unmount()
   })
+})
+
+const seedRottingRun = () => {
+  const fresh = createInitialGameState()
+  const entered = enterChallenge('F9')({
+    ...fresh,
+    purge: { ...fresh.purge, count: 1000 },
+    autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, 1])),
+    tierTickspeedAutobuyer: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, true])),
+  })
+  return {
+    ...entered,
+    resources: { ...entered.resources, [MONEY_ID]: 5 },
+    autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, null])),
+    challenges: { ...entered.challenges, bitRotLosses: 7,
+      run: { ...entered.challenges.run, cycleSeconds: BIT_ROT_GRACE_SECONDS + 200 } },
+  }
+}
+
+describe('Bit Rot Sleep receipts', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.useFakeTimers()
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+  })
+  afterEach(() => { vi.useRealTimers(); localStorage.clear() })
+
+  const saveRun = seconds => {
+    saveGameState(seedRottingRun())
+    localStorage.setItem('tens_last_save_timestamp', String(Date.now() - seconds * 1000))
+  }
+
+  it('commits short background losses and one receipt even under StrictMode', () => {
+    saveRun(0)
+    const { result, rerender, unmount } = renderHook(() => useIncrementalGame(), { wrapper: StrictMode })
+    const before = result.current.state
+    expect(before.challenges.active).toBe('F9')
+    vi.setSystemTime(Date.now() + 3000)
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    const after = result.current.state
+    const receipt = result.current.offlineProgress
+    const delta = after.challenges.bitRotLosses - before.challenges.bitRotLosses
+    expect(delta).toBeGreaterThan(0)
+    expect(receipt.bitRotLosses).toBe(delta)
+    rerender()
+    expect(result.current.offlineProgress).toBe(receipt)
+    expect(result.current.state.challenges.bitRotLosses).toBe(after.challenges.bitRotLosses)
+    act(() => result.current.dismissOfflineProgress())
+    expect(result.current.offlineProgress).toBeNull()
+    unmount()
+  })
+
+  it('adds only the losses from the actual bonus replay, never historical losses or a second claim', () => {
+    saveRun(1200)
+    const { result, unmount } = renderHook(() => useIncrementalGame())
+    const summary = result.current.offlineProgress
+    const before = result.current.state
+    expect(summary.bitRotLosses).toBe(before.challenges.bitRotLosses - 7)
+    const expected = applyOfflineRewardBonus(summary.elapsedRealSeconds, Number.MAX_SAFE_INTEGER, summary.capSeconds, summary.effectiveSeconds)(before)
+    act(() => { expect(result.current.claimOfflineAdReward(summary)).toBe(true) })
+    const after = result.current.state
+    expect(after.challenges.bitRotLosses).toBe(expected.challenges.bitRotLosses)
+    expect(result.current.offlineProgress.bitRotLosses).toBe(after.challenges.bitRotLosses - 7)
+    expect(result.current.offlineProgress.rewardClaimed).toBe(true)
+    act(() => { expect(result.current.claimOfflineAdReward(summary)).toBe(false) })
+    expect(result.current.state.challenges.bitRotLosses).toBe(after.challenges.bitRotLosses)
+    unmount()
+  })
+})
+
+it('never uses a local Sleep replay transaction for an authoritative game', () => {
+  const initialState = createInitialGameState()
+  const session = {}
+  const { result, unmount } = renderHook(() => useCanonicalGameState({ initialState, session, view: { status: 'offline' } }))
+  const replay = vi.fn(previous => previous)
+  act(() => { expect(result.current.dispatchLocalReplay(replay)).toBe(false) })
+  expect(replay).not.toHaveBeenCalled()
+  expect(result.current.state).toBe(initialState)
+  expect(result.current.offlineProgress).toBeNull()
+  unmount()
 })
