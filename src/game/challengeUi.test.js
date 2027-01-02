@@ -1,6 +1,6 @@
 import fc from 'fast-check'
-import { createInitialGameState } from './engine.js'
-import { CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, PURGE_THRESHOLD } from './layers'
+import { applyAutobuyerMilestones, createInitialGameState, enterChallenge, tickGame } from './engine.js'
+import { CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, MONEY_ID, PURGE_THRESHOLD } from './layers'
 import {
   formatChallengeGoal,
   formatChallengeTime,
@@ -143,5 +143,35 @@ describe('getChallengeReadouts', () => {
     const pastGrace = getChallengeReadouts(activeState(defFor('bitRot'), { run: { cycleSeconds: 121, bitRotAttemptLosses: 0 } }))
     expect(pastGrace).toHaveLength(1)
     expect(pastGrace[0]).toMatch(/0 cycles lost this attempt$/)
+  })
+
+  test('bitRot: milestone entry stays available and two actual losses suggest Foundry growth', () => {
+    const initial = createInitialGameState()
+    const start = enterChallenge('F9')(applyAutobuyerMilestones({
+      ...initial, intro: { ...initial.intro, mainGameUnlocked: true },
+      purge: { ...initial.purge, count: 45 },
+    }))
+    expect(getChallengeUnlockCondition(CHALLENGE_BY_ID.F9)).toBe('Unlocks at Purge 45')
+    expect(start.challenges.active).toBe('F9')
+    expect(getChallengeReadouts(start)).not.toContain('Try growing your Foundry.')
+    const once = tickGame(120)(start)
+    expect(once.challenges.run.bitRotAttemptLosses).toBe(1)
+    expect(getChallengeReadouts(once)).not.toContain('Try growing your Foundry.')
+    const twice = tickGame(120)(once)
+    expect(twice.challenges.run.bitRotAttemptLosses).toBe(2)
+    expect(getChallengeReadouts(twice)).toContain('Try growing your Foundry.')
+    expect(getChallengeReadouts(twice)[0]).toMatch(/2 cycles lost this attempt$/)
+    expect(getChallengeReadouts({ ...twice, intro: { ...twice.intro, unlockedDiskSteps: 2 } })).not.toContain('Try growing your Foundry.')
+    expect(getChallengeReadouts({ ...twice, resources: { ...twice.resources, [MONEY_ID]: PURGE_THRESHOLD } })).not.toContain('Try growing your Foundry.')
+  })
+
+  test('bitRot: a fresh attempt does not use lifetime losses; legacy records remain labelled', () => {
+    const hint = 'Try growing your Foundry.'
+    const legacy = activeState(defFor('bitRot'), { bitRotLosses: 8 })
+    expect(getChallengeReadouts(legacy)).toContain(hint)
+    expect(getChallengeReadouts(legacy)[0]).toMatch(/8 lifetime cycles lost$/)
+    const fresh = activeState(defFor('bitRot'), { bitRotLosses: 8, run: { bitRotAttemptLosses: 0 } })
+    expect(getChallengeReadouts(fresh)).not.toContain(hint)
+    expect(getChallengeReadouts(activeState(defFor('hardRefresh'), { bitRotLosses: 8, run: { bitRotAttemptLosses: 2 } }))).not.toContain(hint)
   })
 })
