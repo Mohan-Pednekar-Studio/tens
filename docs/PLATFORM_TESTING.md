@@ -60,6 +60,10 @@ alternate icons, haptics, tab accessory APIs and FoundationModels on Catalyst; u
 device-only features must fail closed and retain accessible navigation. Configure a separate
 Mac App Store/TestFlight signing profile and app sandbox only after an unsigned native build
 and visible gameplay proof. Do not embed the Watch or inherit phone-only signing flags.
+The dormant [Catalyst compile probe](MAC_CATALYST_PROBE.md) has a separately invocable
+`scripts/validate-maccatalyst-probe.sh` helper for an already-admitted, disposable
+Xcode 27 compile-only checkout. It never changes the ordinary iPhone archive or
+asserts a playable or signed Mac build.
 
 ## Native visionOS practice pilot
 
