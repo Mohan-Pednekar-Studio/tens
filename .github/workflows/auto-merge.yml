@@ -1,6 +1,6 @@
 name: Auto-merge
-# Protected default-branch only. Dry run: mints the scoped App token and reports eligible PRs, merges nothing.
-# No PAT or persistent auto-merge; execute stays false until a dry run has proven the App's scope.
+# Protected default-branch only. Merges eligible PRs at their exact head with the scoped App token.
+# No PAT or persistent auto-merge; the shared policy decides eligibility.
 on:
   workflow_run:
     workflows: [CI, PR ready]
@@ -15,7 +15,7 @@ jobs:
     uses: mohanpednekar/.github/.github/workflows/auto-merge-oidc.yml@ac3a9b3c6797d56f1ce1f088cc660e6b3f3729fd
     with:
       app-enabled: true
-      execute: false
+      execute: true
       app-client-id: Iv23liagrw8E2ndGncsX
       authors: mohanpednekar
       merge-method: merge
