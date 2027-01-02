@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "period": "2027-01-02T06:41:29.000Z",
-  "targetSha": "ad0ecae8a2b80680c726e5948ad9a625339fcdb8",
+  "period": "2027-01-02T08:12:50.000Z",
+  "targetSha": "e3e1474ffb7d496fd1a60a522a10d66685490b0d",
   "uploaded": {
     "sha": "ad0ecae8a2b80680c726e5948ad9a625339fcdb8",
     "version": "27.1.2",
