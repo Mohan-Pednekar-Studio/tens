@@ -677,6 +677,21 @@ const mergeState = rawSaved => {
     earnedAchievements.nap = true
   }
 
+  const savedChallenge = saved.challenges ?? {}
+  const savedChallengeRun = savedChallenge.run ?? {}
+  const safeChallengeSeconds = value => Number.isFinite(value) && value >= 0 ? value : 0
+  const safeBitRotCount = value => Number.isSafeInteger(value) && value >= 0 ? value : 0
+  const challengeRun = { ...fresh.challenges.run, ...savedChallengeRun }
+  if (savedChallenge.active === 'F9') {
+    challengeRun.cycleSeconds = Math.min(safeChallengeSeconds(savedChallengeRun.cycleSeconds), safeChallengeSeconds(savedChallenge.activeSeconds))
+    if (!Number.isSafeInteger(savedChallengeRun.bitRotAttemptLosses) || savedChallengeRun.bitRotAttemptLosses < 0
+      || savedChallengeRun.bitRotAttemptLosses > safeBitRotCount(savedChallenge.bitRotLosses)) {
+      delete challengeRun.bitRotAttemptLosses // Legacy active saves cannot prove this attempt's loss count.
+    }
+  } else {
+    delete challengeRun.bitRotAttemptLosses
+  }
+
   const merged = autoCompleteChallenges(applyAutobuyerMilestones(normalizePoolMemoryCapacity(applyFlopsAutobuyerMilestones({
     ...fresh,
     ...savedClean,
@@ -748,7 +763,9 @@ const mergeState = rawSaved => {
       ...fresh.challenges,
       ...(saved.challenges ?? {}),
       completed: { ...(saved.challenges?.completed ?? {}) },
-      run: { ...fresh.challenges.run, ...(saved.challenges?.run ?? {}) },
+      ...(savedChallenge.active === 'F9' ? { activeSeconds: safeChallengeSeconds(savedChallenge.activeSeconds) } : {}),
+      bitRotLosses: safeBitRotCount(savedChallenge.bitRotLosses),
+      run: challengeRun,
       bestSeconds: { ...(saved.challenges?.bestSeconds ?? {}) },
       pausedFactory: normalizePausedFactory(saved.challenges?.pausedFactory, saved.challenges?.active, { achievements: { earned: earnedAchievements } }),
     },

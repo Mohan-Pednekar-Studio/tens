@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   buyTickspeedMultiplier, buyTierQuantity, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getChallengeProductionMultiplier, getScaleUpStepMultiplier, overclockGame, getChallengeTier, isTierTickspeedBlockedByChallenge, createInitialGameState, enterChallenge, getBitRotCorruption, getEffectiveTierCount,
   getEffectiveTierTickSpeedSeconds, getTickspeedMultiplierCost, getTickspeedMultiplierSpend, getTierCost, getTierTickspeedRequirement, getTierTickspeedSpend, getTierScaleUpMultiplier,
-  applyOfflineProgress, detectAchievements, isTierUnlocked, scaleUpGame, tickDiskLevelOneCachePull, tickDiskPull, tickGame,
+  applyOfflineProgress, detectAchievements, exitChallenge, restartPurge, purgeGame, isTierUnlocked, scaleUpGame, AUTOBUYER_UNIT_BATCH, tickDiskLevelOneCachePull, tickDiskPull, tickGame,
 } from './engine'
-import { ADDRESS_SPACE_TIER_COUNT, HALF_DUPLEX_PRODUCTION_MULTIPLIER, BIT_ROT_DISK_RELIEF, BIT_ROT_GRACE_SECONDS, DISK_LADDER_BASE_SIZE_BITS, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, MONEY_ID, TIER_DEFINITIONS, PREMIUM_TIER_COST_MULTIPLIER, WRITE_LOCK_HALT_SECONDS } from './layers'
+import { ADDRESS_SPACE_TIER_COUNT, HALF_DUPLEX_PRODUCTION_MULTIPLIER, BIT_ROT_DISK_RELIEF, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, DISK_LADDER_BASE_SIZE_BITS, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, MONEY_ID, TIER_DEFINITIONS, PREMIUM_TIER_COST_MULTIPLIER, WRITE_LOCK_HALT_SECONDS } from './layers'
 
 const T = index => TIER_DEFINITIONS[index].id
 
@@ -139,7 +139,7 @@ describe('tier autobuyer challenges', () => {
     const after = tickGame(1)({ ...rotting, resources: { ...rotting.resources, [MONEY_ID]: 5 } })
     expect(after.challenges.active).toBe('F9')
     expect(after.challenges.bitRotLosses).toBe(1)
-    expect(after.challenges.run.cycleSeconds).toBe(0)
+    expect(after.challenges.run.cycleSeconds).toBe(1) // Already lost at the tick start: the second belongs to the new cycle.
     expect(after.challenges.activeSeconds).toBeGreaterThan(1000)
     expect(getBitRotCorruption(after)).toBe(0)
     const safe = tickGame(1)({ ...rotting, resources: { ...rotting.resources, [MONEY_ID]: 1e12 } })
@@ -150,11 +150,13 @@ describe('tier autobuyer challenges', () => {
   })
 
   it('F9 Bit Rot: a Scale Up restarts the grace period (Bits fall back to the start amount)', () => {
-    const rotting = withRun(runOf('F9', state => ({ purchaseLevels: { ...state.purchaseLevels, [T(0)]: 4 }, scaleUpTargetTierIndex: 0 })), { cycleSeconds: BIT_ROT_GRACE_SECONDS + 200 })
+    const rotting = withRun(runOf('F9', state => ({ resources: { ...state.resources, [MONEY_ID]: 1e12 }, purchaseLevels: { ...state.purchaseLevels, [T(0)]: 4 }, scaleUpTargetTierIndex: 0 })), { cycleSeconds: BIT_ROT_GRACE_SECONDS + 200 })
     const after = scaleUpGame(rotting)
     expect(after).not.toBe(rotting)
     expect(after.challenges.run.cycleSeconds).toBe(0)
     expect(after.challenges.active).toBe('F9')
+    expect(after.scaleUpCount).toBe(1)
+    expect(after.challenges.bitRotLosses).toBe(0)
     expect(scaleUpGame(withRun(runOf('F1', state => ({ purchaseLevels: { ...state.purchaseLevels, [T(0)]: 4 }, scaleUpTargetTierIndex: 0 })), { cycleSeconds: 999 })).challenges.run.cycleSeconds).toBe(999)
   })
 
@@ -174,6 +176,143 @@ describe('tier autobuyer challenges', () => {
     const long = tickGame(600)(start)
     expect(long.challenges.bitRotLosses).toBe(stepped.challenges.bitRotLosses)
     expect(long.challenges.activeSeconds).toBeCloseTo(stepped.challenges.activeSeconds)
+    expect(long.challenges.run).toEqual(stepped.challenges.run)
+    expect(long.purge.cycleSeconds).toBe(stepped.purge.cycleSeconds)
+    expect(long.resources).toEqual(stepped.resources)
+    expect(long.owned).toEqual(stepped.owned)
+  })
+
+  it('F9 grace expires exactly at 120s, with no render-cadence loss delay', () => {
+    const start = runOf('F9', state => ({ resources: { ...state.resources, [MONEY_ID]: 1 } }))
+    expect(getBitRotCorruption(withRun(start, { cycleSeconds: 0 }))).toBe(0)
+    expect(getBitRotCorruption(withRun(start, { cycleSeconds: 119.999 }))).toBe(0)
+    expect(getBitRotCorruption(withRun(start, { cycleSeconds: 120 }))).toBe(BIT_ROT_BASE_CORRUPTION)
+    expect(getBitRotCorruption(withRun(start, { cycleSeconds: 120.001 }))).toBeGreaterThan(BIT_ROT_BASE_CORRUPTION)
+    const near = withRun(withChallenge(start, { activeSeconds: 119.5 }), { cycleSeconds: 119.5 })
+    let live = near
+    for (let i = 0; i < 10; i++) live = tickGame(0.1)(live)
+    const offline = tickGame(1)(near)
+    expect(live.challenges.bitRotLosses).toBe(1)
+    expect(offline.challenges.bitRotLosses).toBe(1)
+    expect(live.challenges.activeSeconds).toBeCloseTo(120.5)
+    expect(offline.challenges.activeSeconds).toBeCloseTo(120.5)
+    expect(live.challenges.run.cycleSeconds).toBeCloseTo(0.5)
+    expect(offline.challenges.run.cycleSeconds).toBeCloseTo(0.5)
+    expect(live.purge.cycleSeconds).toBeCloseTo(offline.purge.cycleSeconds)
+  })
+
+  it('F9 records the loss before eligible Auto Scale Up can wipe its clock', () => {
+    const start = withRun(withChallenge(runOf('F9', state => ({
+      autoScaleUp: true, autoScaleUpEnabled: true,
+      automationAttemptBudgets: { ...state.automationAttemptBudgets, scaleUp: 100 },
+      purchaseLevels: { ...state.purchaseLevels, [T(0)]: 4 },
+      resources: { ...state.resources, [MONEY_ID]: 5 },
+    })), { activeSeconds: BIT_ROT_GRACE_SECONDS - 1 }), { cycleSeconds: BIT_ROT_GRACE_SECONDS - 1 })
+    const lost = tickGame(1)(start)
+    expect(lost.challenges.bitRotLosses).toBe(1)
+    expect(lost.challenges.run.bitRotAttemptLosses).toBe(1)
+    expect(lost.scaleUpCount).toBe(0)
+    expect(lost.challenges.run.cycleSeconds).toBe(0)
+    expect(lost.challenges.activeSeconds).toBe(BIT_ROT_GRACE_SECONDS)
+    expect(lost.purge.cycleSeconds).toBe(0)
+    expect(lost.challenges.pausedFactory).toEqual(start.challenges.pausedFactory)
+    const safe = tickGame(1)({ ...start, resources: { ...start.resources, [MONEY_ID]: 1e12 } })
+    expect(safe.scaleUpCount).toBe(1)
+    expect(safe.challenges.run.cycleSeconds).toBe(0)
+    expect(safe.challenges.bitRotLosses).toBe(0)
+  })
+
+  it('F9 does not let a manual spend-down or an autobuyer spend disappear into a production tick', () => {
+    const start = withRun(withChallenge(runOf('F9', state => ({
+      resources: { ...state.resources, [MONEY_ID]: 1900 },
+      owned: { ...state.owned, [T(0)]: 200 },
+      tierProductionAccumulators: { ...state.tierProductionAccumulators, [T(0)]: 0.99 },
+    })), { activeSeconds: BIT_ROT_GRACE_SECONDS + 1 }), { cycleSeconds: BIT_ROT_GRACE_SECONDS + 1 })
+    const spent = buyTierQuantity(T(0), 1)(start)
+    expect(spent.resources[MONEY_ID]).toBeLessThan(getBitRotCorruption(spent))
+    expect(tickGame(0.1)(spent).challenges.bitRotLosses).toBe(1)
+    const automatic = { ...start, autobuyers: { ...start.autobuyers, [T(0)]: 1 },
+      autobuyerAttemptBudgets: { ...start.autobuyerAttemptBudgets, [T(0)]: 1 } }
+    expect(tickGame(1, AUTOBUYER_UNIT_BATCH)(automatic).challenges.bitRotLosses).toBe(1)
+  })
+
+  it('F9 an already-lost manual or persisted reserve resets before time is consumed', () => {
+    const start = withRun(withChallenge(runOf('F9', state => ({
+      resources: { ...state.resources, [MONEY_ID]: 1 },
+    })), { activeSeconds: 300 }), { cycleSeconds: 300 })
+    const offline = tickGame(1)(start)
+    let live = start
+    for (let i = 0; i < 10; i++) live = tickGame(0.1)(live)
+    expect(offline.challenges.bitRotLosses).toBe(1)
+    expect(live.challenges.bitRotLosses).toBe(1)
+    expect(offline.challenges.run.cycleSeconds).toBe(1)
+    expect(live.challenges.run.cycleSeconds).toBeCloseTo(1)
+    expect(offline.challenges.activeSeconds).toBe(301)
+    expect(live.challenges.activeSeconds).toBeCloseTo(301)
+    expect(offline.purge.cycleSeconds).toBe(1)
+    expect(live.purge.cycleSeconds).toBeCloseTo(1)
+    expect(offline.challenges.pausedFactory).toEqual(start.challenges.pausedFactory)
+    expect(live.challenges.pausedFactory).toEqual(start.challenges.pausedFactory)
+  })
+
+  it('F9 identical static reserve crosses exponentially at the same time in live/offline segments', () => {
+    const start = withRun(withChallenge(runOf('F9', state => ({
+      resources: { ...state.resources, [MONEY_ID]: 1006 },
+    })), { activeSeconds: 120 }), { cycleSeconds: 120 })
+    let live = start
+    for (let i = 0; i < 10; i++) live = tickGame(0.1)(live)
+    const offline = tickGame(1)(start)
+    const cycleAtEnd = 1 - 30 * Math.log2(1006 / 1000)
+    expect(live.challenges.bitRotLosses).toBe(1)
+    expect(offline.challenges.bitRotLosses).toBe(1)
+    expect(live.challenges.run.cycleSeconds).toBeCloseTo(cycleAtEnd, 6)
+    expect(offline.challenges.run.cycleSeconds).toBeCloseTo(cycleAtEnd, 6)
+    expect(live.challenges.run.cycleSeconds).toBeCloseTo(offline.challenges.run.cycleSeconds, 8)
+    expect(live.purge.cycleSeconds).toBeCloseTo(offline.purge.cycleSeconds, 8)
+  })
+
+  it('F9 rejects an elapsed interval too large for representable one-second subtraction', () => {
+    const start = runOf('F9')
+    const after = tickGame(2 ** 54)(start)
+    expect(after.challenges.activeSeconds).toBe(start.challenges.activeSeconds)
+    expect(after.challenges.bitRotLosses).toBe(start.challenges.bitRotLosses)
+  })
+
+  it('F9 direct long tick cannot truncate after 20,000 seconds, and only the new cycle clock remains', () => {
+    const start = withRun(runOf('F9'), { cycleSeconds: BIT_ROT_GRACE_SECONDS - 1 })
+    const long = tickGame(20001)(start)
+    expect(long.challenges.activeSeconds).toBe(20001)
+    expect(long.challenges.bitRotLosses).toBeGreaterThan(1)
+    expect(long.purge.cycleSeconds).toBe(long.challenges.run.cycleSeconds)
+    expect(long.challenges.run.bitRotAttemptLosses).toBe(long.challenges.bitRotLosses)
+    expect(long.challenges.pausedFactory).toEqual(start.challenges.pausedFactory)
+  }, 30000)
+
+  it('F9 lifetime losses and paused play survive exit/re-entry, manual restart and genuine completion', () => {
+    const start = withRun(withChallenge(runOf('F9', state => ({
+      intro: { ...state.intro, mainGameUnlocked: true },
+      resources: { ...state.resources, [MONEY_ID]: 5 },
+    })), { activeSeconds: BIT_ROT_GRACE_SECONDS + 10 }), { cycleSeconds: BIT_ROT_GRACE_SECONDS + 10 })
+    const loss = tickGame(1)(start)
+    expect(loss.challenges.run.bitRotAttemptLosses).toBe(1)
+    expect(loss.challenges.bitRotLosses).toBe(1)
+    expect(loss.achievements.earned.blueScreen).toBeTruthy()
+    const restarted = restartPurge(loss)
+    expect(restarted.challenges.activeSeconds).toBe(0)
+    expect(restarted.challenges.run.bitRotAttemptLosses).toBe(0)
+    expect(restarted.challenges.bitRotLosses).toBe(1)
+    const exited = exitChallenge(loss)
+    expect(exited.resources).toEqual(start.challenges.pausedFactory.factory.resources)
+    expect(exited.challenges.bitRotLosses).toBe(1)
+    const entered = enterChallenge('F9')(exited)
+    expect(entered.challenges.run.bitRotAttemptLosses).toBe(0)
+    expect(entered.challenges.bitRotLosses).toBe(1)
+    const won = purgeGame({ ...loss, resources: { ...loss.resources, [MONEY_ID]: 8e100 } })
+    expect(won.challenges.active).toBeNull()
+    expect(won.challenges.completed.F9).toBe(true)
+    expect(won.challenges.bestSeconds.F9).toBe(loss.challenges.activeSeconds)
+    expect(won.resources).toEqual(start.challenges.pausedFactory.factory.resources)
+    expect(won.challenges.bitRotLosses).toBe(1)
   })
 
   it('F10 Flat Rate removes the per-level multiplier on Quettabytes only', () => {
@@ -412,7 +551,7 @@ describe('lever behaviour through the engine', () => {
   })
 
   it('F9: Overclock also restarts the Bit Rot grace period', () => {
-    const rotting = withRun(runOf('F9', state => ({ purchaseLevels: { ...state.purchaseLevels, [T(9)]: 6 } })), { cycleSeconds: BIT_ROT_GRACE_SECONDS + 200 })
+    const rotting = withRun(runOf('F9', state => ({ resources: { ...state.resources, [MONEY_ID]: 1e12 }, purchaseLevels: { ...state.purchaseLevels, [T(9)]: 6 } })), { cycleSeconds: BIT_ROT_GRACE_SECONDS + 200 })
     const after = overclockGame(rotting)
     expect(after).not.toBe(rotting)
     expect(after.challenges.run.cycleSeconds).toBe(0)
