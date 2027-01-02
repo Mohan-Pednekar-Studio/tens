@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Bit Rot suggests growing the Foundry after repeated cycle losses while the Foundry is still small, without changing when the challenge unlocks.
 
 ### Deprecated
 

@@ -1,5 +1,5 @@
 import { BIT_ROT_GRACE_SECONDS, BITS_PER_BYTE, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from './layers.js'
-import { formatCurrency, getActiveChallenge, getBitRotCorruption, getChallengeUnlockPurges, getOverclockLevel, isChallengeCompleted, isChallengeUnlocked, isTierUnlocked } from './engine.js'
+import { formatCurrency, getActiveChallenge, getBitRotCorruption, getChallengeUnlockPurges, getOverclockLevel, getUnlockedDiskSteps, isChallengeCompleted, isChallengeUnlocked, isTierUnlocked } from './engine.js'
 
 // Player-facing helpers for challenge mode (epic #1037); pure, shared by Firmware and the Factory banner.
 export const getAvailableFactoryChallengeIds = state => state?.intro?.mainGameUnlocked
@@ -66,14 +66,24 @@ export const getChallengeReadouts = state => {
     }
     case 'bitRot': {
       const losses = run.bitRotAttemptLosses
-      const lossLabel = Number.isSafeInteger(losses) && losses >= 0
+      const hasAttemptLosses = Number.isSafeInteger(losses) && losses >= 0
+      const lifetimeLosses = state.challenges.bitRotLosses ?? 0
+      const lossLabel = hasAttemptLosses
         ? losses + (losses === 1 ? ' cycle' : ' cycles') + ' lost this attempt'
-        : (state.challenges.bitRotLosses ?? 0) + ' lifetime cycles lost'
+        : lifetimeLosses + ' lifetime cycles lost'
       const corruption = formatCurrency(getBitRotCorruption(state))
-      const balance = formatCurrency(state.resources[MONEY_ID] ?? 0)
+      const balanceBits = state.resources[MONEY_ID] ?? 0
+      const balance = formatCurrency(balanceBits)
       const grace = Math.max(0, BIT_ROT_GRACE_SECONDS - Math.max(0, Number.isFinite(run.cycleSeconds) ? run.cycleSeconds : 0))
+      // New attempts use their own loss count, not the player's lifetime record.
+      // Legacy active saves can use recorded lifetime losses without calling them
+      // current-attempt losses. Guidance only; never gate entry on the Foundry.
+      const recordedLosses = hasAttemptLosses ? losses : lifetimeLosses
+      const suggestFoundry = Number.isSafeInteger(recordedLosses) && recordedLosses >= 2
+        && getUnlockedDiskSteps(state.intro) === 1 && balanceBits < challenge.goal
       return ['Corruption ' + corruption + ' vs balance ' + balance + ' · ' + lossLabel,
-        ...(grace > 0 ? ['Grace period: ' + formatChallengeTime(Math.ceil(grace)) + ' left'] : [])]
+        ...(grace > 0 ? ['Grace period: ' + formatChallengeTime(Math.ceil(grace)) + ' left'] : []),
+        ...(suggestFoundry ? ['Try growing your Foundry.'] : [])]
     }
     default:
       return []
