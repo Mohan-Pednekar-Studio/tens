@@ -1,4 +1,4 @@
-import { BITS_PER_BYTE, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from './layers.js'
+import { BIT_ROT_GRACE_SECONDS, BITS_PER_BYTE, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from './layers.js'
 import { formatCurrency, getActiveChallenge, getBitRotCorruption, getChallengeUnlockPurges, getOverclockLevel, isChallengeCompleted, isChallengeUnlocked, isTierUnlocked } from './engine.js'
 
 // Player-facing helpers for challenge mode (epic #1037); pure, shared by Firmware and the Factory banner.
@@ -64,8 +64,17 @@ export const getChallengeReadouts = state => {
       const on = Math.floor(elapsed / DUTY_CYCLE_WINDOW_SECONDS) % 2 === 0
       return [`Tickspeed bonus ${on ? 'ON' : 'OFF'} for ${formatChallengeTime(Math.ceil(secondsToNext(elapsed, DUTY_CYCLE_WINDOW_SECONDS)))}`]
     }
-    case 'bitRot':
-      return [`Corruption ${formatCurrency(getBitRotCorruption(state))} vs ${formatCurrency(state.resources[MONEY_ID] ?? 0)} · ${state.challenges.bitRotLosses ?? 0} cycles lost`]
+    case 'bitRot': {
+      const losses = run.bitRotAttemptLosses
+      const lossLabel = Number.isSafeInteger(losses) && losses >= 0
+        ? losses + (losses === 1 ? ' cycle' : ' cycles') + ' lost this attempt'
+        : (state.challenges.bitRotLosses ?? 0) + ' lifetime cycles lost'
+      const corruption = formatCurrency(getBitRotCorruption(state))
+      const balance = formatCurrency(state.resources[MONEY_ID] ?? 0)
+      const grace = Math.max(0, BIT_ROT_GRACE_SECONDS - Math.max(0, Number.isFinite(run.cycleSeconds) ? run.cycleSeconds : 0))
+      return ['Corruption ' + corruption + ' vs balance ' + balance + ' · ' + lossLabel,
+        ...(grace > 0 ? ['Grace period: ' + formatChallengeTime(Math.ceil(grace)) + ' left'] : [])]
+    }
     default:
       return []
   }

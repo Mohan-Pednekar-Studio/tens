@@ -13,6 +13,22 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+it('preserves valid F9 clocks and separate lifetime/attempt loss counts on reload', () => {
+  const fresh = createInitialGameState()
+  const state = { ...fresh, challenges: { ...fresh.challenges, active: 'F9', activeSeconds: 400, bitRotLosses: 8,
+    run: { ...fresh.challenges.run, cycleSeconds: 20, bitRotAttemptLosses: 2 } } }
+  saveGameState(state)
+  expect(loadGameState().challenges).toMatchObject({ active: 'F9', activeSeconds: 400, bitRotLosses: 8,
+    run: { cycleSeconds: 20, bitRotAttemptLosses: 2 } })
+  const { bitRotAttemptLosses: _legacy, ...legacy } = state.challenges.run
+  saveGameState({ ...state, challenges: { ...state.challenges, run: legacy } })
+  expect(loadGameState().challenges.run.bitRotAttemptLosses).toBeUndefined()
+  saveGameState({ ...state, challenges: { ...state.challenges, activeSeconds: -1, bitRotLosses: '8',
+    run: { ...state.challenges.run, cycleSeconds: 900, bitRotAttemptLosses: 900 } } })
+  expect(loadGameState().challenges).toMatchObject({ activeSeconds: 0, bitRotLosses: 0, run: { cycleSeconds: 0 } })
+  expect(loadGameState().challenges.run.bitRotAttemptLosses).toBeUndefined()
+})
+
 it('migrates the old Boost setting without keeping the old default as an explicit Balanced choice', () => {
   const initial = createInitialGameState()
   const { computeDefaultBoostType: _notInLegacySave, ...intro } = initial.intro
