@@ -135,7 +135,13 @@ describe('getChallengeReadouts', () => {
   })
 
   test('bitRot: shows corruption vs balance and cycles lost', () => {
-    const [line] = getChallengeReadouts(activeState(defFor('bitRot'), { bitRotLosses: 2 }))
-    expect(line).toMatch(/^Corruption .+ vs .+ · 2 cycles lost$/)
+    const [legacy, grace] = getChallengeReadouts(activeState(defFor('bitRot'), { bitRotLosses: 2 }))
+    expect(legacy).toMatch(/^Corruption .+ vs balance .+ · 2 lifetime cycles lost$/)
+    expect(grace).toBe('Grace period: 2m 0s left')
+    const [current] = getChallengeReadouts(activeState(defFor('bitRot'), { bitRotLosses: 8, run: { bitRotAttemptLosses: 1 } }))
+    expect(current).toMatch(/1 cycle lost this attempt$/)
+    const pastGrace = getChallengeReadouts(activeState(defFor('bitRot'), { run: { cycleSeconds: 121, bitRotAttemptLosses: 0 } }))
+    expect(pastGrace).toHaveLength(1)
+    expect(pastGrace[0]).toMatch(/0 cycles lost this attempt$/)
   })
 })

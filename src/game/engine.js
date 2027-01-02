@@ -1445,23 +1445,32 @@ export const autoCompleteChallenges = state => {
   }
 }
 
-// Per-step effects after the ordinary tick: F8 Memory Leak (exact exponential decay, fractional loss carried in
-// run.leakRemainder) and F9 Bit Rot (corruption overtaking Bits restarts the cycle; the challenge stays active).
-const applyChallengeStepEffects = (elapsedSeconds, state) => {
-  let next = applyChallengeMemoryLeak(elapsedSeconds, state)
-  if (hasChallengeEffect(next, 'bitRot') && getBitRotCorruption(next) > clampNonNegative(next.resources[MONEY_ID])) {
-    const reset = resetFactoryCycle(next, false)
-    next = { ...reset, challenges: { ...reset.challenges, run: { ...createChallengeRun(), refreshes: 0 }, bitRotLosses: (reset.challenges.bitRotLosses ?? 0) + 1 } }
-  }
-  return next
+// F9 losses restart the Factory cycle, not the challenge attempt or the paused ordinary Factory.
+// Old active saves have only the lifetime count; do not present that as a current-attempt count.
+const hasBitRotLoss = state => hasChallengeEffect(state, 'bitRot')
+  && getBitRotCorruption(state) > clampNonNegative(state.resources[MONEY_ID])
+
+const restartLostBitRotCycle = state => {
+  const reset = resetFactoryCycle(state, false)
+  const losses = state.challenges.run?.bitRotAttemptLosses
+  const run = { ...createChallengeRun(), ...(Number.isSafeInteger(losses) && losses >= 0 ? { bitRotAttemptLosses: losses + 1 } : {}) }
+  return detectAchievements({ ...reset, challenges: { ...reset.challenges, run, bitRotLosses: Math.floor(clampNonNegative(state.challenges.bitRotLosses)) + 1 } })
 }
+
+const applyBitRotLoss = state => hasBitRotLoss(state) ? restartLostBitRotCycle(state) : state
+
+// F8 Memory Leak and F9's post-spend check share the ordinary step boundary.
+const applyChallengeStepEffects = (elapsedSeconds, state) => applyBitRotLoss(applyChallengeMemoryLeak(elapsedSeconds, state))
 
 // One tick inside an active challenge: split at challenge-time boundaries (so one long tick matches many short
 // ones), and at 1 s for Bit Rot, advancing the clock and applying the rule effects around each ordinary tick.
 const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAutobuyerPriority, observeFoundryBuffers) => {
   let current = state
   let remaining = elapsedSeconds
-  for (let guard = 0; remaining > 1e-12 && guard < 20000; guard++) {
+  // F9 has a deliberate one-second maximum step, so a valid long gap must not be truncated
+  // after 20,000 seconds. Other boundary-driven challenges keep their existing safety guard.
+  const bitRot = hasChallengeEffect(state, 'bitRot')
+  for (let guard = 0; Number.isFinite(remaining) && remaining > 1e-12 && (bitRot || guard < 20000); guard++) {
     const challenge = getActiveChallenge(current)
     if (!challenge && state.challenges.pausedFactory) return current
     if (!challenge) return tickGameCore(remaining, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority, observeFoundryBuffers)(current)
@@ -1480,12 +1489,23 @@ const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAu
     // are not applied early); the clock advances afterwards. The Write Lock halt counts down first.
     const halt = clampNonNegative(current.challenges.run?.haltSeconds)
     const counted = halt > 0 ? withChallengeRun(current, { haltSeconds: Math.max(0, halt - step) }) : current
-    const afterCore = (next => (getActiveChallenge(next) ? tickChallengeClock(step)(next) : next))(tickGameCore(step, autobuyerBatchSize, halt, zeroOwnedAutobuyerPriority, observeFoundryBuffers)(counted))
+    // F9 advances its clock before reset automations so a loss cannot be erased by a soft
+    // reset and a successful soft reset starts at exactly zero, not one elapsed segment.
+    const alreadyOvertaken = bitRot && hasBitRotLoss(current)
+    const clocked = bitRot ? tickChallengeClock(step)(counted) : counted
+    const core = tickGameCore(step, autobuyerBatchSize, halt, zeroOwnedAutobuyerPriority, observeFoundryBuffers, null, { alreadyOvertaken })(clocked)
+    const afterCore = bitRot || !getActiveChallenge(core) ? core : tickChallengeClock(step)(core)
     // A completion inside the tick (Auto Purge) recorded the segment's START time; the segment itself counts too.
     const completedInStep = !getActiveChallenge(afterCore) && afterCore.challenges.completed?.[challenge.id]
       ? { ...afterCore, challenges: { ...afterCore.challenges, bestSeconds: { ...afterCore.challenges.bestSeconds, [challenge.id]: Math.min(current.challenges.bestSeconds?.[challenge.id] ?? Infinity, t + step) } } }
       : afterCore
-    current = getActiveChallenge(completedInStep) ? applyChallengeStepEffects(step, completedInStep) : completedInStep
+    const next = getActiveChallenge(completedInStep) ? applyChallengeStepEffects(step, completedInStep) : completedInStep
+    // The failure reset wipes the Factory-cycle clock; credit only segments in the new
+    // cycle, never the entire outer long tick after multiple losses.
+    current = bitRot && getActiveChallenge(next)
+      ? detectAchievements((next.challenges.bitRotLosses ?? 0) !== (current.challenges.bitRotLosses ?? 0)
+        ? next : { ...next, purge: { ...next.purge, cycleSeconds: clampNonNegative(next.purge.cycleSeconds ?? 0) + step } })
+      : next
     if (hitsBoundary && getActiveChallenge(current)) current = boundary.apply(current, challenge.automation.key)
     remaining -= step
   }
@@ -1589,7 +1609,7 @@ const runGlobalIntervalAutomation = (state, elapsedSeconds, key, attempt) => {
 // Buy mode "Single" (see useIncrementalGame's buyUnitMode): passed as autobuyerBatchSize, each autobuyer attempt buys ONE unit
 // instead of finishing a whole level — same interval, so a block of PURCHASE_BLOCK units takes that many times longer.
 export const AUTOBUYER_UNIT_BATCH = 'unit'
-const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwnedAutobuyerPriority, observeFoundryBuffers, productionPause) => state => {
+const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwnedAutobuyerPriority, observeFoundryBuffers, productionPause, bitRotStep = {}) => state => {
   // The Byte Foundry intro runs first, every tick: passive production, then any in-progress disk
   // array build counts down (tickProvisionDisk — unconditional, bypasses nothing), then Storage's own
   // auto-fill (Memory -> each array's cache -> empty disks) gets first claim on the resulting
@@ -1714,6 +1734,9 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // threshold hasn't manually purged yet still gets disks pulled into fresh tier levels
   // automatically.
   // The first disk and a manual Purge hold Factory without stopping Foundry/Power/Flops.
+  // A persisted or manually spent-down F9 balance already below corruption must lose
+  // before production or any reset can rescue it. Shared Foundry time still runs.
+  if (bitRotStep.alreadyOvertaken) return restartLostBitRotCycle(tickStorage(stateAfterFlops))
   if (factoryPaused) return tickStorage(stateAfterFlops)
   if (isProductionFrozen(stateAfterFlops)) {
     if (!autoPurgeActive) return tickStorage(stateAfterFlops)
@@ -1725,7 +1748,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     // purgeGame's own reset zeroes the budget back out; no need to pass the incremented value
     // in, it would just be discarded.
     if (nextBudget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(stateAfterFlops)) {
-      const purged = purgeGame(stateAfterFlops, elapsedSeconds)
+      const purged = purgeGame(stateAfterFlops, hasChallengeEffect(stateAfterFlops, 'bitRot') ? 0 : elapsedSeconds)
       // Do not add this Challenge tick's storage pull to the just-resumed ordinary run.
       return getActiveChallenge(stateAfterFlops) && stateAfterFlops.challenges.pausedFactory ? purged : tickStorage(purged)
     }
@@ -1822,6 +1845,13 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     }
   }, stateAfterFlops)
 
+  // Unit autobuyers spend before production. Check the existing (segment-start)
+  // corruption against the post-spend balance, respecting any Foundry relief unlocked
+  // by this segment, before a production delivery can hide the failed reserve.
+  if (hasChallengeEffect(stateAfterAutobuyers, 'bitRot')) {
+    const atStart = withChallengeRun(stateAfterAutobuyers, { cycleSeconds: Math.max(0, stateAfterAutobuyers.challenges.run.cycleSeconds - elapsedSeconds) })
+    if (hasBitRotLoss(atStart)) return restartLostBitRotCycle(tickStorage(stateAfterAutobuyers))
+  }
   const newResources = { ...stateAfterAutobuyers.resources }
   const newOwned = { ...stateAfterAutobuyers.owned }
   let newlyProducedTierIds
@@ -1959,6 +1989,10 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     ? bumpAchievementCounter(producedState, 'overflowPurges', 1, 'max')
     : producedState
 
+  // F9 corruption advances at the segment boundary. Resolve a crossed reserve
+  // BEFORE any reset automation can clear its clock or erase the evidence.
+  if (hasBitRotLoss(tickState)) return restartLostBitRotCycle(tickStorage(tickState))
+
   // RESET PRIORITY: every reset automation runs BEFORE any spend, and bigger resets before smaller ones —
   // Purge (DeGoogol) > Overclock > Scale Up > Restage — so two automations never conflict in one tick: the bigger
   // reset wipes the state and the smaller reset / spends then re-validate against (and no-op on) the result.
@@ -1972,7 +2006,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
     const budget = tickState.autoPurgeAttemptBudget ?? 0
     if (budget >= 1 - TICK_ACCUMULATION_EPSILON && isAutoPurgeReady(tickState)) {
       const resumingFactory = getActiveChallenge(tickState) && tickState.challenges.pausedFactory
-      tickState = purgeGame(tickState, elapsedSeconds)
+      tickState = purgeGame(tickState, hasChallengeEffect(tickState, 'bitRot') ? 0 : elapsedSeconds)
       if (resumingFactory && !getActiveChallenge(tickState)) return tickState
     }
   }
@@ -2101,7 +2135,7 @@ export const tickGame = (elapsedSeconds, autobuyerBatchSize = 1, { zeroOwnedAuto
   const next = detectAchievements(isActivePlay ? trackPurgeWait(elapsedSeconds, state, stepped) : clearPurgeWait(stepped))
   // Auto-Purge's cycle clock only advances when the game step runs production or automation.
   // Achievement tracking can advance independently while the Factory is frozen.
-  if (productionPause === 'factory' || stepped === state || elapsedSeconds <= 0 || next.purge?.count !== state.purge?.count) return next
+  if (hasChallengeEffect(state, 'bitRot') || productionPause === 'factory' || stepped === state || elapsedSeconds <= 0 || next.purge?.count !== state.purge?.count) return next
   return { ...next, purge: { ...next.purge, cycleSeconds: clampNonNegative(next.purge.cycleSeconds ?? 0) + elapsedSeconds } }
 }
 
@@ -6182,9 +6216,10 @@ const purgeGameCore = state => {
 export const enterChallenge = id => state => {
   if (!isChallengeLive(id) || getActiveChallenge(state) || !isChallengeUnlocked(state, id)) return state
   const challenges = { ...createInitialGameState().challenges, ...state.challenges }
+  const run = { ...createChallengeRun(), ...(CHALLENGE_BY_ID[id].effect === 'bitRot' ? { bitRotAttemptLosses: 0 } : {}) }
   return detectAchievements({
     ...resetFactoryCycle(state, false),
-    challenges: { ...challenges, active: id, activeSeconds: 0, enteredCount: challenges.enteredCount + 1, run: createChallengeRun(), pausedFactory: capturePausedFactory(state, id) },
+    challenges: { ...challenges, active: id, activeSeconds: 0, enteredCount: challenges.enteredCount + 1, run, pausedFactory: capturePausedFactory(state, id) },
   })
 }
 
@@ -6204,7 +6239,7 @@ export const restartPurge = state => {
   if (!state.intro?.mainGameUnlocked || isProductionFrozen(state)) return state
   const reset = withResetTrend(state, clearPurgeWait(startFactoryLadder(resetFactoryCycle(state, false), state)), 'abandon')
   if (!getActiveChallenge(state)) return reset
-  return { ...reset, challenges: { ...state.challenges, activeSeconds: 0, run: createChallengeRun() } }
+  return { ...reset, challenges: { ...state.challenges, activeSeconds: 0, run: { ...createChallengeRun(), ...(hasChallengeEffect(state, 'bitRot') ? { bitRotAttemptLosses: 0 } : {}) } } }
 }
 
 // The Factory-cycle reset shared by Purge and challenge enter/exit/repeat completion. `awardPurge`
@@ -6554,6 +6589,7 @@ const withResetTrend = (before, after, reset) => after === before || isIsolatedF
   }
 
 const scaleUpAndRecord = (state, recordQuick) => {
+  if (hasBitRotLoss(state)) return restartLostBitRotCycle(state)
   const next = withResetTrend(state, restartBitRotGrace(state, withCacheWarm(state, scaleUpGameCore(state))), 'scaleUp')
   if (next === state) return state
   const used = recordMissionUse(next, 'scaleUp')
@@ -6573,6 +6609,7 @@ const recordQuickScaleUp = (before, after) => {
   return bumpAchievementCounter(marked, 'lastScaleUpPlaySeconds', now, 'set')
 }
 export const overclockGame = state => {
+  if (hasBitRotLoss(state)) return restartLostBitRotCycle(state)
   const core = overclockGameCore(state)
   if (core === state) return restartBitRotGrace(state, withCacheWarm(state, core))
   const next = { ...restartBitRotGrace(state, startFactoryLadder(core, state)),
