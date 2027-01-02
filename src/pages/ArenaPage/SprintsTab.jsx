@@ -1018,18 +1018,18 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
   const [openedSprints, setOpenedSprints] = useState(readOpenedSprints)
   // The Monthly Sprint is a 10 h run, so its tile Replay asks first.
   const [pendingReplay, setPendingReplay] = useState(null)
-  const replay = formatId => {
-    const period = getPeriodId(formatId, currentTime())
-    if (preparation.supportsWorker && !readPreparedSprint(period, formatId)) {
+  const replay = (formatId, expectedPeriod) => {
+    const at = currentTime()
+    const period = getPeriodId(formatId, at)
+    if (period !== expectedPeriod || (preparation.supportsWorker && !readPreparedSprint(period, formatId))) {
+      if (period !== expectedPeriod) setNow(at)
       if (sidePanelWide) {
         setOpenedSprints(markSprintOpened(formatId, period))
         panelItems.current[formatId]?.show()
       } else showDetails(DAILY_FORMATS.find(format => format.id === formatId))
       return
     }
-    const accepted = onlineTimeMs !== undefined
-      ? actions.dailyStart(formatId, { period: getPeriodId(formatId, currentTime()) })
-      : actions.dailyStart(formatId)
+    const accepted = actions.dailyStart(formatId, { period })
     if (onlineTimeMs !== undefined && accepted === false) return
     enterRun(formatId)
   }
@@ -1129,9 +1129,10 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
             preparation.onPrepared()
             return
           }
-          const accepted = (onlineTimeMs !== undefined || Object.keys(draft).length)
-            ? actions.dailyStart(format.id, { period, automations: draft })
-            : actions.dailyStart(format.id)
+          // Carry the displayed period even offline. The engine rechecks it
+          // with fresh time at commit, so crossing UTC reset cannot start a
+          // different, unprepared recipe between this check and the action.
+          const accepted = actions.dailyStart(format.id, { period, automations: draft })
           if (onlineTimeMs !== undefined && accepted === false) return
           enterRun(format.id)
           close()
@@ -1235,7 +1236,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
                         <ActionButton
                           aria-label={`reattempt sprint ${format.id}`}
                           disabled={preparation.pending(period, format.id) || (onlineTimeMs !== undefined && !canStartOnlineSprint(format.id, now, period))}
-                          onClick={() => (format.cadence === 'monthly' ? setPendingReplay(format) : replay(format.id))}
+                          onClick={() => (format.cadence === 'monthly' ? setPendingReplay({ format, period }) : replay(format.id, period))}
                           type="button"
                           variant="primary"
                         >
@@ -1286,13 +1287,13 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
         confirmLabel="Replay"
         onCancel={() => setPendingReplay(null)}
         onConfirm={() => {
-          replay(pendingReplay.id)
+          replay(pendingReplay.format.id, pendingReplay.period)
           setPendingReplay(null)
         }}
         open={Boolean(pendingReplay)}
-        title={pendingReplay ? `Replay ${pendingReplay.cadenceLabel} Sprint?` : ''}
+        title={pendingReplay ? `Replay ${pendingReplay.format.cadenceLabel} Sprint?` : ''}
       >
-        {pendingReplay && `Starts a new run lasting ${pendingReplay.label}.`}
+        {pendingReplay && `Starts a new run lasting ${pendingReplay.format.label}.`}
       </ConfirmDialog>
     </div>
   )

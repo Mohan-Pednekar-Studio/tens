@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from 'theme'
 import { buildDailyCandidate, DAILY_MAX_GENERATION_ATTEMPTS, getPeriodId, readPreparedSprint,
-  acceptPreparedSprint, createSprintEntryCache, createTrackedRun, getSprintStartingAutomation, isDailyAutomationOn, startDailyRun } from 'game/dailyChallenges'
+  acceptPreparedSprint, createSprintEntryCache, createTrackedRun, getSprintStartingAutomation, isDailyAutomationOn, startDailyRun, tickDailyRuns } from 'game/dailyChallenges'
 import { createInitialGameState } from 'game/engine'
 import { DAILY_CHALLENGES_FEATURE } from 'game/layers'
 import SprintsTab from './SprintsTab'
@@ -36,6 +36,7 @@ const lastWorker = () => DeferredWorker.instances.at(-1)
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.useRealTimers()
   DAILY_CHALLENGES_FEATURE.enabled = false
   DeferredWorker.instances.length = 0
 })
@@ -181,6 +182,66 @@ describe('prepared Sprint entry', () => {
     fireEvent.click(restart)
     fireEvent.click(sheet.getByRole('button', { name: 'Restart', exact: true }))
     expect(callbacks.dailyRestart).toHaveBeenCalledWith('10m', period)
+  }, 30000)
+
+  it.each([false, true])('offline %s (Replay if true) keeps displayed period at actual commit-time rollover', replay => {
+    DAILY_CHALLENGES_FEATURE.enabled = true
+    vi.stubGlobal('Worker', DeferredWorker)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const now = Date.UTC(2027, 4, replay ? 3 : 1, 23, 59, 59, 999)
+    const period = getPeriodId('10m', now), future = getPeriodId('10m', now + 1)
+    const entry = generated(period, '10m')
+    expect(acceptPreparedSprint(period, '10m', entry)).toBe(true)
+    let state = initial()
+    if (replay) {
+      // A genuine untouched run cannot reach its target. Its real expiry creates
+      // the settled tile, rather than injecting a score or a fabricated result.
+      const noon = now - 12 * 60 * 60 * 1000
+      state = tickDailyRuns(noon + 600000)(startDailyRun('10m', noon)(state))
+      expect(state.daily.results[period]['10m'].lastOutcome).toBe('expired')
+      expect(state.daily.runs['10m']).toBeNull()
+    }
+    vi.setSystemTime(now)
+    const callbacks = actions()
+    let committed
+    callbacks.dailyStart.mockImplementation((id, setup) => {
+      // The visible action was admitted one millisecond before midnight, but
+      // the actual engine reducer sees the next period.
+      vi.setSystemTime(now + 1)
+      committed = startDailyRun(id, Date.now(), setup)(state)
+    })
+    render(ui(state, callbacks, undefined))
+    if (replay) fireEvent.click(screen.getByRole('button', { name: 'reattempt sprint 10m' }))
+    else {
+      open('10m')
+      expect(within(dialog('Daily')).getByText(entry.def.objective.label)).toBeVisible()
+      fireEvent.click(within(dialog('Daily')).getByRole('button', { name: 'start sprint 10m' }))
+    }
+    expect(callbacks.dailyStart).toHaveBeenCalledWith('10m', replay ? { period } : { period, automations: {} })
+    expect(committed).toBe(state)
+    expect(readPreparedSprint(future, '10m')).toBeNull()
+  }, 30000)
+
+  it('does not reuse a Monthly Replay confirmation across a UTC month boundary', () => {
+    DAILY_CHALLENGES_FEATURE.enabled = true
+    vi.stubGlobal('Worker', DeferredWorker)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const now = Date.UTC(2027, 4, 31, 23, 59, 59, 999)
+    const period = getPeriodId('10h', now), future = getPeriodId('10h', now + 1)
+    const entry = generated(period, '10h')
+    expect(acceptPreparedSprint(period, '10h', entry)).toBe(true)
+    const noon = now - 12 * 60 * 60 * 1000
+    const state = tickDailyRuns(noon + 36000000)(startDailyRun('10h', noon)(initial()))
+    expect(state.daily.results[period]['10h'].lastOutcome).toBe('expired')
+    vi.setSystemTime(now)
+    const callbacks = actions()
+    render(ui(state, callbacks, undefined))
+    fireEvent.click(screen.getByRole('button', { name: 'reattempt sprint 10h' }))
+    vi.setSystemTime(now + 1)
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Replay Monthly Sprint?' })).getByRole('button', { name: 'Replay' }))
+    expect(callbacks.dailyStart).not.toHaveBeenCalled()
+    expect(readPreparedSprint(future, '10h')).toBeNull()
+    expect(within(dialog('Monthly')).getByRole('status')).toHaveTextContent('Preparing Sprint')
   }, 30000)
 
   it('rejects mismatched identity before cache adoption, never replaces a warm definition', () => {
