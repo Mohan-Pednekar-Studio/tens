@@ -291,7 +291,7 @@ const seedRottingRun = () => {
     ...entered,
     resources: { ...entered.resources, [MONEY_ID]: 5 },
     autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, null])),
-    challenges: { ...entered.challenges, bitRotLosses: 7,
+    challenges: { ...entered.challenges, bitRotLosses: 7, activeSeconds: BIT_ROT_GRACE_SECONDS + 200,
       run: { ...entered.challenges.run, cycleSeconds: BIT_ROT_GRACE_SECONDS + 200 } },
   }
 }
@@ -341,7 +341,11 @@ describe('Bit Rot Sleep receipts', () => {
     expect(after.challenges.bitRotLosses).toBe(expected.challenges.bitRotLosses)
     expect(result.current.offlineProgress.bitRotLosses).toBe(after.challenges.bitRotLosses - 7)
     expect(result.current.offlineProgress.rewardClaimed).toBe(true)
+    expect(Object.isFrozen(summary)).toBe(true)
+    expect(Object.isFrozen(result.current.offlineProgress)).toBe(true)
     act(() => { expect(result.current.claimOfflineAdReward(summary)).toBe(false) })
+    act(() => { expect(result.current.claimOfflineAdReward(result.current.offlineProgress)).toBe(false) })
+    act(() => { expect(result.current.claimOfflineAdReward({ ...summary })).toBe(false) })
     expect(result.current.state.challenges.bitRotLosses).toBe(after.challenges.bitRotLosses)
     unmount()
   })

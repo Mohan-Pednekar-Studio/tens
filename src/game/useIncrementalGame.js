@@ -985,18 +985,19 @@ const GAME_SERVICES_MAX_RETRIES = 10
     if (!Number.isSafeInteger(summary.effectiveSeconds) || !Number.isFinite(summary.capSeconds)) return false
     const bonus = getOfflineRewardBonusSeconds(summary.elapsedRealSeconds, summary.capSeconds, summary.effectiveSeconds)
     if (bonus <= 0) return false
-    claimedOfflineRewardsRef.current.add(summary)
     const autobuyerBatch = autobuyerBatchFor(buyUnitModeRef.current)
-    dispatchLocalReplay(previous => {
+    const dispatched = dispatchLocalReplay(previous => {
       const state = applyOfflineRewardBonus(summary.elapsedRealSeconds, autobuyerBatch, summary.capSeconds, summary.effectiveSeconds)(previous.state)
       const bitRotLosses = (summary.bitRotLosses ?? 0) + getOfflineBitRotLosses(previous.state, state)
       return {
         state,
         offlineProgress: previous.offlineProgress === summary
-          ? { ...summary, effectiveSeconds: summary.effectiveSeconds + bonus, rewardClaimed: true, ...(bitRotLosses > 0 ? { bitRotLosses } : {}) }
+          ? Object.freeze({ ...summary, effectiveSeconds: summary.effectiveSeconds + bonus, rewardClaimed: true, ...(bitRotLosses > 0 ? { bitRotLosses } : {}) })
           : previous.offlineProgress,
       }
     })
+    if (!dispatched) return false
+    claimedOfflineRewardsRef.current.add(summary)
     return true
   }, [rewardSession, onlineAuthoritative, dispatchLocalReplay])
 

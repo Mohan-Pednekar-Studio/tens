@@ -66,7 +66,7 @@ export const computeOfflineCatchUp = (elapsedRealSeconds, state, autobuyerBatch 
   return {
     state: caughtUpState,
     offlineProgress: elapsedRealSeconds > plan.fullSpeedThresholdSeconds || bitRotLosses > 0
-      ? { ...plan, ...(bitRotLosses > 0 ? { bitRotLosses } : {}) }
+      ? (bitRotLosses > 0 ? Object.freeze({ ...plan, bitRotLosses }) : plan)
       : null,
   }
 }

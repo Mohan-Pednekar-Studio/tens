@@ -24,7 +24,7 @@ const seedRottingRun = () => {
     ...entered,
     resources: { ...entered.resources, [MONEY_ID]: 5 },
     autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, null])),
-    challenges: { ...entered.challenges, bitRotLosses: 7,
+    challenges: { ...entered.challenges, bitRotLosses: 7, activeSeconds: BIT_ROT_GRACE_SECONDS + 200,
       run: { ...entered.challenges.run, cycleSeconds: BIT_ROT_GRACE_SECONDS + 200 } },
   }
 }
@@ -73,6 +73,7 @@ describe('computeOfflineCatchUp', () => {
     const delta = result.state.challenges.bitRotLosses - before.challenges.bitRotLosses
     expect(delta).toBeGreaterThan(0)
     expect(result.offlineProgress.bitRotLosses).toBe(delta)
+    expect(Object.isFrozen(result.offlineProgress)).toBe(true)
     expect(result.state.challenges.active).toBe('F9')
     expect(computeOfflineCatchUp(3, result.state).offlineProgress).toBeNull()
     expect(getOfflineBitRotLosses(result.state, before)).toBe(0)
@@ -81,6 +82,7 @@ describe('computeOfflineCatchUp', () => {
   test('returns a summary above the threshold', () => {
     const result = computeOfflineCatchUp(3600, createInitialGameState())
     expect(result.offlineProgress.elapsedRealSeconds).toBe(3600)
+    expect(Object.isFrozen(result.offlineProgress)).toBe(true)
     expect(result.offlineProgress.effectiveSeconds).toBeGreaterThan(0)
     expect(result.offlineProgress.capSeconds).toBeGreaterThan(0)
   })
