@@ -50,7 +50,7 @@ const FlyingAttention = styled(FlyingIcon)`
 // The outgoing tree stays live and mounted until navigation commits. The visual
 // preview is cloned from a hidden Activity: render the real neighboring page
 // without running its effects, activating refs, or mounting a second game view.
-export const SwipeStage = ({ swipe, renderPreview, children }) => {
+export const SwipeStage = ({ swipe, renderPreview, children, panelAccessibility }) => {
   const [source] = useState(() => typeof document === 'undefined' ? null : document.createElement('div'))
   const previewReady = useEffectEvent(() => swipe.previewReady?.())
   useLayoutEffect(() => {
@@ -81,7 +81,7 @@ export const SwipeStage = ({ swipe, renderPreview, children }) => {
   }, [source, swipe.preview, swipe.incoming])
   return (
     <Stage ref={swipe.stage} data-swipe-stage="">
-      <Panel ref={swipe.outgoing}>{children}</Panel>
+      <Panel ref={swipe.outgoing} {...panelAccessibility}>{children}</Panel>
       <Incoming $darkWeb={swipe.preview === 'darkweb'} ref={swipe.incoming} aria-hidden="true" inert data-swipe-preview="" />
       <FlyingIcon ref={swipe.flyingIcon} aria-hidden="true" data-swipe-icon-flight="" hidden />
       <FlyingAttention ref={swipe.flyingAttention} aria-hidden="true" data-swipe-attention-flight="" hidden />
