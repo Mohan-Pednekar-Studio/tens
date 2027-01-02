@@ -1459,6 +1459,22 @@ const restartLostBitRotCycle = state => {
 
 const applyBitRotLoss = state => hasBitRotLoss(state) ? restartLostBitRotCycle(state) : state
 
+// Predict the next corruption event from the current balance and disk relief. The
+// ordinary engine still runs to that boundary and the actual resulting balance
+// determines whether a loss occurs. Recalculate after any production or spend.
+// Strict '>' requires a point just after equality; this epsilon is well below
+// any display or gameplay tick and avoids a no-progress equality loop.
+const BIT_ROT_CROSSING_EPSILON_SECONDS = 1e-7
+const getNextBitRotBoundary = state => {
+  const cycleSeconds = clampNonNegative(state.challenges.run?.cycleSeconds)
+  if (cycleSeconds < BIT_ROT_GRACE_SECONDS) return BIT_ROT_GRACE_SECONDS
+  const relief = BIT_ROT_DISK_RELIEF ** (getUnlockedDiskSteps(state.intro) - 1)
+  const rawBalance = clampNonNegative(state.resources[MONEY_ID]) * relief
+  if (rawBalance >= BIT_ROT_CORRUPTION_CAP) return null
+  const equality = BIT_ROT_GRACE_SECONDS + BIT_ROT_DOUBLING_SECONDS * Math.log2(Math.max(1, rawBalance / BIT_ROT_BASE_CORRUPTION))
+  return Math.max(cycleSeconds + BIT_ROT_CROSSING_EPSILON_SECONDS, equality + BIT_ROT_CROSSING_EPSILON_SECONDS)
+}
+
 // F8 Memory Leak and F9's post-spend check share the ordinary step boundary.
 const applyChallengeStepEffects = (elapsedSeconds, state) => applyBitRotLoss(applyChallengeMemoryLeak(elapsedSeconds, state))
 
@@ -1470,18 +1486,28 @@ const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAu
   // F9 has a deliberate one-second maximum step, so a valid long gap must not be truncated
   // after 20,000 seconds. Other boundary-driven challenges keep their existing safety guard.
   const bitRot = hasChallengeEffect(state, 'bitRot')
+  // A malformed/artificial elapsed interval that cannot be decremented by a
+  // one-second step cannot be replayed. Reject it rather than looping forever.
+  if (bitRot && (!Number.isFinite(remaining) || remaining > Number.MAX_SAFE_INTEGER)) return state
   for (let guard = 0; Number.isFinite(remaining) && remaining > 1e-12 && (bitRot || guard < 20000); guard++) {
     const challenge = getActiveChallenge(current)
     if (!challenge && state.challenges.pausedFactory) return current
     if (!challenge) return tickGameCore(remaining, autobuyerBatchSize, 0, zeroOwnedAutobuyerPriority, observeFoundryBuffers)(current)
+    // A manual spend or persisted save may already be below corruption at the
+    // segment start. Lose immediately, then spend the entire elapsed segment in
+    // the new cycle; neither the attempt clock nor shared Foundry time is lost.
+    if (bitRot && hasBitRotLoss(current)) current = restartLostBitRotCycle(current)
     const boundary = CHALLENGE_BOUNDARIES[challenge.effect]
     const t = clampNonNegative(current.challenges.activeSeconds)
     let step = challenge.effect === 'bitRot' ? Math.min(remaining, 1) : remaining
-    // Grace ends at an exact event boundary, not on the next render/simulation tick.
-    // Snap the cycle clock at that boundary to absorb accumulated fractional float error.
-    const toGrace = bitRot ? BIT_ROT_GRACE_SECONDS - clampNonNegative(current.challenges.run?.cycleSeconds) : 0
-    const hitsGrace = bitRot && toGrace > 0 && toGrace <= step + TICK_ACCUMULATION_EPSILON
-    if (hitsGrace) step = Math.min(step, toGrace)
+    // Split at exact grace or the predicted strict crossing, never merely on the
+    // next render/simulation tick. Snap the cycle clock to absorb accumulated
+    // fractional float error; actual balance is checked by the ordinary core.
+    const bitRotBoundary = bitRot ? getNextBitRotBoundary(current) : null
+    const toBitRotBoundary = bitRotBoundary === null ? 0 : bitRotBoundary - clampNonNegative(current.challenges.run?.cycleSeconds)
+    const hitsBitRotBoundary = toBitRotBoundary > 0 && toBitRotBoundary <= step + TICK_ACCUMULATION_EPSILON
+    if (hitsBitRotBoundary) step = Math.min(step, Math.max(toBitRotBoundary, TICK_ACCUMULATION_EPSILON))
+    if (bitRot && !(remaining - step < remaining)) return current
     let hitsBoundary = false
     if (boundary) {
       const toBoundary = (Math.floor(t / boundary.interval + 1e-9) + 1) * boundary.interval - t
@@ -1496,10 +1522,9 @@ const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAu
     const counted = halt > 0 ? withChallengeRun(current, { haltSeconds: Math.max(0, halt - step) }) : current
     // F9 advances its clock before reset automations so a loss cannot be erased by a soft
     // reset and a successful soft reset starts at exactly zero, not one elapsed segment.
-    const alreadyOvertaken = bitRot && hasBitRotLoss(current)
     const timed = bitRot ? tickChallengeClock(step)(counted) : counted
-    const clocked = hitsGrace ? withChallengeRun(timed, { cycleSeconds: BIT_ROT_GRACE_SECONDS }) : timed
-    const core = tickGameCore(step, autobuyerBatchSize, halt, zeroOwnedAutobuyerPriority, observeFoundryBuffers, null, { alreadyOvertaken })(clocked)
+    const clocked = hitsBitRotBoundary ? withChallengeRun(timed, { cycleSeconds: bitRotBoundary }) : timed
+    const core = tickGameCore(step, autobuyerBatchSize, halt, zeroOwnedAutobuyerPriority, observeFoundryBuffers)(clocked)
     const afterCore = bitRot || !getActiveChallenge(core) ? core : tickChallengeClock(step)(core)
     // A completion inside the tick (Auto Purge) recorded the segment's START time; the segment itself counts too.
     const completedInStep = !getActiveChallenge(afterCore) && afterCore.challenges.completed?.[challenge.id]
@@ -1615,7 +1640,7 @@ const runGlobalIntervalAutomation = (state, elapsedSeconds, key, attempt) => {
 // Buy mode "Single" (see useIncrementalGame's buyUnitMode): passed as autobuyerBatchSize, each autobuyer attempt buys ONE unit
 // instead of finishing a whole level — same interval, so a block of PURCHASE_BLOCK units takes that many times longer.
 export const AUTOBUYER_UNIT_BATCH = 'unit'
-const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwnedAutobuyerPriority, observeFoundryBuffers, productionPause, bitRotStep = {}) => state => {
+const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwnedAutobuyerPriority, observeFoundryBuffers, productionPause) => state => {
   // The Byte Foundry intro runs first, every tick: passive production, then any in-progress disk
   // array build counts down (tickProvisionDisk — unconditional, bypasses nothing), then Storage's own
   // auto-fill (Memory -> each array's cache -> empty disks) gets first claim on the resulting
@@ -1740,9 +1765,6 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // threshold hasn't manually purged yet still gets disks pulled into fresh tier levels
   // automatically.
   // The first disk and a manual Purge hold Factory without stopping Foundry/Power/Flops.
-  // A persisted or manually spent-down F9 balance already below corruption must lose
-  // before production or any reset can rescue it. Shared Foundry time still runs.
-  if (bitRotStep.alreadyOvertaken) return restartLostBitRotCycle(tickStorage(stateAfterFlops))
   if (factoryPaused) return tickStorage(stateAfterFlops)
   if (isProductionFrozen(stateAfterFlops)) {
     if (!autoPurgeActive) return tickStorage(stateAfterFlops)

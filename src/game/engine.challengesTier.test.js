@@ -139,7 +139,7 @@ describe('tier autobuyer challenges', () => {
     const after = tickGame(1)({ ...rotting, resources: { ...rotting.resources, [MONEY_ID]: 5 } })
     expect(after.challenges.active).toBe('F9')
     expect(after.challenges.bitRotLosses).toBe(1)
-    expect(after.challenges.run.cycleSeconds).toBe(0)
+    expect(after.challenges.run.cycleSeconds).toBe(1) // Already lost at the tick start: the second belongs to the new cycle.
     expect(after.challenges.activeSeconds).toBeGreaterThan(1000)
     expect(getBitRotCorruption(after)).toBe(0)
     const safe = tickGame(1)({ ...rotting, resources: { ...rotting.resources, [MONEY_ID]: 1e12 } })
@@ -234,6 +234,48 @@ describe('tier autobuyer challenges', () => {
     const automatic = { ...start, autobuyers: { ...start.autobuyers, [T(0)]: 1 },
       autobuyerAttemptBudgets: { ...start.autobuyerAttemptBudgets, [T(0)]: 1 } }
     expect(tickGame(1, AUTOBUYER_UNIT_BATCH)(automatic).challenges.bitRotLosses).toBe(1)
+  })
+
+  it('F9 an already-lost manual or persisted reserve resets before time is consumed', () => {
+    const start = withRun(withChallenge(runOf('F9', state => ({
+      resources: { ...state.resources, [MONEY_ID]: 1 },
+    })), { activeSeconds: 300 }), { cycleSeconds: 300 })
+    const offline = tickGame(1)(start)
+    let live = start
+    for (let i = 0; i < 10; i++) live = tickGame(0.1)(live)
+    expect(offline.challenges.bitRotLosses).toBe(1)
+    expect(live.challenges.bitRotLosses).toBe(1)
+    expect(offline.challenges.run.cycleSeconds).toBe(1)
+    expect(live.challenges.run.cycleSeconds).toBeCloseTo(1)
+    expect(offline.challenges.activeSeconds).toBe(301)
+    expect(live.challenges.activeSeconds).toBeCloseTo(301)
+    expect(offline.purge.cycleSeconds).toBe(1)
+    expect(live.purge.cycleSeconds).toBeCloseTo(1)
+    expect(offline.challenges.pausedFactory).toEqual(start.challenges.pausedFactory)
+    expect(live.challenges.pausedFactory).toEqual(start.challenges.pausedFactory)
+  })
+
+  it('F9 identical static reserve crosses exponentially at the same time in live/offline segments', () => {
+    const start = withRun(withChallenge(runOf('F9', state => ({
+      resources: { ...state.resources, [MONEY_ID]: 1006 },
+    })), { activeSeconds: 120 }), { cycleSeconds: 120 })
+    let live = start
+    for (let i = 0; i < 10; i++) live = tickGame(0.1)(live)
+    const offline = tickGame(1)(start)
+    const cycleAtEnd = 1 - 30 * Math.log2(1006 / 1000)
+    expect(live.challenges.bitRotLosses).toBe(1)
+    expect(offline.challenges.bitRotLosses).toBe(1)
+    expect(live.challenges.run.cycleSeconds).toBeCloseTo(cycleAtEnd, 6)
+    expect(offline.challenges.run.cycleSeconds).toBeCloseTo(cycleAtEnd, 6)
+    expect(live.challenges.run.cycleSeconds).toBeCloseTo(offline.challenges.run.cycleSeconds, 8)
+    expect(live.purge.cycleSeconds).toBeCloseTo(offline.purge.cycleSeconds, 8)
+  })
+
+  it('F9 rejects an elapsed interval too large for representable one-second subtraction', () => {
+    const start = runOf('F9')
+    const after = tickGame(2 ** 54)(start)
+    expect(after.challenges.activeSeconds).toBe(start.challenges.activeSeconds)
+    expect(after.challenges.bitRotLosses).toBe(start.challenges.bitRotLosses)
   })
 
   it('F9 direct long tick cannot truncate after 20,000 seconds, and only the new cycle clock remains', () => {
