@@ -1386,11 +1386,11 @@ export const isOverflowModeUnlocked = state =>
   || ((state.autoPurge ?? null) !== null
     && getPurchasedAutomationIntervalSeconds(state, 'purge') <= OVERFLOW_MODE_MAX_INTERVAL_SECONDS)
 
-// F9 Bit Rot: corruption (Bits) of the current cycle — 0 through the grace period, then exponential, capped.
+// F9 Bit Rot: corruption (Bits) of the current cycle — 0 during grace, base at exact expiry, then exponential, capped.
 export const getBitRotCorruption = state => {
   if (!hasChallengeEffect(state, 'bitRot')) return 0
   const t = clampNonNegative(state.challenges?.run?.cycleSeconds) - BIT_ROT_GRACE_SECONDS
-  if (t <= 0) return 0
+  if (t < 0) return 0
   const raw = Math.min(BIT_ROT_CORRUPTION_CAP, BIT_ROT_BASE_CORRUPTION * 2 ** (t / BIT_ROT_DOUBLING_SECONDS))
   // Bigger Foundry disks rot less: each Disk ladder size unlocked beyond the first divides corruption by
   // BIT_ROT_DISK_RELIEF (unlockedDiskSteps survives Foundry resets, unlike built-disk counts). Never shown to the
@@ -1477,6 +1477,11 @@ const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAu
     const boundary = CHALLENGE_BOUNDARIES[challenge.effect]
     const t = clampNonNegative(current.challenges.activeSeconds)
     let step = challenge.effect === 'bitRot' ? Math.min(remaining, 1) : remaining
+    // Grace ends at an exact event boundary, not on the next render/simulation tick.
+    // Snap the cycle clock at that boundary to absorb accumulated fractional float error.
+    const toGrace = bitRot ? BIT_ROT_GRACE_SECONDS - clampNonNegative(current.challenges.run?.cycleSeconds) : 0
+    const hitsGrace = bitRot && toGrace > 0 && toGrace <= step + TICK_ACCUMULATION_EPSILON
+    if (hitsGrace) step = Math.min(step, toGrace)
     let hitsBoundary = false
     if (boundary) {
       const toBoundary = (Math.floor(t / boundary.interval + 1e-9) + 1) * boundary.interval - t
@@ -1492,7 +1497,8 @@ const tickChallengeRun = (elapsedSeconds, autobuyerBatchSize, state, zeroOwnedAu
     // F9 advances its clock before reset automations so a loss cannot be erased by a soft
     // reset and a successful soft reset starts at exactly zero, not one elapsed segment.
     const alreadyOvertaken = bitRot && hasBitRotLoss(current)
-    const clocked = bitRot ? tickChallengeClock(step)(counted) : counted
+    const timed = bitRot ? tickChallengeClock(step)(counted) : counted
+    const clocked = hitsGrace ? withChallengeRun(timed, { cycleSeconds: BIT_ROT_GRACE_SECONDS }) : timed
     const core = tickGameCore(step, autobuyerBatchSize, halt, zeroOwnedAutobuyerPriority, observeFoundryBuffers, null, { alreadyOvertaken })(clocked)
     const afterCore = bitRot || !getActiveChallenge(core) ? core : tickChallengeClock(step)(core)
     // A completion inside the tick (Auto Purge) recorded the segment's START time; the segment itself counts too.

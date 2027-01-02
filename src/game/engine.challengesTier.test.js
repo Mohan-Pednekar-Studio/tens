@@ -4,7 +4,7 @@ import {
   getEffectiveTierTickSpeedSeconds, getTickspeedMultiplierCost, getTickspeedMultiplierSpend, getTierCost, getTierTickspeedRequirement, getTierTickspeedSpend, getTierScaleUpMultiplier,
   applyOfflineProgress, detectAchievements, exitChallenge, restartPurge, purgeGame, isTierUnlocked, scaleUpGame, AUTOBUYER_UNIT_BATCH, tickDiskLevelOneCachePull, tickDiskPull, tickGame,
 } from './engine'
-import { ADDRESS_SPACE_TIER_COUNT, HALF_DUPLEX_PRODUCTION_MULTIPLIER, BIT_ROT_DISK_RELIEF, BIT_ROT_GRACE_SECONDS, DISK_LADDER_BASE_SIZE_BITS, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, MONEY_ID, TIER_DEFINITIONS, PREMIUM_TIER_COST_MULTIPLIER, WRITE_LOCK_HALT_SECONDS } from './layers'
+import { ADDRESS_SPACE_TIER_COUNT, HALF_DUPLEX_PRODUCTION_MULTIPLIER, BIT_ROT_DISK_RELIEF, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, DISK_LADDER_BASE_SIZE_BITS, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, MONEY_ID, TIER_DEFINITIONS, PREMIUM_TIER_COST_MULTIPLIER, WRITE_LOCK_HALT_SECONDS } from './layers'
 
 const T = index => TIER_DEFINITIONS[index].id
 
@@ -182,19 +182,38 @@ describe('tier autobuyer challenges', () => {
     expect(long.owned).toEqual(stepped.owned)
   })
 
+  it('F9 grace expires exactly at 120s, with no render-cadence loss delay', () => {
+    const start = runOf('F9', state => ({ resources: { ...state.resources, [MONEY_ID]: 1 } }))
+    expect(getBitRotCorruption(withRun(start, { cycleSeconds: 0 }))).toBe(0)
+    expect(getBitRotCorruption(withRun(start, { cycleSeconds: 119.999 }))).toBe(0)
+    expect(getBitRotCorruption(withRun(start, { cycleSeconds: 120 }))).toBe(BIT_ROT_BASE_CORRUPTION)
+    expect(getBitRotCorruption(withRun(start, { cycleSeconds: 120.001 }))).toBeGreaterThan(BIT_ROT_BASE_CORRUPTION)
+    const near = withRun(withChallenge(start, { activeSeconds: 119.5 }), { cycleSeconds: 119.5 })
+    let live = near
+    for (let i = 0; i < 10; i++) live = tickGame(0.1)(live)
+    const offline = tickGame(1)(near)
+    expect(live.challenges.bitRotLosses).toBe(1)
+    expect(offline.challenges.bitRotLosses).toBe(1)
+    expect(live.challenges.activeSeconds).toBeCloseTo(120.5)
+    expect(offline.challenges.activeSeconds).toBeCloseTo(120.5)
+    expect(live.challenges.run.cycleSeconds).toBeCloseTo(0.5)
+    expect(offline.challenges.run.cycleSeconds).toBeCloseTo(0.5)
+    expect(live.purge.cycleSeconds).toBeCloseTo(offline.purge.cycleSeconds)
+  })
+
   it('F9 records the loss before eligible Auto Scale Up can wipe its clock', () => {
     const start = withRun(withChallenge(runOf('F9', state => ({
       autoScaleUp: true, autoScaleUpEnabled: true,
       automationAttemptBudgets: { ...state.automationAttemptBudgets, scaleUp: 100 },
       purchaseLevels: { ...state.purchaseLevels, [T(0)]: 4 },
       resources: { ...state.resources, [MONEY_ID]: 5 },
-    })), { activeSeconds: BIT_ROT_GRACE_SECONDS }), { cycleSeconds: BIT_ROT_GRACE_SECONDS })
+    })), { activeSeconds: BIT_ROT_GRACE_SECONDS - 1 }), { cycleSeconds: BIT_ROT_GRACE_SECONDS - 1 })
     const lost = tickGame(1)(start)
     expect(lost.challenges.bitRotLosses).toBe(1)
     expect(lost.challenges.run.bitRotAttemptLosses).toBe(1)
     expect(lost.scaleUpCount).toBe(0)
     expect(lost.challenges.run.cycleSeconds).toBe(0)
-    expect(lost.challenges.activeSeconds).toBe(BIT_ROT_GRACE_SECONDS + 1)
+    expect(lost.challenges.activeSeconds).toBe(BIT_ROT_GRACE_SECONDS)
     expect(lost.purge.cycleSeconds).toBe(0)
     expect(lost.challenges.pausedFactory).toEqual(start.challenges.pausedFactory)
     const safe = tickGame(1)({ ...start, resources: { ...start.resources, [MONEY_ID]: 1e12 } })
