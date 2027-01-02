@@ -1,9 +1,9 @@
-# Graph Report - tens-sprint-ipad-graph-1946  (2027-01-02)
+# Graph Report - tens-ux-review  (2027-01-02)
 
 ## Corpus Check
-- 805 files · ~1,507,560 words
+- 805 files · ~1,507,672 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 41 file(s) not represented in the graph (top: (none) 14, .xml 9, .xcscheme 5)
+- Unclassified: 40 file(s) not represented in the graph (top: (none) 13, .xml 9, .xcscheme 5)
 
 ## Summary
 - 10994 nodes · 40098 edges · 434 communities (366 shown, 68 thin omitted)
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d155cd63`
+- Built from commit: `93952845`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -363,7 +363,7 @@
 - STANDALONE_PLATFORM_COMPILE.md
 - TENS Engine (local extraction candidate)
 - SeriesSegments
-- [0.15.3] - 2026-08-30
+- [0.16.0] - 2026-08-31
 - [0.36.0] - 2026-11-14
 - app_store_version
 - on
@@ -377,7 +377,7 @@
 - [0.72.1] - 2026-12-29
 - [0.34.0] - 2026-11-11
 - replace_refused_screenshot
-- [0.74.0] - 2027-01-02
+- [0.58.0] - 2026-12-12
 - XCODE_CLOUD_PILOT.md
 - ci_pre_xcodebuild.sh
 - DynBuf
@@ -409,21 +409,21 @@
 - Faster autobuyer unlocks, 5× challenge unlocks, cheaper PP upgrades (2026-11)
 - list_head
 - [0.9.0] - 2026-08-10
-- [0.23.0] - 2026-09-12
-- [0.23.4] - 2026-09-16
-- [0.24.2] - 2026-09-25
+- [0.9.1] - 2026-08-11
+- [0.1.0] - 2026-07-05
+- [0.30.1] - 2026-10-28
 - [0.48.0] - 2026-12-02
 - tvos-practice-host.sh script
-- [0.57.1] - 2026-12-12
-- [0.9.2] - 2026-08-12
+- [0.35.0] - 2026-11-12
+- [0.36.3] - 2026-11-17
 - [0.25.1] - 2026-10-13
-- [0.26.3] - 2026-10-19
+- [0.54.0] - 2026-12-09
 - [0.47.0] - 2026-12-02
 - [0.37.0] - 2026-11-19
 - [0.32.2] - 2026-11-09
 - [0.73.0] - 2026-12-30
 - [0.48.1] - 2026-12-02
-- [0.65.1] - 2026-12-17
+- [0.6.1] - 2026-07-29
 - Documentation
 - featureCard
 - [0.61.2] - 2026-12-14
@@ -547,7 +547,7 @@ Nodes (32): CloseButton, isAdFree(), NoticeActions, NoticeHint, NoticeStat, Noti
 
 ### Community 22 - "Changelog"
 Cohesion: 0.02
-Nodes (87): [0.16.0] - 2026-08-31, [0.1.0] - 2026-07-05, [0.20.1] - 2026-09-05, [0.20.2] - 2026-09-06, [0.21.2] - 2026-09-10, [0.22.0] - 2026-09-11, [0.23.1] - 2026-09-13, [0.23.2] - 2026-09-14 (+79 more)
+Nodes (87): [0.15.3] - 2026-08-30, [0.20.1] - 2026-09-05, [0.20.2] - 2026-09-06, [0.21.2] - 2026-09-10, [0.22.0] - 2026-09-11, [0.23.0] - 2026-09-12, [0.23.1] - 2026-09-13, [0.23.2] - 2026-09-14 (+79 more)
 
 ### Community 23 - "steps"
 Cohesion: 0.05
@@ -1729,9 +1729,9 @@ Nodes (23): Accelerate, Automation unlock, rate and interval-purchase contracts,
 Cohesion: 0.50
 Nodes (4): COMPACT_SEGMENT_PX(), Segment, Segments, SeriesSegments()
 
-### Community 370 - "[0.15.3] - 2026-08-30"
+### Community 370 - "[0.16.0] - 2026-08-31"
 Cohesion: 0.67
-Nodes (3): [0.15.3] - 2026-08-30, Changed, Fixed
+Nodes (3): [0.16.0] - 2026-08-31, Added, Changed
 
 ### Community 371 - "[0.36.0] - 2026-11-14"
 Cohesion: 0.67
@@ -1781,9 +1781,9 @@ Nodes (3): [0.34.0] - 2026-11-11, Added, Changed
 Cohesion: 0.50
 Nodes (4): replace_refused_screenshot, default, description, type
 
-### Community 384 - "[0.74.0] - 2027-01-02"
+### Community 384 - "[0.58.0] - 2026-12-12"
 Cohesion: 0.67
-Nodes (3): [0.74.0] - 2027-01-02, Added, Changed
+Nodes (3): [0.58.0] - 2026-12-12, Added, Changed
 
 ### Community 387 - "DynBuf"
 Cohesion: 0.20
@@ -1901,13 +1901,13 @@ Nodes (3): list_head, next, prev
 Cohesion: 0.67
 Nodes (3): [0.9.0] - 2026-08-10, Added, Changed
 
+### Community 416 - "[0.9.1] - 2026-08-11"
+Cohesion: 0.67
+Nodes (3): [0.9.1] - 2026-08-11, Changed, Fixed
+
 ### Community 419 - "[0.48.0] - 2026-12-02"
 Cohesion: 0.67
 Nodes (3): [0.48.0] - 2026-12-02, Added, Removed
-
-### Community 421 - "[0.57.1] - 2026-12-12"
-Cohesion: 0.67
-Nodes (3): [0.57.1] - 2026-12-12, Changed, Fixed
 
 ### Community 425 - "[0.47.0] - 2026-12-02"
 Cohesion: 0.67
