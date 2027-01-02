@@ -22,7 +22,7 @@ final class FactoryOrientationPlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve(Self.nonHandheldPose)
             return
             #else
-            if ProcessInfo.processInfo.isMacCatalystApp || ProcessInfo.processInfo.isiOSAppOnVision {
+            if TensDevicePlatform.isNonHandheld {
                 call.resolve(Self.nonHandheldPose)
                 return
             }

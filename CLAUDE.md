@@ -172,9 +172,8 @@ maintainer standing rule): a draft is never reviewed or merged. Where GraphQL/`g
 edit) before opening; one full local check at draft creation; once ready, repeated adversarial review
 rounds (Claude plus any bots/humans) until nothing new turns up. No GitHub workflow fixes PRs and only
 `auto-merge.yml` (below) arms merges; the rest is the daily **PR babysitter** scheduled routine (Claude Code
-Remote; don't add a workflow). The one reviewing workflow is `cross-review.yml` (Codex reviews Claude's PRs
-and vice versa; commit statuses `cross-review/codex`, `cross-review/claude`). Detail: `docs/AUTOMATION.md`
-"PR babysitter" / "Cross review" / "PR review & testing cadence".
+Remote; don't add a workflow). No workflow reviews PRs. Detail: `docs/AUTOMATION.md`
+"PR babysitter" / "PR review & testing cadence".
 
 **After the final commit** on a finished PR (nothing further planned; local checks green), always run the
 adversarial `code-reviewer` subagent (`.claude/agents/code-reviewer.md`, spawned via the Agent tool; read-only, evidence-based:
