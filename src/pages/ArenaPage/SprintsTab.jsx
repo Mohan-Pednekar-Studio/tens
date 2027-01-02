@@ -17,6 +17,9 @@ import {
   getRewardTier,
   getRunProgress,
   generateDailyChallenge,
+  acceptPreparedSprint,
+  prepareSprint,
+  readPreparedSprint,
   getSprintStartingAutomation,
   getSprintTeaser,
   isDailyAutomationOn,
@@ -27,7 +30,7 @@ import { formatAmount, isComputeCoreConversionUnlocked } from 'game/engine'
 import { COMPUTE_TIER_SINGULAR_LABELS, DAILY_CHECKPOINT_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_STREAK_CHECKPOINT_RUN, MONTHLY_SPRINT_SPEED_BONUS } from 'game/layers'
 import { SidePanelItem, useSidePanelWide } from 'components/SidePanel'
 import MainPage from 'pages/MainPage'
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 
 const Heading = styled.h2`
@@ -550,7 +553,7 @@ const TrialResult = ({ result }) => (
 const getRemaining = run => formatDuration(run.def.limitSeconds - run.simSeconds)
 const getPercent = run => Math.round(getRunProgress(run) * 100)
 
-const TrialDetails = ({ format, def, period, current, reward, rewarded, now, result, run, autoPause, timePending = false, inPanel = false, onAutoPause, onClose, onStart, onRunAction, onToggle }) => {
+const TrialDetails = ({ format, def, period, current, reward, rewarded, now, result, run, autoPause, timePending = false, preparationFallback = false, restartPending = false, onPrepared, inPanel = false, onAutoPause, onClose, onStart, onRunAction, onToggle }) => {
   const dialog = useRef(null)
   const heading = useRef(null)
   const cancelButton = useRef(null)
@@ -558,7 +561,23 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
   const [pending, setPending] = useState(null)
   const [notice, setNotice] = useState('')
   const [draft, setDraft] = useState({})
-  const defaults = !run && current ? getSprintStartingAutomation(period, format.id) : {}
+  const [preparationError, setPreparationError] = useState(false)
+  const [retryPreparation, setRetryPreparation] = useState(0)
+  // Only after a worker failure: let the loading sheet paint, then use the
+  // original local generator for the selected period, without a speculative run.
+  useEffect(() => {
+    if (def || !current || !preparationFallback) return undefined
+    const timer = window.setTimeout(() => {
+      try {
+        prepareSprint(period, format.id)
+        onPrepared()
+      } catch {
+        setPreparationError(true)
+      }
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [def, current, preparationFallback, period, format.id, onPrepared, retryPreparation])
+  const defaults = def && !run && current ? getSprintStartingAutomation(period, format.id) : {}
   const isOn = key => run ? isDailyAutomationOn(run.game, key) : (draft[key] ?? defaults[key] ?? false)
   const toggle = (key, enabled) => {
     if (run) onToggle(key, enabled)
@@ -652,11 +671,20 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
     <Root {...sheetProps}>
       <BackBanner>
         <div>
-          <DetailsTitle $formatId={format.id} ref={heading} tabIndex={-1}>{getSprintTeaser(def).title}</DetailsTitle>
+          <DetailsTitle $formatId={format.id} ref={heading} tabIndex={-1}>{def ? getSprintTeaser(def).title : `${format.cadenceLabel} Sprint`}</DetailsTitle>
           <Muted>{format.cadenceLabel} Sprint · {format.label}{!current && ` · from ${period}`}</Muted>
         </div>
         {!inPanel && <CloseRunPopover aria-label="Close Sprint details" onClick={onClose} type="button" variant="ghost">×</CloseRunPopover>}
       </BackBanner>
+      {!def ? (
+        <DetailsBlock>
+          <Meta role="status">{!current ? 'This period ended. Open the current Sprint.' : preparationError ? 'Could not prepare this Sprint.' : 'Preparing Sprint…'}</Meta>
+          {current && preparationError && <SecondaryButton type="button" onClick={() => {
+            setPreparationError(false)
+            setRetryPreparation(value => value + 1)
+          }}>Try again</SecondaryButton>}
+        </DetailsBlock>
+      ) : <>
       <DetailsBlock>
         <DetailsLabel>Objective</DetailsLabel>
         <Objective>{def.objective.label}</Objective>
@@ -696,7 +724,7 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
             </>
           ) : (
             <Actions>
-              {current && <RunActionButton aria-label={`restart sprint ${format.id}`} disabled={timePending} onClick={() => setPending({ kind: 'restart', startedAt: run.startedAt })} type="button" variant="plain">Restart</RunActionButton>}
+              {current && <RunActionButton aria-label={`restart sprint ${format.id}`} disabled={timePending || restartPending} onClick={() => setPending({ kind: 'restart', startedAt: run.startedAt })} type="button" variant="plain">Restart</RunActionButton>}
               <RunActionButton aria-label={`forfeit sprint ${format.id}`} onClick={() => setPending({ kind: 'forfeit', startedAt: run.startedAt })} type="button" variant="danger">Forfeit</RunActionButton>
             </Actions>
           )}
@@ -722,6 +750,7 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
           )}
         </>
       )}
+      </>}
     </Root>
   )
 }
@@ -851,27 +880,60 @@ const RunView = ({ format, run, actions, onBack, onDetails }) => {
   )
 }
 
-// Only keep the current period keys. A new seed never shows an old teaser.
-const useSprintTeasers = (daily, weekly, monthly) => {
-  const [teasers, setTeasers] = useState({})
+// A warm entry is read directly from the same cache Start uses. Keep only
+// live request keys; terminated workers cannot update state or poison the cache.
+const sprintKey = (period, id) => `${period}|${id}`
+const useSprintPreparation = (daily, weekly, monthly) => {
+  const [failed, setFailed] = useState(null)
+  const requestKey = `${daily}|${weekly}|${monthly}`
+  const latestRequest = useRef(requestKey)
+  latestRequest.current = requestKey
+  const [, setRevision] = useState(0)
+  const onPrepared = useCallback(() => setRevision(value => value + 1), [])
+  const supportsWorker = typeof Worker !== 'undefined'
   useEffect(() => {
-    if (typeof Worker === 'undefined') return undefined
+    if (!supportsWorker) return undefined
+    const entries = [{ id: '10m', period: daily }, { id: '1h', period: weekly }, { id: '10h', period: monthly }]
+      .filter(({ period, id }) => !readPreparedSprint(period, id))
+    if (!entries.length) return undefined
+    const outstanding = new Set(entries.map(({ period, id }) => sprintKey(period, id)))
     let worker
+    let timeout
+    let live = true
+    const stop = () => {
+      live = false
+      window.clearTimeout(timeout)
+      worker?.terminate()
+    }
+    const fail = () => {
+      if (!live || latestRequest.current !== requestKey) return
+      setFailed({ requestKey, keys: new Set(outstanding) })
+      stop()
+    }
     try {
       worker = new Worker(new URL('../../game/dailyChallenges.js', import.meta.url), { type: 'module' })
+      worker.onmessage = ({ data }) => {
+        if (!live || latestRequest.current !== requestKey) return
+        const { period, id, entry } = data ?? {}
+        const key = sprintKey(period, id)
+        if (!outstanding.has(key)) return
+        if (!acceptPreparedSprint(period, id, entry)) { fail(); return }
+        outstanding.delete(key)
+        onPrepared()
+        if (!outstanding.size) stop()
+      }
+      worker.onerror = fail
+      worker.onmessageerror = fail
+      timeout = window.setTimeout(fail, 30000)
+      worker.postMessage(entries)
     } catch {
-      return undefined
+      fail()
     }
-    let outstanding = 3
-    worker.onmessage = ({ data: [period, id, teaser] }) => {
-      setTeasers(previous => ({ ...previous, [id]: { period, ...teaser } }))
-      if (--outstanding === 0) worker.terminate()
-    }
-    worker.onerror = () => worker.terminate()
-    worker.postMessage([{ id: '10m', period: daily }, { id: '1h', period: weekly }, { id: '10h', period: monthly }])
-    return () => worker.terminate()
-  }, [daily, weekly, monthly])
-  return teasers
+    return stop
+  }, [daily, weekly, monthly, supportsWorker, onPrepared, requestKey])
+  const fallback = (period, id) => failed?.requestKey === requestKey && failed.keys.has(sprintKey(period, id))
+  const pending = (period, id) => supportsWorker && !fallback(period, id) && !readPreparedSprint(period, id)
+  return { supportsWorker, fallback, pending, onPrepared }
 }
 
 // Arena → Sprints: the current Daily (10 min), Weekly (1 h) and Monthly (10 h) Factory challenges, played in parallel with the main game.
@@ -887,7 +949,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
   const currentTime = () => onlineTimeMs ?? Date.now()
   // A navigation accessory selects an existing run, never starts/replays one.
   const [openFormat, setOpenFormat] = useState(() => state.daily.runs[initialRunFormat] ? initialRunFormat : null)
-  const teasers = useSprintTeasers(getPeriodId('10m', now), getPeriodId('1h', now), getPeriodId('10h', now))
+  const preparation = useSprintPreparation(getPeriodId('10m', now), getPeriodId('1h', now), getPeriodId('10h', now))
   const [details, setDetails] = useState(null)
   useEffect(() => {
     if (onlineTimeMs !== undefined) return undefined
@@ -928,6 +990,11 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
   // The Monthly Sprint is a 10 h run, so its tile Replay asks first.
   const [pendingReplay, setPendingReplay] = useState(null)
   const replay = formatId => {
+    const period = getPeriodId(formatId, currentTime())
+    if (preparation.pending(period, formatId)) {
+      showDetails(DAILY_FORMATS.find(format => format.id === formatId))
+      return
+    }
     const accepted = onlineTimeMs !== undefined
       ? actions.dailyStart(formatId, { period: getPeriodId(formatId, currentTime()) })
       : actions.dailyStart(formatId)
@@ -976,6 +1043,10 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
     const run = candidate?.def.dateId === period ? candidate : null
     const current = period === getPeriodId(format.id, now) && !run?.pauseLocked
     const result = state.daily.results[period]?.[format.id]
+    // No-worker environments retain the old, synchronous deterministic fallback.
+    // A browser with a worker never calibrates during render.
+    const def = run?.def ?? (!current ? spec.def : null) ?? readPreparedSprint(period, format.id)
+      ?? (!preparation.supportsWorker ? generateDailyChallenge(period, format.id) : null)
     return (
       <TrialDetails
         key={`${format.id}|${period}`}
@@ -983,7 +1054,10 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
         autoPause={isTrialAutoPauseOn(state, format.id)}
         current={current}
         timePending={onlineTimeMs !== undefined && !canStartOnlineSprint(format.id, now, period)}
-        def={run?.def ?? spec.def ?? generateDailyChallenge(period, format.id)}
+        def={def}
+        preparationFallback={preparation.fallback(period, format.id)}
+        restartPending={preparation.pending(period, format.id)}
+        onPrepared={preparation.onPrepared}
         format={format}
         now={now}
         onAutoPause={enabled => actions.setTrialAutoPause(format.id, enabled)}
@@ -1013,6 +1087,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
             if (!inPanel) setDetails({ format, period: currentPeriod })
             return
           }
+          if (!readPreparedSprint(period, format.id)) return
           const accepted = (onlineTimeMs !== undefined || Object.keys(draft).length)
             ? actions.dailyStart(format.id, { period, automations: draft })
             : actions.dailyStart(format.id)
@@ -1080,8 +1155,8 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
               const verb = paused ? 'Resume' : 'Continue'
               const percent = run ? getPercent(run) : 0
               const hasDetails = Boolean(run || result)
-              const teaser = run ? getSprintTeaser(run.def)
-                : teasers[format.id]?.period === period ? teasers[format.id] : null
+              const prepared = readPreparedSprint(period, format.id)
+              const teaser = run ? getSprintTeaser(run.def) : prepared ? getSprintTeaser(prepared) : null
               return (
                 <SidePanelItem id={format.id} key={format.id} title={`${format.cadenceLabel} Sprint`}>
                 {item => { panelItems.current[format.id] = item; return (
@@ -1118,7 +1193,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onl
                       {!run && result && (
                         <ActionButton
                           aria-label={`reattempt sprint ${format.id}`}
-                          disabled={onlineTimeMs !== undefined && !canStartOnlineSprint(format.id, now, period)}
+                          disabled={preparation.pending(period, format.id) || (onlineTimeMs !== undefined && !canStartOnlineSprint(format.id, now, period))}
                           onClick={() => (format.cadence === 'monthly' ? setPendingReplay(format) : replay(format.id))}
                           type="button"
                           variant="primary"

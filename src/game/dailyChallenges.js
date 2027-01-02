@@ -511,22 +511,51 @@ export const buildDailyCandidate = (dateId, formatId, attempt, namespace = '') =
 }
 
 const generated = new Map()
+const generationKey = (dateId, formatId, namespace = '') => `${namespace}|${dateId}|${formatId}`
+const remember = (key, entry) => {
+  if (generated.size > 64) generated.clear()
+  generated.set(key, entry)
+  return entry
+}
 const generate = (dateId, formatId, namespace = '') => {
-  const key = `${namespace}|${dateId}|${formatId}`
+  const key = generationKey(dateId, formatId, namespace)
   let entry = generated.get(key)
   if (!entry) {
     for (let attempt = 0; attempt < DAILY_MAX_GENERATION_ATTEMPTS && !entry; attempt++) entry = buildDailyCandidate(dateId, formatId, attempt, namespace)
     // The fallback draws nothing from the seed, so it is the same definition for every date — and known good
     // (asserted for every format in dailyChallenges.test.js).
     entry ??= buildDailyCandidate(dateId, formatId, 'fallback')
-    if (generated.size > 64) generated.clear()
-    generated.set(key, entry)
+    remember(key, entry)
   }
   return entry
 }
 
 // Same (dateId, formatId, version) → deeply equal definition. No Math.random, no Date. Memoised (it simulates).
 export const generateDailyChallenge = (dateId, formatId) => generate(dateId, formatId).def
+// Only the exact bundled worker or equivalent local generator warms this process-local
+// cache; never hydrate it from saves, a server response or an arbitrary player input.
+// The caller must correlate the response to a still-live request before accepting it.
+export const readPreparedSprint = (period, id) => generated.get(generationKey(period, id))?.def ?? null
+export const prepareSprint = (period, id) => generate(period, id)
+export const acceptPreparedSprint = (period, id, entry) => {
+  const format = DAILY_FORMAT_BY_ID[id]
+  const def = entry?.def
+  const attempt = entry?.validation?.attempt
+  const validAttempt = attempt === 'fallback'
+    || (Number.isInteger(attempt) && attempt >= 0 && attempt < DAILY_MAX_GENERATION_ATTEMPTS)
+  if (!format || !def || !validAttempt || def.dateId !== period || def.formatId !== id
+      || def.generatorVersion !== DAILY_GENERATOR_VERSION
+      || def.seed !== hashString(`${period}|${id}|v${DAILY_GENERATOR_VERSION}|${attempt}`)
+      || def.limitSeconds !== format.seconds || def.stepSeconds !== format.stepSeconds
+      || !Number.isFinite(def.objective?.target) || def.objective.target <= 0
+      || typeof def.objective?.label !== 'string' || !DAILY_OBJECTIVE_KINDS[def.objective?.kind]
+      || !Array.isArray(def.automations) || def.automations.some(key => !Object.hasOwn(AUTOMATION_BY_KEY, key))
+      || !entry.startGame?.resources || !Number.isFinite(entry.startGame.resources[MONEY_ID])) return false
+  const key = generationKey(period, id)
+  // Never replace a definition already produced by the main generator.
+  if (!generated.has(key)) remember(key, entry)
+  return true
+}
 // Read the real starting switches, including automations held during the seeded warm-up.
 export const getSprintStartingAutomation = (dateId, formatId) => {
   const { def, startGame } = generate(dateId, formatId)
@@ -552,12 +581,13 @@ export const getSprintTeaser = def => {
   return { title, hook }
 }
 
-// The overview uses the same seeded definition as Open without running the
-// calibration bot on the UI thread. No seeds or game rules are changed here.
+// The overview, detail, starting switches and eventual Start all use the exact
+// same generated entry. Structured clone preserves the starting game (including
+// non-JSON values); the calibration bot runs once, off the UI thread.
 if (typeof DedicatedWorkerGlobalScope !== 'undefined' && globalThis instanceof DedicatedWorkerGlobalScope) {
   globalThis.addEventListener('message', ({ data: entries }) => {
     for (const { period, id } of entries) {
-      globalThis.postMessage([period, id, getSprintTeaser(generateDailyChallenge(period, id))])
+      globalThis.postMessage({ period, id, entry: prepareSprint(period, id) })
     }
   })
 }
