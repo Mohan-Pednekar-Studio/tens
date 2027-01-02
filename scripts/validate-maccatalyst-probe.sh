@@ -8,18 +8,33 @@ expected="$1"
 output="$2"
 [[ "$expected" =~ ^[0-9a-f]{40}$ ]] || { echo 'Exact admitted SHA required' >&2; exit 2; }
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
-[[ "$(git -C "$root" rev-parse HEAD)" == "$expected" ]] || { echo 'Checkout differs from admitted SHA' >&2; exit 1; }
-[[ -z "$(git -C "$root" status --porcelain --untracked-files=normal)" ]] || { echo 'Clean admitted checkout required' >&2; exit 1; }
+# Capture command results separately so a failed lookup cannot masquerade as
+# an empty (clean) status. Recheck both the SHA and cleanliness after each phase.
+require_clean_checkout() {
+  local revision status
+  revision="$(git -C "$root" rev-parse HEAD)" || { echo 'Unable to verify admitted SHA' >&2; exit 1; }
+  [[ "$revision" == "$expected" ]] || { echo 'Checkout differs from admitted SHA' >&2; exit 1; }
+  status="$(git -C "$root" status --porcelain --untracked-files=normal)" || { echo 'Unable to verify clean admitted checkout' >&2; exit 1; }
+  [[ -z "$status" ]] || { echo "$1" >&2; exit 1; }
+}
+require_clean_checkout 'Clean admitted checkout required'
 project="$root/ios/App/App.xcodeproj"
 pbx="$project/project.pbxproj"
 [[ -f "$pbx" && ! -L "$pbx" && ! -L "$project" && ! -L "$root/ios" && ! -L "$root/ios/App" && ! -L "$root/ios/App/App" ]] || { echo 'Tracked real project required' >&2; exit 1; }
-[[ "$(grep -c 'SUPPORTS_MACCATALYST = NO;' "$pbx")" == 2 && "$(grep -c 'DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;' "$pbx")" == 2 ]] || { echo 'Default App Catalyst/identity settings changed' >&2; exit 1; }
-! grep -Eq 'SUPPORTS_MACCATALYST = YES;|Embed Watch Content' "$pbx" || { echo 'Default Catalyst override or Watch embedding forbidden' >&2; exit 1; }
+support_defaults="$(grep -c 'SUPPORTS_MACCATALYST = NO;' "$pbx")" || { echo 'Unable to verify default Catalyst settings' >&2; exit 1; }
+identity_defaults="$(grep -c 'DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;' "$pbx")" || { echo 'Unable to verify default identity settings' >&2; exit 1; }
+[[ "$support_defaults" == 2 && "$identity_defaults" == 2 ]] || { echo 'Default App Catalyst/identity settings changed' >&2; exit 1; }
+if grep -Eq 'SUPPORTS_MACCATALYST = YES;|Embed Watch Content' "$pbx"; then
+  echo 'Default Catalyst override or Watch embedding forbidden' >&2; exit 1
+else
+  [[ $? == 1 ]] || { echo 'Unable to verify default Catalyst/Watch settings' >&2; exit 1; }
+fi
 # The ordinary generated web bundle and Capacitor config must be new for this probe.
 for path in dist ios/App/App/public ios/App/App/capacitor.config.json ios/App/TensWatch/Generated; do
   [[ ! -e "$root/$path" && ! -L "$root/$path" ]] || { echo "Disposable checkout contains prior generated path: $path" >&2; exit 1; }
 done
-[[ "$(uname -s)" == Darwin ]] || { echo 'Apple SDK compile requires existing admitted Mac job' >&2; exit 1; }
+host_os="$(uname -s)" || { echo 'Unable to verify Mac host' >&2; exit 1; }
+[[ "$host_os" == Darwin ]] || { echo 'Apple SDK compile requires existing admitted Mac job' >&2; exit 1; }
 [[ "$output" == /* && -d "$output" && ! -L "$output" ]] || { echo 'Existing absolute real empty output directory required' >&2; exit 2; }
 output="$(cd "$output" && pwd -P)"
 shopt -s nullglob dotglob
@@ -43,7 +58,7 @@ sdk_version="$(xcrun --sdk macosx --show-sdk-version)"
   yarn build:capacitor
   yarn cap:sync ios
 )
-[[ -z "$(git -C "$root" status --porcelain --untracked-files=normal)" ]] || { echo 'Preparation changed tracked or untracked source; review drift' >&2; exit 1; }
+require_clean_checkout 'Preparation changed tracked or untracked source; review drift'
 [[ -f "$root/ios/App/App/public/index.html" && -s "$root/ios/App/App/public/index.html" && ! -L "$root/ios/App/App/public" && ! -L "$root/ios/App/App/public/index.html" ]] || { echo 'Fresh Capacitor game bundle required' >&2; exit 1; }
 
 # Never infer availability from an ineligible destination or an iPhone destination.
@@ -66,7 +81,7 @@ xcodebuild -project "$project" -scheme App -configuration Release -sdk macosx \
   -destination 'generic/platform=macOS,variant=Mac Catalyst' \
   -derivedDataPath "$output/DerivedData" -resultBundlePath "$output/catalyst-compile.xcresult" \
   SUPPORTS_MACCATALYST=YES CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tee "$output/catalyst-compile.log"
-[[ -z "$(git -C "$root" status --porcelain --untracked-files=normal)" ]] || { echo 'Build changed admitted source' >&2; exit 1; }
+require_clean_checkout 'Build changed admitted source'
 [[ -d "$output" && ! -L "$output" && "$(cd "$output" && pwd -P)" == "$output" ]] || { echo 'Compile output root changed' >&2; exit 1; }
 require_real_path() {
   local relative="$1" current="$output" component
@@ -94,9 +109,12 @@ diff -qr "$root/ios/App/App/public" "$output/$app/Contents/Resources/public" || 
 result_files="$(find -P "$output/$result" -type f -size +0c -print)"
 result_links="$(find -P "$output/$result" -type l -print)"
 [[ -n "$result_files" && -z "$result_links" ]] || { echo 'Fresh nonempty non-symlink result bundle required' >&2; exit 1; }
-[[ "$(plutil -extract CFBundleIdentifier raw -o - "$output/$plist")" == com.mohanpednekar.tens ]] || { echo 'Canonical bundle identity missing' >&2; exit 1; }
-[[ -z "$(find -P "$output/$app" -iname TensWatch.app -print)" ]] || { echo 'Watch must not be embedded' >&2; exit 1; }
-case "$(file -b "$output/$binary")" in *Mach-O*executable*) ;; *) echo 'Expected Mach-O executable missing' >&2; exit 1 ;; esac
+bundle_identity="$(plutil -extract CFBundleIdentifier raw -o - "$output/$plist")" || { echo 'Unable to verify bundle identity' >&2; exit 1; }
+[[ "$bundle_identity" == com.mohanpednekar.tens ]] || { echo 'Canonical bundle identity missing' >&2; exit 1; }
+watch_paths="$(find -P "$output/$app" -iname TensWatch.app -print)" || { echo 'Unable to verify absence of Watch embedding' >&2; exit 1; }
+[[ -z "$watch_paths" ]] || { echo 'Watch must not be embedded' >&2; exit 1; }
+binary_type="$(file -b "$output/$binary")" || { echo 'Unable to verify Mach-O executable' >&2; exit 1; }
+case "$binary_type" in *Mach-O*executable*) ;; *) echo 'Expected Mach-O executable missing' >&2; exit 1 ;; esac
 # A Mach-O alone could actually be an iOS or native Mac executable. Inspect every
 # reported build-version record: Catalyst platform, minimum 26 and SDK 27.
 require_real_path catalyst-build-version.log

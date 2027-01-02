@@ -26,14 +26,33 @@ function fixture() {
     const file = join(bin, name)
     writeFileSync(file, '#!/bin/bash\nset -eu\n' + body + '\n'); chmodSync(file, 0o755)
   }
-  stub('uname', 'printf "%s\\n" "${FAKE_OS:-Darwin}"')
+  stub('git', String.raw`case "$*" in
+  *'status --porcelain --untracked-files=normal')
+    countfile="$FAKE_LOG.status-count"; count=0
+    [[ ! -f "$countfile" ]] || read -r count < "$countfile"
+    count=$((count + 1)); echo "$count" > "$countfile"
+    if [[ "$FAKE_MODE" == status-fail-$count ]]; then echo 'git status unavailable' >&2; exit 128; fi ;;
+  *'rev-parse HEAD')
+    countfile="$FAKE_LOG.head-count"; count=0
+    [[ ! -f "$countfile" ]] || read -r count < "$countfile"
+    count=$((count + 1)); echo "$count" > "$countfile"
+    if [[ "$FAKE_MODE" == head-drift-$count ]]; then printf '%040d\n' 1; exit 0; fi ;;
+esac
+PATH="$FAKE_TOOL_PATH" exec git "$@"`)
+  stub('find', String.raw`if [[ "$FAKE_MODE" == watch-scan-fail && "$*" == *'-iname TensWatch.app -print'* ]]; then echo 'find: App scan failed' >&2; exit 1; fi
+PATH="$FAKE_TOOL_PATH" exec find "$@"`)
+  stub('grep', String.raw`if [[ "$FAKE_MODE" == project-scan-fail && "$1" == '-Eq' ]]; then echo 'grep: project scan failed' >&2; exit 2; fi
+PATH="$FAKE_TOOL_PATH" exec grep "$@"`)
+  stub('file', String.raw`if [[ "$FAKE_MODE" == binary-probe-fail ]]; then echo 'Mach-O 64-bit arm64 executable'; exit 1; fi
+PATH="$FAKE_TOOL_PATH" exec file "$@"`)
+  stub('uname', 'printf "%s\\n" "${FAKE_OS:-Darwin}"; [[ "$FAKE_MODE" != host-probe-fail ]]')
   stub('yarn', String.raw`printf "yarn %s profile=%s ads=%s iap=%s\n" "$*" "$TENS_RELEASE_PROFILE" "$VITE_TENS_ADS_ENABLED" "$VITE_TENS_IAP_ENABLED" >> "$FAKE_LOG"
 case "$1" in
   build:capacitor) [[ "$FAKE_MODE" != generator-fail ]] || exit 42; mkdir -p dist; echo 'fresh game' > dist/index.html; echo 'fresh JS' > dist/main.js ;;
   cap:sync) [[ "$*" == 'cap:sync ios' ]] || exit 80; [[ "$FAKE_MODE" != missing-game ]] || exit 0; mkdir -p ios/App/App/public; cp dist/* ios/App/App/public/; if [[ "$FAKE_MODE" == source-drift ]]; then echo drift >> ios/App/App.xcodeproj/project.pbxproj; fi ;;
   *) exit 81 ;;
 esac`)
-  stub('plutil', 'printf "%s\\n" "${FAKE_ID:-com.mohanpednekar.tens}"')
+  stub('plutil', 'printf "%s\\n" "${FAKE_ID:-com.mohanpednekar.tens}"; [[ "$FAKE_MODE" != identity-probe-fail ]]')
   stub('xcrun', String.raw`printf "xcrun %s\n" "$*" >> "$FAKE_LOG"
 if [[ "$1" == --sdk ]]; then echo "$FAKE_SDK"; exit; fi
 [[ "$*" == vtool\ -show-build\ * ]] || exit 80
@@ -81,7 +100,7 @@ case "$FAKE_MODE" in
   linked-result) ln -s "$result/Info.plist" "$result/link" ;;
 esac
 echo 'Mock compile log'`)
-  const env = { ...process.env, PATH: bin + ':' + process.env.PATH, FAKE_LOG: log, FAKE_MODE: 'ok', FAKE_XCODE: '27.0', FAKE_SDK: '27.0', FAKE_PLATFORM: 'MACCATALYST', FAKE_MIN: '26.0', FAKE_LINK_SDK: '27.0', VITE_TENS_ADS_ENABLED:'true', VITE_TENS_IAP_ENABLED:'true' }
+  const env = { ...process.env, FAKE_TOOL_PATH: process.env.PATH, PATH: bin + ':' + process.env.PATH, FAKE_LOG: log, FAKE_MODE: 'ok', FAKE_XCODE: '27.0', FAKE_SDK: '27.0', FAKE_PLATFORM: 'MACCATALYST', FAKE_MIN: '26.0', FAKE_LINK_SDK: '27.0', VITE_TENS_ADS_ENABLED:'true', VITE_TENS_IAP_ENABLED:'true' }
   const run = (settings = {}, revision = sha, output = out) => spawnSync('bash', [join(repo, 'scripts/validate-maccatalyst-probe.sh'), revision, output], { cwd: repo, encoding: 'utf8', env: { ...env, ...settings } })
   const commands = () => { try { return readFileSync(log, 'utf8') } catch { return '' } }
   return { repo, out, sha, run, commands, cleanup: () => rmSync(temp, { recursive: true, force: true }) }
@@ -151,3 +170,33 @@ test('nonempty output or output nested in admitted source fails before native to
     } finally { f.cleanup() }
   }
 })
+
+// An error from a proof command is not affirmative evidence, even if output
+// is empty (expected for a clean checkout/absent Watch) or otherwise plausible.
+test('clean admitted SHA/status proof fails closed before and after preparation and compile', () => {
+  for (const mode of ['status-fail-1', 'status-fail-2', 'status-fail-3', 'head-drift-2', 'head-drift-3']) {
+    const f = fixture()
+    try {
+      const r = f.run({FAKE_MODE: mode}), commands = f.commands()
+      assert.notEqual(r.status, 0, mode)
+      assert.doesNotMatch(r.stdout, /compile only:/, mode)
+      if (mode.endsWith('-1')) assert.equal(commands, '', mode)
+      if (mode.endsWith('-2')) assert.doesNotMatch(commands, /CODE_SIGNING_ALLOWED/, mode)
+      if (mode.endsWith('-3')) assert.match(commands, /CODE_SIGNING_ALLOWED=NO/, mode)
+    } finally { f.cleanup() }
+  }
+}, 30000)
+
+test('failed project, host, Watch, identity or file proof cannot masquerade as success', () => {
+  for (const mode of ['project-scan-fail', 'host-probe-fail', 'watch-scan-fail', 'identity-probe-fail', 'binary-probe-fail']) {
+    const f = fixture()
+    try {
+      const r = f.run({FAKE_MODE: mode}), commands = f.commands()
+      assert.notEqual(r.status, 0, mode)
+      assert.doesNotMatch(r.stdout, /compile only:/, mode)
+      assert.match(r.stderr, /Unable to verify/, mode)
+      if (['project-scan-fail', 'host-probe-fail'].includes(mode)) assert.equal(commands, '', mode)
+      else assert.match(commands, /CODE_SIGNING_ALLOWED=NO/, mode)
+    } finally { f.cleanup() }
+  }
+}, 30000)
