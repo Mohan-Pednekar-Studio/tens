@@ -13,16 +13,16 @@ const workflow = parse(fs.readFileSync(workflowPath, 'utf8'));
 const steps = workflow.jobs.maintenance.steps;
 
 describe('autonomous-maintenance.yml workflow-file push auth', () => {
-  it('checks out with GH_AUTOMATION_PAT so git push is not the job GITHUB_TOKEN', () => {
+  it('checks out with the exact scoped App token so a git push triggers checks', () => {
     const checkout = steps.find((step) => String(step.uses || '').startsWith('actions/checkout@'));
-    expect(checkout.with.token).toBe('${{ secrets.GH_AUTOMATION_PAT }}');
+    expect(checkout.with.token).toBe('${{ steps.maintenance-app.outputs.token }}');
     expect(checkout.with['fetch-depth']).toBe(0);
   });
 
-  it('keeps the Claude step on the same PAT for gh and the action token', () => {
+  it('keeps Claude on the same scoped App token for gh and the action token', () => {
     const claude = steps.find((step) => step.id === 'claude');
-    expect(claude.env.GH_TOKEN).toBe('${{ secrets.GH_AUTOMATION_PAT }}');
-    expect(claude.with.github_token).toBe('${{ secrets.GH_AUTOMATION_PAT }}');
+    expect(claude.env.GH_TOKEN).toBe('${{ steps.maintenance-app.outputs.token }}');
+    expect(claude.with.github_token).toBe('${{ steps.maintenance-app.outputs.token }}');
   });
 });
 

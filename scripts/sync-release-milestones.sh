@@ -5,7 +5,7 @@
 # old version-titled milestones once, then assigns the UI-revamp (#138–#140), Era (#407) and
 # guide-screen (#1228) issue groups. Safe to rerun on every housekeeping pass.
 #
-# Requires `gh` with Issues read/write (GH_AUTOMATION_PAT in GHA, or a maintainer's
+# Requires `gh` with Issues read/write (the job-scoped Issues-write token in GHA, or a maintainer's
 # local `gh` session — see docs/AUTOMATION.md).
 #
 # Usage: sync-release-milestones.sh [--dry-run]
@@ -35,10 +35,16 @@ run() {
   fi
 }
 
+. "$(dirname "${BASH_SOURCE[0]}")/hygiene-issue-read.sh"
+
 milestone_number() {
-  local title=$1
-  gh api "repos/{owner}/{repo}/milestones?state=all" --paginate \
-    --jq ".[] | select(.title==\"$title\") | .number" | head -1
+  local title=$1 matches
+  matches=$(gh api "repos/{owner}/{repo}/milestones?state=all" --paginate \
+    --jq ".[] | select(.title==\"$title\") | .number") || return 2
+  if [ -n "$matches" ] && ! [[ "$matches" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Milestone '$title': ambiguous or invalid inventory — refusing writes." >&2; return 2
+  fi
+  printf '%s\n' "$matches"
 }
 
 ensure_milestone() {
@@ -64,9 +70,10 @@ ensure_milestone() {
 rename_milestone() {
   local old=$1
   local new=$2
-  local num
+  local num existing
   num=$(milestone_number "$old")
-  if [ -n "$num" ] && [ -z "$(milestone_number "$new")" ]; then
+  existing=$(milestone_number "$new")
+  if [ -n "$num" ] && [ -z "$existing" ]; then
     run gh api "repos/{owner}/{repo}/milestones/$num" -X PATCH -f "title=$new" >/dev/null
     echo "Renamed milestone '$old' → '$new' (#$num)."
   fi
@@ -88,7 +95,9 @@ close_if_done() {
 assign_milestone() {
   local issue=$1
   local milestone_title=$2
-  if ! gh issue view "$issue" --json number >/dev/null 2>&1; then
+  local state
+  state=$(issue_state "$issue") || return 2
+  if [ "$state" = MISSING ]; then
     echo "Issue #$issue: not found — skipping."
     return 0
   fi

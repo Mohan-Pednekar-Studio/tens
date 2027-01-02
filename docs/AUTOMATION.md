@@ -9,33 +9,26 @@ default.
 Three Claude-side workflows under `.github/workflows/` (`autonomous-maintenance.yml`,
 `main-ci-heal.yml`, `automation-self-heal.yml`) run Claude Code and GitHub automation
 unattended to open and fix up PRs. None of them merges anything: the PR babysitter routine (below)
-does, processing PRs in ascending PR-number order (see "Auto-merge"). All three authenticate git/GitHub operations
-with a `GH_AUTOMATION_PAT` repo secret instead of the default `GITHUB_TOKEN`, because
-commits/pushes/merges authored by the default token can't trigger other workflows (see
-`docs/DESIGN_HISTORY.md` for why this matters concretely).
-`autonomous-maintenance.yml`'s checkout passes that PAT as `token:`. `actions/checkout@v7`
-persists the checkout credential for later `git push`, and `claude-code-action` does not
-reliably replace it, so the step's `github_token:` alone is not what `git push` uses. The
-default `GITHUB_TOKEN` is a GitHub App token without `workflows` permission; GitHub rejects
-those pushes with `refusing to allow a GitHub App to create or update workflow … without
-workflows permission`. The PAT's `Workflows: write` (issue #62) is what allows a task that
-edits `.github/workflows/**` to push. Read-only guard steps and the deploy-failure comment
-still use `GITHUB_TOKEN`; they do not push workflow files.
-`autonomous-maintenance.yml`/`main-ci-heal.yml`/`automation-self-heal.yml` additionally need `id-token: write` (OIDC token for
-`claude_code_oauth_token` auth) and `autonomous-maintenance.yml` needs `issues: write` (so its
-guard step's `gh issue list --label claude-task` doesn't silently return empty) and
-`security-events: read` (so its guard step's default-`GITHUB_TOKEN` call to the Dependabot alerts
-REST API, used by Phase 0(c)/Phase B item 2 below, doesn't come back empty or 403 — GitHub enables
-Dependabot alerts by default for public repos, so no separate manual step is needed for this one).
-The code-scanning/secret-scanning alert feeds (#55's alert-to-bug wiring, both engines' guard
-steps) instead authenticate as `GH_AUTOMATION_PAT` — secret-scanning alerts have no
-`GITHUB_TOKEN` scope at all — and depend on the PAT's "Code scanning alerts: read" /
-"Secret scanning alerts: read" scopes tracked in #62's checklist; each feed fails soft on
-any API error — a `::warning` in the step log plus an explicit `(unavailable — fetch
-failed)` marker in the feed — so a missing scope or outage never turns a run red, but is
-also never indistinguishable from "no alerts".
-`automation-self-heal.yml` also needs `issues: write` so it can file `automation-failure` triage
-issues when a config-level fix isn't confident.
+does, processing PRs in ascending PR-number order (see "Auto-merge"). TENS maintenance
+(#1922) is gated on `TENS_MAINTENANCE_APP_ENABLED=true` and the exact protected main identity.
+The private TENS-only GitHub App uses workload identity federation (OIDC), no PAT or private
+key fallback. GitHub operations mint a short-lived installation token from the pinned
+`actions/create-github-app-token` action. Only the role-specific repository permissions are
+requested; App pushes trigger normal PR CI. Each Claude checkout and `github_token` uses the
+same scoped App token. Devin's manual-only job checks out read-only, mints immediately before
+its bounded (50-minute) write phase, and configures the `gh` credential helper without storing
+an installation token in a file. Main CI's one-shot rerun gets Actions write alone; source
+healing does not get Workflows write. Manual rollback can open a review-only PR, not deploy.
+Read-only guards and deterministic issue/milestone maintenance use the existing job token,
+with Issues write only where needed. The code/secret alert feeds keep their existing bounded
+and explicit unavailable-on-error behavior. No secret-scanning, secrets, admin or organization
+permissions are granted to the maintenance App. Code scanning uses the job's existing
+`security-events: read`; secret scanning has no such GITHUB_TOKEN scope and stays explicitly
+unavailable until separately authorized via a sanitized read path. GitHub security scanning
+itself is unchanged. The actor's permissions are still checked by the pinned Claude action;
+no wildcard or non-write-user bypass is introduced. A protected source merge, exact trust
+configuration and actual token-mint proof are distinct from successfully restored scheduled
+maintenance.
 
 **Cost implications:** this repo is public, so GitHub Actions minutes on standard runners are free and
 unlimited. The real constraint is agent usage quota:
@@ -253,10 +246,10 @@ GitHub Pages publisher cannot be recreated by autonomous work.
 
 **Maintainer-checklist verification (#63).** A plain-Node step, `Verify maintainer checklist (#62)`
 (`scripts/verify-maintainer-checklist.mjs`, tested by `.test.js`), runs every invocation. It checks the
-API-verifiable items on pinned issue #62 (PAT secret exists, `test` required on
-`main`, Code Owners review required, Discussions enabled, PAT Projects scope via `gh project list`,
+API-verifiable items on pinned issue #62 (`test` required on
+`main`, Code Owners review required, Discussions enabled,
 "Allow auto-merge" on — #1249) and rewrites passing `- [ ] text` lines to `- [x] ~~text~~` (also
-normalising checked-without-strike lines), commenting once when all verifiable items are done. A ticked
+normalising checked-without-strike lines), commenting once when all verifiable items are done. Historical PAT and Projects-scope lines are UNKNOWN and never trigger secret enumeration or organization reads. A ticked
 item whose check now **definitely** fails (a setting switched back off) is un-ticked to `- [ ] text` with
 a `::warning::`. API errors leave a line untouched. It never edits
 the "Tracked separately" section and deliberately does **not** check `Workflows: write` — only a real
@@ -271,7 +264,7 @@ On demand, `node scripts/verify-maintainer-checklist.mjs --dry-run` prints a PAS
 `skip` output, the same posture as the public health probe above: no judgment call is needed for
 closing shipped issues, unblocking ready work, or keeping milestone assignments in sync, so a
 script suffices and it shouldn't silently stop just because the 5-PR ceiling skipped that run's
-Claude task. Both authenticate with `GH_AUTOMATION_PAT` and are idempotent, so running them twice
+Claude task. Both use the existing job-scoped Issues-write GitHub token and are idempotent, so running them twice
 daily (rather than on a separate housekeeping-only schedule) is harmless.
 
 **Concurrency.** A top-level `concurrency: { group: autonomous-maintenance, cancel-in-progress: false
@@ -426,7 +419,7 @@ Each run installs the Devin CLI (credentials from the `DEVIN_CLI_CREDENTIALS` re
 and `claude/auto-*` open PRs together toward the shared 5-PR ceiling (a red main bypasses it)
 and sorts the backlog `priority:high` → normal → `priority:low` with `blocked` excluded. Its
 guard step and prompt also mirror the #55 pieces — the open-`bug` feed, the code-scanning and
-secret-scanning alert feeds (same `GH_AUTOMATION_PAT` auth and fail-soft posture), the
+secret-scanning alert feeds (same job-token read scope and fail-soft posture), the
 bug-filing rule, the alert-to-bug wiring, the orphaned-branch feed + resume/delete rules, and Phase
 A's within-tier Impact weighing — minus Dependabot alerts, which stay the Claude engine's Phase
 0(c)/Phase B item 2 job.
@@ -548,7 +541,7 @@ logs are fetched with `gh run view --log-failed` and capped (~80 KiB / ~1200 lin
 passed to the agent.
 
 **Agent:** `anthropics/claude-code-action@v1` with `CLAUDE_CODE_OAUTH_TOKEN` +
-`GH_AUTOMATION_PAT`, `--max-turns 25`, no `yarn` tools (workflow-config only).
+scoped OIDC installation token, `--max-turns 25`, no `yarn` tools (workflow-config only).
 `settings.permissions.deny` blocks Edit/Write on `ci.yml`, `deploy.yml`, `release.yml`, and
 `automation-self-heal.yml` itself — and deliberately **omits** the watched automation workflow
 files so a confident config fix can land (issue #36's deny-list-narrowing authorization). Choose
@@ -556,7 +549,7 @@ exactly one path: (1) confident config fix → draft PR on
 `claude/self-heal-<slug>-<short-desc>`; (2) residual transient/infra (GitHub API 5xx,
 runner/network) → no-op (Claude-side 429/5xx on autonomous-maintenance already stay green
 upstream); (3) not confidently fixable → `automation-failure` issue (deduped). Never weakens
-never-self-merge / always-open-a-PR / PAT+OIDC auth / `ci.yml`/`deploy.yml` deny entries /
+never-self-merge / always-open-a-PR / scoped keyless OIDC auth / `ci.yml`/`deploy.yml` deny entries /
 duplicate-PR or budget guards; never `gh run rerun`s the failed run.
 
 ### Main CI heal (`main-ci-heal.yml`, #37)
@@ -566,14 +559,14 @@ Trigger: `workflow_run: [completed]` on `CI`, filtered in-job to `head_branch ==
 `conclusion == 'failure'`. Two deliberately distinct jobs:
 
 1. `rerun-check` (`run_attempt == 1`): `gh run rerun --failed` once, then `gh run watch --exit-status`
-   (needs Actions: write on `GH_AUTOMATION_PAT` — `GITHUB_TOKEN` would rerun without firing this
+   (uses an Actions-write-only OIDC installation token — `GITHUB_TOKEN` would rerun without firing this
    workflow's next `workflow_run` event). A green rerun means flakiness — nothing else happens.
 2. `diagnose-fix` (`run_attempt >= 2`, i.e. the rerun's own failure event): guard skips when any
    `claude/heal-main-*` PR is open (cap 2) or `main` has moved past the broken SHA; otherwise
    checks out the default-branch tip (not `workflow_run.head_sha` — CodeQL untrusted-checkout;
    the guard already pinned the SHA), runs `setup-node-yarn` with `install: "false"` so a
    lockfile failure on main cannot block the agent, then `anthropics/claude-code-action@v1`
-   (`--max-turns 30`, PAT + OIDC) fixes the application code on a `claude/heal-main-<desc>`
+   (`--max-turns 30`, scoped App token + Claude OAuth) fixes the application code on a `claude/heal-main-<desc>`
    branch and opens a PR. Never pushes to `main`, never self-merges.
 
 Deny list (via `scripts/claude-deny-settings.sh`): base files plus `main-ci-heal.yml` and
@@ -650,7 +643,7 @@ outside contributors, `hold`/`do-not-merge`/`wip` labels, branches that workflow
 (`claude/auto-*`, `claude/team-*` (dev-team skill), `claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`,
 `chore/graphify-upgrade-*`, `cursor/*`, `devin/*`: they keep their never-self-merge rule), `revert-deploy/*`, `release/next` (needs `verify-pr`), and any PR that
 touches a workflow-control file from `.github/CODEOWNERS` (those still need the maintainer). It uses
-`GH_AUTOMATION_PAT` so the merge starts the push workflows. The PR babysitter routine and interactive
+the dedicated auto-merge App so the merge starts the push workflows. The PR babysitter routine and interactive
 sessions still merge directly under "Direct merge"; the babysitter's own scheduled-task prompt lives
 outside this repo, so if it still disarms PRs without an `APPROVE` marker, that prompt needs the same
 update. Requires the repo setting **"Allow auto-merge"** (Settings → General) to stay on.
@@ -676,11 +669,14 @@ your own PR (autonomous workflow runs, Devin, dev-team roles); `auto-merge.yml` 
 
 **One-time manual prerequisites** (not settable through tools available to a Claude Code
 session):
-- The `GH_AUTOMATION_PAT` repo secret (fine-grained PAT scoped to this repo, legacy: since 2026-12-30 the org refuses it as a fine-grained token over 366 days, #1922; per the owner's no-PAT direction the fix is migrating to a scoped GitHub App installation token from existing approved Apps, never creating or rotating a PAT — Contents: read/write,
-  Pull requests: read/write, Issues: read/write, Workflows: write, Actions: write — required by
-  `main-ci-heal.yml`'s `gh run rerun` / `gh run watch`; workflow-level `permissions: actions: write`
-  only covers `GITHUB_TOKEN`), alongside
-  `CLAUDE_CODE_OAUTH_TOKEN`.
+- A private **TENS maintenance** GitHub App installed only on `Mohan-Pednekar-Studio/tens`.
+  Repository permissions: Actions, Contents, Issues, Pull requests, and Workflows write
+  (Metadata read is mandatory). Each role requests its minimum subset. No admin, secrets,
+  organization permissions or personal access tokens; no long-lived private key. OIDC trust
+  only for these exact five protected-main workflow files and their allowed events; neither
+  the release nor the shared Mac queue App is repurposed. Set `TENS_MAINTENANCE_APP_CLIENT_ID`
+  and enable only after exact source review and verified trust/token preflight. Preserve the
+  existing subscription-based `CLAUDE_CODE_OAUTH_TOKEN`. Never enable Devin's schedule.
 - Branch protection on `main` requiring the `test` check from `ci.yml`.
 - "Allow auto-merge" in Settings → General **on** (`auto-merge.yml` arms auto-merge — see
   "Auto-merge"; verified on every run by the #62 checklist step, which un-ticks it if it is turned off).
@@ -810,7 +806,7 @@ agent); fires on **every** `push` to `main` (a docs-only merge must still refres
   count, and its bullets never change the bump type, though they are carried into the release section,
   tag message and GitHub Release body), resets branch `release/next` to main,
   runs `scripts/bump-version.mjs` (semver rules: CLAUDE.md "Changelog convention"), force-pushes it
-  (PAT, so CI runs) and opens or retitles the single "Release vX.Y.Z" PR. `concurrency: release-pr`
+  (release App token, so CI runs) and opens or retitles the single "Release vX.Y.Z" PR. `concurrency: release-pr`
   with cancel-in-progress — only the newest main matters. main is PR-only (ruleset `Main`), which is
   why the bump goes through a PR instead of a direct push. The **PR babysitter** merges it once CI is
   green and `node <base-checkout>/scripts/release-automation.mjs verify-pr origin/main origin/release/next` passes (proves the diff is
@@ -823,14 +819,14 @@ agent); fires on **every** `push` to `main` (a docs-only merge must still refres
   already-open release PR, and pass `--allow-major` to `verify-pr` only while the variable is set);
   unset it after that release merges. Section dates are stamped in IST (`--date`).
 - **`backfill`** (after `tag-and-release`) — `node scripts/release-automation.mjs missing-tags` lists
-  every untagged CHANGELOG version except the **current** one (owned by `tag-and-release`, PAT →
+  every untagged CHANGELOG version except the **current** one (owned by `tag-and-release`, release App →
   store upload) with its commit: an older live release at the commit where `package.json` became it
   (only possible if its run was missed or overtaken — a newer release has already shipped, so a
   suppressed store upload for it is harmless), else (retro versions never in `package.json`) the last
   first-parent main commit on or before its date (IST). Versions/tags without a CHANGELOG section
   are skipped with a warning; each gets a GitHub Release (`--target <sha>`, `--latest=false`), and tags without a Release
   (v0.1.0–v0.5.0 predate this job) get one. An old tag must never start `store-release.yml`'s `v*`
-  trigger: with more than 3 missing, the tags are pushed in **one** `git push` with the PAT (GitHub
+  trigger: with more than 3 missing, the tags are pushed in **one** `git push` with the release App token (GitHub
   creates no push events for more than three tags pushed at once, and `GITHUB_TOKEN` is refused — HTTP
   403 — on commits that changed workflow files), then their Releases are created with `GITHUB_TOKEN`;
   with 1–3 missing, each is created with `GITHUB_TOKEN` (no events), and one it can't create is skipped
@@ -842,7 +838,7 @@ a version's tag entirely), reads `package.json`'s `"version"` there and resolves
 commit** (`release-automation.mjs version-commit` — the first first-parent commit with that
 version, never HEAD), and exits when both the tag and its GitHub Release already exist. It runs on
 every push and is the sole owner of the current version's tag (backfill skips it), so a missed or
-overtaken run self-heals on the next push and the tag is always pushed with the PAT —
+overtaken run self-heals on the next push and the tag is pushed with the dedicated release App —
 The Android tag trigger of `store-release.yml` fires exactly once per release; the iOS schedules are independent. An existing tag is always verified first: it is
 accepted at the release commit, or at another earlier first-parent main commit whose `package.json`
 has the same version (a later `versionCode`-only raise moves the computed commit — the existing tag stays); a tag
@@ -850,7 +846,7 @@ on a commit with a different version is a manual/historical tag and fails loudly
 `## [x.y.z]` section from `CHANGELOG.md` — reusing `bump-version.mjs`'s
 `extractVersionSection`, one parser for both the tag message and the Release body — pushes an
 annotated `v<version>` tag at that release commit, and creates a GitHub Release (`v<version>`
-title, notes = the same changelog section). Both writes go through `GH_AUTOMATION_PAT`; this job
+title, notes = the same changelog section). Both writes go through the separate dedicated TENS release App; this job
 makes **no commits and no PRs** (only `release-pr` commits, and only to `release/next`), so "never
 push to main" stays intact — the bump lands on main only by merging the release PR. If `package.json`'s
 version has no matching changelog section (or one with no bullet entries) the run fails loudly
@@ -878,7 +874,7 @@ commit on `main`, it lets Cloudflare deploy as usual. Whole-tree targets older t
 boundary are rejected so a rollback cannot restore the retired GitHub Pages publisher or old
 maintenance scripts. Use a scoped rollback/forward fix for older source. Use it when a forward fix
 would be slower than restoring the previous state; the PR still waits for the usual required
-checks. Writes use `GH_AUTOMATION_PAT`. Automatic rollback detection is out of scope.
+checks. Writes use a scoped TENS maintenance installation token. Automatic rollback detection is out of scope.
 
 ### PR review & testing cadence
 

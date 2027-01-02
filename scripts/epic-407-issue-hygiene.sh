@@ -3,7 +3,7 @@
 # Closes merged/stray issues, posts design-lock comments, and labels remaining
 # sub-issues so Phase A can pick them up.
 #
-# Requires `gh` authenticated with Issues read/write (GH_AUTOMATION_PAT in GHA,
+# Requires `gh` authenticated with Issues read/write (the job-scoped Issues-write token in GHA,
 # or a maintainer's local `gh` session — see docs/AUTOMATION.md).
 #
 # Usage: epic-407-issue-hygiene.sh [--dry-run]
@@ -34,22 +34,25 @@ run() {
   fi
 }
 
-issue_state() {
-  gh issue view "$1" --json state --jq '.state' 2>/dev/null || echo 'MISSING'
-}
+. "$(dirname "${BASH_SOURCE[0]}")/hygiene-issue-read.sh"
 
 has_marker_comment() {
-  local num=$1
-  gh api --paginate "repos/{owner}/{repo}/issues/${num}/comments" \
-    --jq '.[].body' 2>/dev/null | grep -Fq "$MARKER" || return 1
+  local num=$1 comments
+  comments=$(gh api --paginate "repos/{owner}/{repo}/issues/${num}/comments" --jq '.[].body') || return 2
+  grep -Fq "$MARKER" <<< "$comments"
 }
 
 post_comment_once() {
   local num=$1
-  local body=$2
+  local body=$2 state rc
+  state=$(issue_state "$num") || return 2
+  if [ "$state" = MISSING ]; then echo "Issue #$num: not found — skipping."; return 0; fi
   if has_marker_comment "$num"; then
     echo "Issue #$num: hygiene comment already present — skipping."
     return 0
+  else
+    rc=$?
+    if [ "$rc" -ne 1 ]; then echo "Issue #$num: comment read failed — refusing writes." >&2; return 2; fi
   fi
   run gh issue comment "$num" --body "${body}
 
@@ -76,9 +79,13 @@ close_if_open() {
 }
 
 add_label_if_missing() {
-  local num=$1
-  local label=$2
-  if gh issue view "$num" --json labels --jq '.labels[].name' 2>/dev/null | grep -Fxq "$label"; then
+  local num=$1 label=$2 labels rc
+  if labels=$(issue_labels "$num"); then :; else
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "Issue #$num: not found — skipping labels."; return 0; fi
+    return 2
+  fi
+  if  grep -Fxq "$label" <<< "$labels"; then
     echo "Issue #$num: label '$label' already set — skipping."
     return 0
   fi
@@ -124,7 +131,8 @@ post_comment_once 413 "**Dependency update:** #410 merged — document final shi
 post_comment_once 414 "**Dependency update:** v1 engine awards Eons with hyperscaler spend only; full Eon shop tree still needs maintainer-approved spend design before coding. **Blocked by maintainer spend spec** — do not implement until design is recorded here. Phase A must skip until unblocked."
 
 for num in 411 412 413 414; do
-  if [ "$(issue_state "$num")" = 'MISSING' ]; then
+  state=$(issue_state "$num")
+  if [ "$state" = 'MISSING' ]; then
     echo "Issue #$num: not found — skipping labels."
     continue
   fi

@@ -1,5 +1,5 @@
-// Read-only guard for the dormant hygiene companion. Existing legacy scripts
-// are unchanged. Run their dry-runs behind a deliberately narrow fake gh
+// Read-only guard for the dormant hygiene companion. Legacy scripts
+// also fail closed on ambiguous reads. Run their dry-runs behind a deliberately narrow fake gh
 // interface, forwarding only reads to the real provider. Any ambiguity is
 // sticky, including errors swallowed by the legacy scripts.
 import { spawnSync } from 'node:child_process';
@@ -63,6 +63,16 @@ function shim(args) {
   }
   if(args[0]==='api') {
     const normalized=args.map(x=>x.replace('repos/{owner}/{repo}',route));
+    if(normalized.length===4 && normalized[1]==='--method' && normalized[2]==='GET' && normalized[3]===route) {
+      if(process.env.HYGIENE_PUBLIC_VERIFIED!=='true') fail('repository identity not verified');
+      console.log(JSON.stringify({id:342028987,full_name:repo,private:false})); return;
+    }
+    if(normalized.length===5 && normalized[1]==='--method' && normalized[2]==='GET' && normalized[3]==='--include' && new RegExp('^'+route+'/issues/[0-9]+$').test(normalized[4])) {
+      const item=issue(normalized[4].split('/').at(-1));
+      if(!item) { console.log('HTTP/2 404 Not Found\n\n'+JSON.stringify({message:'Not Found'})); process.exit(1); }
+      console.log('HTTP/2 200 OK\n\n'+JSON.stringify(item)); return;
+    }
+
     const comment = normalized.find(x=>new RegExp('^'+route+'/issues/([0-9]+)/comments$').test(x));
     if(comment && normalized.length===5 && normalized.includes('--paginate') && normalized.includes('--jq') && normalized.includes('.[].body')) {
       const n=comment.split('/').at(-2);
