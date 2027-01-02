@@ -1,5 +1,5 @@
 import { expect, test, openSprints, dismissStartupAchievementToasts } from './player-test.js'
-import { DAILY_AUTOMATIONS, startDailyRun } from '../src/game/dailyChallenges.js'
+import { DAILY_AUTOMATIONS, generateDailyChallenge, getPeriodId, getSprintTeaser, startDailyRun } from '../src/game/dailyChallenges.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 import { detectAchievements } from '../src/game/engine.js'
@@ -293,5 +293,62 @@ for (const width of [320, 1133]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     expect(await grid.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(await grid.evaluate(el => el.clientWidth) + 1)
     await expect(next).toHaveAttribute('aria-pressed', 'true')
+  })
+}
+
+const preparationDate = Date.UTC(2027, 0, 2, 12)
+const expected = id => generateDailyChallenge(getPeriodId(id, preparationDate), id)
+
+for (const wide of [false, true]) {
+  test.describe(() => {
+    // Match the existing iPad browser tests: a wide Desktop Chrome viewport is
+    // deliberately not an iPad. Exercise the actual detected tablet context.
+    if (wide) test.use({ userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1', hasTouch: true })
+    test(`Sprint overview shows true teaser: cold and warm real preparation on ${wide ? 'wide iPad' : 'phone'}`, async ({ page }) => {
+      // The progression fixture merely makes Sprints normally reachable; no
+      // generated definition, run, starting game or worker response is injected.
+      await page.setViewportSize(wide ? { width: 1133, height: 744 } : { width: 390, height: 844 })
+      await page.clock.setFixedTime(preparationDate)
+      const state = SEEDS.s3()
+      state.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
+      await page.addInitScript(snapshot => {
+        localStorage.setItem('tens_game_state', JSON.stringify(snapshot))
+      }, state)
+      await page.goto('')
+      await dismissStartupAchievementToasts(page)
+      const worker = page.waitForEvent('worker', { predicate: worker => worker.url().includes('dailyChallenges'), timeout: 20000 })
+      await openSprints(page)
+      await worker // the actual bundled module worker, never stubbed
+      const scope = name => page.getByRole(wide ? 'complementary' : 'dialog', { name: name + ' Sprint', exact: true })
+      const open = id => page.getByRole('button', { name: 'open sprint ' + id, exact: true }).click()
+      const close = name => scope(name).getByRole('button', { name: 'Close Sprint details' }).click()
+      if (!wide) await open('10m')
+      await expect(scope('Daily')).toBeVisible()
+      // Switching while the real worker is running is a normal player action;
+      // only an exact ready definition can expose its Start button.
+      if (!wide) await close('Daily')
+      await open('1h')
+      const weekly = scope('Weekly')
+      await expect(weekly).toBeVisible()
+      await expect(weekly.getByText(expected('1h').objective.label, { exact: true })).toBeVisible({ timeout: 20000 })
+      const weeklyTeaser = getSprintTeaser(expected('1h'))
+      await expect(page.getByLabel('sprint 1h', { exact: true }).getByRole('heading', { name: weeklyTeaser.title })).toBeVisible()
+      await expect(weekly.getByRole('heading', { name: weeklyTeaser.title })).toBeVisible()
+      await expect(weekly.getByRole('button', { name: 'start sprint 1h' })).toBeEnabled()
+      await expect(page.getByLabel('sprint run 1h', { exact: true })).toHaveCount(0)
+      if (!wide) await close('Weekly')
+      await open('10m')
+      await expect(scope('Daily').getByText(expected('10m').objective.label, { exact: true })).toBeVisible({ timeout: 20000 })
+      const dailyTeaser = getSprintTeaser(expected('10m'))
+      await expect(page.getByLabel('sprint 10m', { exact: true }).getByRole('heading', { name: dailyTeaser.title })).toBeVisible()
+      await expect(scope('Daily').getByRole('heading', { name: dailyTeaser.title })).toBeVisible()
+      if (!wide) await close('Daily')
+      await open('1h')
+      await expect(scope('Weekly').getByText(expected('1h').objective.label, { exact: true })).toBeVisible()
+      await expect(scope('Weekly').getByRole('heading', { name: weeklyTeaser.title })).toBeVisible()
+      await scope('Weekly').getByRole('button', { name: 'start sprint 1h' }).click()
+      await expect(page.getByRole('button', { name: 'Sprint progress and controls' })).toBeVisible()
+      await expect(page.getByLabel('sprint run 1h', { exact: true })).toBeVisible()
+    })
   })
 }

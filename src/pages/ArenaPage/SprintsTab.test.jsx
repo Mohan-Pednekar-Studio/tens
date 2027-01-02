@@ -78,7 +78,7 @@ describe('Arena Sprints', () => {
     fireEvent.click(screen.getByRole('button', { name: 'open sprint 1h' }))
     expect(game.actions.dailyStart).not.toHaveBeenCalled()
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Weekly Sprint' })).getByRole('button', { name: 'start sprint 1h' }))
-    expect(game.actions.dailyStart).toHaveBeenCalledWith('1h')
+    expect(game.actions.dailyStart).toHaveBeenCalledWith('1h', { period: '2026-W46', automations: {} })
   })
 
   it('keeps full conditions in the same details sheet before and inside a run', () => {
@@ -157,7 +157,7 @@ describe('Arena Sprints', () => {
     expect(screen.queryByRole('button', { name: 'reattempt sprint 10h' })).toBeNull()
     expect(screen.getByRole('button', { name: 'reattempt sprint 1h' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'reattempt sprint 10m' }))
-    expect(game.actions.dailyStart).toHaveBeenCalledWith('10m')
+    expect(game.actions.dailyStart).toHaveBeenCalledWith('10m', { period: '2026-11-14' })
   })
 
   it('asks before replaying the Monthly Sprint from its tile', () => {
@@ -173,7 +173,7 @@ describe('Arena Sprints', () => {
     expect(game.actions.dailyStart).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'reattempt sprint 10h' }))
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Replay Monthly Sprint?' })).getByRole('button', { name: 'Replay' }))
-    expect(game.actions.dailyStart).toHaveBeenCalledWith('10h')
+    expect(game.actions.dailyStart).toHaveBeenCalledWith('10h', { period: '2026-11' })
   })
 
   it('shows each reset and available reward up front without repeating the unplayed status', () => {
@@ -196,7 +196,7 @@ describe('Arena Sprints', () => {
     const sheet = within(screen.getByRole('dialog', { name: 'Monthly Sprint' }))
     expect(sheet.getByText('✓ 🎁 +10% Factory speed')).toBeTruthy()
     fireEvent.click(sheet.getByRole('button', { name: 'replay sprint 10h' }))
-    expect(game.actions.dailyStart).toHaveBeenCalledWith('10h')
+    expect(game.actions.dailyStart).toHaveBeenCalledWith('10h', { period: '2026-11', automations: {} })
   })
 
   it('lists what stays manual, and lets players pause or resume the automation the run has', () => {
@@ -403,7 +403,7 @@ describe('Sprint details on a wide landscape iPad', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('button', { name: 'open sprint 1h' })).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(within(panel).getByRole('button', { name: 'start sprint 1h' }))
-    expect(game.actions.dailyStart).toHaveBeenCalledWith('1h')
+    expect(game.actions.dailyStart).toHaveBeenCalledWith('1h', { period: '2026-W46', automations: {} })
   })
 
   it('opens on the running Sprint, and a run takes the whole screen', () => {

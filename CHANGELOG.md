@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Sprint details open without waiting on the UI thread for seeded calibration; the same prepared challenge is used when starting the run.
 - Bit Rot now counts actual cycle losses before automated resets can hide them, preserves the full challenge clock across long ticks, and shows remaining grace and attempt losses without confusing lifetime records.
 
 ### Security
