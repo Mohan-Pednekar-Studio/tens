@@ -32,9 +32,8 @@ export const BACKGROUND_TICK_GAP_THRESHOLD_SECONDS = 2
 // progress, and what does catching it up produce" logic. Returns null if the gap doesn't clear
 // even a single simulated second (see getOfflineEffectiveSeconds in engine.js). Progress is always
 // applied to `state` once that bar is cleared, but `offlineProgress` (the notice summary) comes
-// back null for a gap at or below OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS — that short an
-// absence is simulated at full speed, "as if the screen was always on," so there's nothing to
-// notify the player about.
+// back null for a gap at or below OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS unless
+// an actual Bit Rot cycle was lost during replay.
 // Public core-only builds preserve previously earned bonuses and all saved
 // Sprint records without ticking or reconciling hidden runs and pending rewards.
 export const syncEnabledSprintViewing = (...args) => SPRINTS_ENABLED ? syncDailyViewing(...args) : state => state
@@ -47,16 +46,27 @@ export const catchUpTrials = (nowMs, viewedFormatId = null) => state => {
 
 export const prepareLoadedTrialClock = state => SPRINTS_ENABLED && isAnyTrialAutoPauseOn(state) ? catchUpTrials(Date.now())(state) : state
 
-export const computeOfflineCatchUp = (elapsedRealSeconds, state, autobuyerBatch = BUY_QUANTITY) => {
+// Lifetime counter is saved; the receipt reports only losses actually incurred by this replay.
+export const getOfflineBitRotLosses = (before, after) => {
+  const count = state => {
+    const value = state.challenges?.bitRotLosses
+    return Number.isSafeInteger(value) && value >= 0 ? value : 0
+  }
+  return Math.max(0, count(after) - count(before))
+}
+
+export const computeOfflineCatchUp = (elapsedRealSeconds, state, autobuyerBatch = BUY_QUANTITY, now = Date.now(), viewedFormatId = null) => {
   if (!(elapsedRealSeconds > 0)) return null
   const plan = getOfflineProgressPlan(elapsedRealSeconds, state)
   if (plan.effectiveSeconds <= 0) return null
 
+  // Refresh the Trial streak/Checkpoint snapshot first so the away time runs at the current speed bonus, not the saved one.
+  const caughtUpState = applyOfflineProgress(elapsedRealSeconds, autobuyerBatch, plan)(catchUpTrials(now, viewedFormatId)(state))
+  const bitRotLosses = getOfflineBitRotLosses(state, caughtUpState)
   return {
-    // Refresh the Trial streak/Checkpoint snapshot first so the away time runs at the current speed bonus, not the saved one.
-    state: applyOfflineProgress(elapsedRealSeconds, autobuyerBatch, plan)(catchUpTrials(Date.now())(state)),
-    offlineProgress: elapsedRealSeconds > plan.fullSpeedThresholdSeconds
-      ? plan
+    state: caughtUpState,
+    offlineProgress: elapsedRealSeconds > plan.fullSpeedThresholdSeconds || bitRotLosses > 0
+      ? (bitRotLosses > 0 ? Object.freeze({ ...plan, bitRotLosses }) : plan)
       : null,
   }
 }

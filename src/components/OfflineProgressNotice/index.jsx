@@ -297,7 +297,7 @@ const OfflineProgressNotice = ({
 
   if (!offlineProgress) return null
 
-  const { elapsedRealSeconds, effectiveSeconds, capSeconds, rewardClaimed } = offlineProgress
+  const { elapsedRealSeconds, effectiveSeconds, capSeconds, rewardClaimed, bitRotLosses } = offlineProgress
   const capped = Number.isFinite(capSeconds) && elapsedRealSeconds > capSeconds
   const countedSeconds = capped ? capSeconds : elapsedRealSeconds
   const speedPercent = rewardClaimed || countedSeconds <= 0
@@ -376,6 +376,9 @@ const OfflineProgressNotice = ({
                 : `Caught up at ${speedPercent}% speed.`}
           </NoticeText>
         </SpeedMeter>
+        {!requiredChoice && bitRotLosses > 0 && (
+          <NoticeText>Bit Rot: {bitRotLosses} {bitRotLosses === 1 ? 'cycle lost' : 'cycles lost'} while away.</NoticeText>
+        )}
         {capped && (
           <NoticeHint>
             Sleep mode covers up to {formatOfflineDuration(capSeconds)} away.{capRaisable ? ' Raise the cap in Upgrades → Prestige.' : ''}

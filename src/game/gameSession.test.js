@@ -1,15 +1,33 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { AUTOBUYER_UNIT_BATCH, createInitialGameState } from './engine.js'
+import { AUTOBUYER_UNIT_BATCH, createInitialGameState, enterChallenge } from './engine.js'
 import { noteSleepBegan, saveGameState, takeSleepBegan } from './storage'
-import { ACHIEVEMENTS_FEATURE } from './layers'
+import { ACHIEVEMENTS_FEATURE, BIT_ROT_GRACE_SECONDS, MONEY_ID, TIER_DEFINITIONS } from './layers'
 import {
   autobuyerBatchFor,
   BACKGROUND_TICK_GAP_THRESHOLD_SECONDS,
   BUY_QUANTITY,
+  getOfflineBitRotLosses,
   computeInitialGame,
   computeOfflineCatchUp,
   computeSandboxCatchUp,
 } from './gameSession'
+
+const seedRottingRun = () => {
+  const fresh = createInitialGameState()
+  const entered = enterChallenge('F9')({
+    ...fresh,
+    purge: { ...fresh.purge, count: 1000 },
+    autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, 1])),
+    tierTickspeedAutobuyer: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, true])),
+  })
+  return {
+    ...entered,
+    resources: { ...entered.resources, [MONEY_ID]: 5 },
+    autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(tier => [tier.id, null])),
+    challenges: { ...entered.challenges, bitRotLosses: 7, activeSeconds: BIT_ROT_GRACE_SECONDS + 200,
+      run: { ...entered.challenges.run, cycleSeconds: BIT_ROT_GRACE_SECONDS + 200 } },
+  }
+}
 
 const NOW = 1_800_000_000_000
 
@@ -48,9 +66,23 @@ describe('computeOfflineCatchUp', () => {
     expect(result.offlineProgress).toBeNull()
   })
 
+  test('reports actual F9 losses even in a short full-speed catch-up, excluding prior losses', () => {
+    const before = seedRottingRun()
+    expect(before.challenges.active).toBe('F9')
+    const result = computeOfflineCatchUp(3, before)
+    const delta = result.state.challenges.bitRotLosses - before.challenges.bitRotLosses
+    expect(delta).toBeGreaterThan(0)
+    expect(result.offlineProgress.bitRotLosses).toBe(delta)
+    expect(Object.isFrozen(result.offlineProgress)).toBe(true)
+    expect(result.state.challenges.active).toBe('F9')
+    expect(computeOfflineCatchUp(3, result.state).offlineProgress).toBeNull()
+    expect(getOfflineBitRotLosses(result.state, before)).toBe(0)
+  })
+
   test('returns a summary above the threshold', () => {
     const result = computeOfflineCatchUp(3600, createInitialGameState())
     expect(result.offlineProgress.elapsedRealSeconds).toBe(3600)
+    expect(Object.isFrozen(result.offlineProgress)).toBe(true)
     expect(result.offlineProgress.effectiveSeconds).toBeGreaterThan(0)
     expect(result.offlineProgress.capSeconds).toBeGreaterThan(0)
   })
@@ -78,6 +110,16 @@ describe('computeInitialGame', () => {
     expect(result.offlineProgress).toBeNull()
     expect(result.baselineEarned).toEqual({})
     expect(result.state.guides.openingScene).toBeUndefined()
+  })
+
+  test('cold-resume shows only the cycles lost during actual replay', () => {
+    const before = seedRottingRun()
+    saveGameState(before)
+    localStorage.setItem('tens_last_save_timestamp', String(NOW - 3000))
+    const result = computeInitialGame()
+    const delta = result.state.challenges.bitRotLosses - before.challenges.bitRotLosses
+    expect(delta).toBeGreaterThan(0)
+    expect(result.offlineProgress.bitRotLosses).toBe(delta)
   })
 
   test('a compatible save folds in offline progress and keeps the pre-catch-up baseline', () => {
