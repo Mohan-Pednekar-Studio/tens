@@ -27,6 +27,23 @@ pose or an automatic unlock.
 
 ## Verification and release boundaries
 
+Use the checked-in `scripts/validate-maccatalyst-probe.sh <admitted-sha> <empty-output-directory>`
+from a clean disposable checkout **only** within an existing, separately reviewed centrally
+admitted post-merge Mac job. It requires Xcode 27 / Mac SDK 27 and installed lockfile
+dependencies; prepares the normal provider-free game (beta feature profile, no ads or IAP);
+records default and explicitly enabled destination discovery; stops if Catalyst appears in the
+default scheme or is unavailable under the command-line override. No alternate destination is
+attempted. It builds the one exact unsigned Release Catalyst product with output outside the
+checkout, rejects source drift or stale generated files, verifies bundle identity and fresh
+game resources, checks that no Watch is embedded, and inspects Mach-O build-version records
+for Catalyst platform, minimum 26, and SDK 27. It emits separate result bundles/logs without
+installing, archiving, signing, uploading, dispatching a workflow or changing the queue.
+
+The probe is source-only and not wired into any workflow. Linux fixture tests exercise its
+checks with mock Xcode tools and a minimal Mach-O header; they are not evidence of actual
+Catalyst SDK compilation or gameplay. An admitted native run remains necessary; a successful
+provider-free probe is not a proof of all optional provider SDKs or a TestFlight build.
+
 With Xcode 27 and a clean checkout: install exact lockfile dependencies, run the project's
 usual `yarn build:capacitor` and `yarn cap:sync`, and inspect Xcode's available destinations
 with no override first. Only the separately reviewed existing admitted compile-only Mac job
@@ -75,3 +92,5 @@ References:
 - [Apple Catalyst setup](https://developer.apple.com/documentation/uikit/creating-a-mac-version-of-your-ipad-app)
 - [Apple build settings](https://developer.apple.com/documentation/xcode/build-settings-reference)
 - [Apple native platform selection](https://developer.apple.com/documentation/xcode/configuring-a-multiplatform-app-target)
+
+- [Apple Developer Technical Support: verifying Catalyst Mach-O platform records](https://developer.apple.com/forums/thread/794724)
