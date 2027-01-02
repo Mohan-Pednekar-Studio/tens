@@ -91,7 +91,7 @@ import {
   SLEEP_MODE_CAP_STEP_SECONDS,
 } from 'game/layers'
 import { getFirmwareAttentionDetails, mergeNavAttention, hasAffordableAutomationPerk, hasAffordablePrestigePerk } from 'game/navAttention'
-import { useEffect, useImperativeHandle, useState } from 'react'
+import { useEffect, useId, useImperativeHandle, useState } from 'react'
 import styled, { useTheme } from 'styled-components'
 import PageHeader, { PageNeighborContext, PageSubtitle, PageTabs } from 'components/PageHeader'
 import { SwipeStage } from 'components/SwipeViews/SwipeStage'
@@ -863,6 +863,8 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   const isFirstRun = purgeCount === 0
   const isFrozen = isProductionFrozen(state)
 
+  const tabGroupId = useId()
+  const tabPanelId = `${tabGroupId}-panel`
   const [tabChoice, setTab] = useState('automation')
   const [pendingChallengeId, setPendingChallengeId] = useState(null)
   const activeChallenge = getActiveChallenge(state)
@@ -1634,10 +1636,12 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
         <PageTabs
           label="firmware view"
           onChange={setTab}
-          tabs={tabs.map(item => ({ ...item, adornment: tabDots[item.id] && <NavDot aria-label={tabDots[item.id]} /> }))}
+          panelId={tabPanelId}
+          tabs={tabs.map(item => ({ ...item, tabId: `${tabGroupId}-${item.id}`, adornment: tabDots[item.id] && <NavDot aria-label={tabDots[item.id]} /> }))}
           value={tab}
         />
-        <SwipeStage swipe={swipe} renderPreview={view => <>{renderTab(view)}<span hidden data-swipe-preview-ready /></>}>{renderTab(tab)}</SwipeStage>
+        <SwipeStage swipe={swipe} panelAccessibility={{ role: 'tabpanel', id: tabPanelId, 'aria-labelledby': `${tabGroupId}-${tab}`, tabIndex: 0 }}
+          renderPreview={view => <>{renderTab(view)}<span hidden data-swipe-preview-ready /></>}>{renderTab(tab)}</SwipeStage>
         </>}
         <PageIndicator swipe={swipe} inset="var(--tens-page-indicator-bottom, 12px)" />
         <ChallengeStartDialog
